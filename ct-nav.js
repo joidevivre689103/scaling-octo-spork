@@ -79,7 +79,7 @@
     { href: '/subscribe.html',             label: 'Subscribe' },
     { href: '/manage.html',                label: 'Manage Subscription', gated: 'paidAccess' },
     { href: '/servicearea.html',          label: 'Service Area' },
-    { href: '/voices.html',                label: 'Voices' },
+    // Voices removed from the footer 2026-11-28 (IJ). voices.html stays live.
     { href: '/advertise.html',             label: 'Advertise' },   // 2026-11-23, IJ: for advertisers
     { href: '/terms.html',                 label: 'Terms of Service' },
     { href: '/privacy.html',               label: 'Privacy Policy' }
