@@ -10,11 +10,10 @@
      ALLOWED list at the swap, so the guard injects its own hide style,
      tier-checks, and fail-closes to /comingsoon.html (including when
      feature-flags.js itself fails to load — no separate watchdog needed).
-     AT LAUNCH: the prelaunch-guard.js tag below retires per the AT LAUNCH
-     checklist; feature-flags.js + auth-status.js stay for the signed-in
-     chrome. -->
+     The prelaunch-guard.js tag that followed was removed 2026-11-28, after
+     the site opened (26 Nov); feature-flags.js + auth-status.js stay for
+     the signed-in chrome. -->
 <script src="/feature-flags.js"></script>
-<script src="/prelaunch-guard.js"></script>
 <script src="/auth-status.js"></script>
 <script src="/article-window-filter.js"></script>
 <!-- Engagement tracker (analytics only — does NOT gate). index.html is on the
