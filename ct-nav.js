@@ -85,6 +85,17 @@
     { href: '/privacy.html',               label: 'Privacy Policy' }
   ];
 
+  // The Grass Bank's own social accounts (2026-11-28, IJ), shown as a plain
+  // "Follow" line in the footer's legal column. Only accounts that have posts:
+  // YouTube joins when it has a video; Threads, LinkedIn and TikTok when they
+  // exist (add them to index.html's sameAs list at the same time).
+  var SOCIAL_LINKS = [
+    { href: 'https://x.com/thegrassbank',                label: 'X' },
+    { href: 'https://bsky.app/profile/thegrassbank.com', label: 'Bluesky' },
+    { href: 'https://www.facebook.com/thegrassbank',     label: 'Facebook' },
+    { href: 'https://www.instagram.com/thegrassbank',    label: 'Instagram' }
+  ];
+
   // Brand — renamed from Cricket Times on 2026-10-16. The masthead stacks three
   // lines, each with one job: the NAME (large, Playfair), the TAGLINE directly
   // under it in italics so "where" reads straight off the name, and the
@@ -182,6 +193,9 @@
     '.ct-footer-legal{display:flex;flex-direction:column;gap:6px;max-width:48%}',
     '.ct-footer-copy{color:rgba(255,255,255,0.5)}',
     '.ct-footer-notice{color:rgba(255,255,255,0.4);font-style:italic;line-height:1.6}',
+    '.ct-footer-social{color:rgba(255,255,255,0.5)}',
+    '.ct-footer-social a{color:rgba(255,255,255,0.7);text-decoration:none;border-bottom:1px dotted rgba(255,255,255,0.25)}',
+    '.ct-footer-social a:hover{color:#fff;border-bottom-color:rgba(255,255,255,0.5)}',
     '.ct-footer-attrib{text-align:right;line-height:1.7}',
     '.ct-footer-attrib a{color:rgba(255,255,255,0.55);text-decoration:none;border-bottom:1px dotted rgba(255,255,255,0.25)}',
     '.ct-footer-attrib a:hover{color:rgba(255,255,255,0.8);border-bottom-color:rgba(255,255,255,0.5)}',
@@ -279,6 +293,9 @@
       var attrs = item.gated ? ' data-ct-gated="' + esc(item.gated) + '"' : '';
       return '<a href="' + esc(item.href) + '"' + attrs + '>' + esc(item.label) + '</a>';
     }).join('');
+    var social = SOCIAL_LINKS.map(function(s) {
+      return '<a href="' + esc(s.href) + '" target="_blank" rel="noopener me">' + esc(s.label) + '</a>';
+    }).join(' · ');
     el.className = 'ct-footer';
     el.innerHTML =
       '<div class="ct-footer-inner">' +
@@ -290,6 +307,7 @@
           '<div class="ct-footer-legal">' +
             '<span class="ct-footer-copy">&copy; 2026 ' + esc(BRAND_NAME) + '. All rights reserved.</span>' +
             '<span class="ct-footer-notice">Site code, content, and design may not be copied or republished without permission.</span>' +
+            '<span class="ct-footer-social">Follow The Grass Bank on ' + social + '</span>' +
           '</div>' +
           '<span class="ct-footer-attrib">' +
             // Both sources credited without saying which data comes from where (IJ, 2026-11-10).
