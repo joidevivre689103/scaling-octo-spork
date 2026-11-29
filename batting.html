@@ -14,6 +14,7 @@
 <script src="/ct-data-loader.js"></script>
 <script src="/ct-urlstate.js"></script><!-- filters kept in the address + Share (2026-10-27) --><!-- Phase 3 §3: gated derived-data loader -->
 <script src="/ct-metrics.js"></script><!-- "Metrics shown" column picker (2026-11-17) -->
+<script src="/ct-wtc.js"></script><!-- WTC cycle definitions, shared with bowling (2026-11-28) -->
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>Batting Records – The Grass Bank™</title>
 <!-- Link previews and search snippet (rename item 4 / (9), 2026-10-21) -->
@@ -353,6 +354,18 @@ body{font-family:var(--font-body);background:var(--bg);color:var(--text);line-he
             </div>
           </div>
         </div>
+        <div class="fp-group">
+          <label>WTC Cycle</label>
+          <div class="ms-wrap" id="msWtc">
+            <button class="ms-btn" type="button" onclick="toggleMS('msWtc')">All cycles</button>
+            <div class="ms-drop" id="msWtc-drop">
+              <div class="ms-opt"><input type="checkbox" value="wtc1921" onchange="applyFilters()"><span>WTC 2019–21</span></div>
+              <div class="ms-opt"><input type="checkbox" value="wtc2123" onchange="applyFilters()"><span>WTC 2021–23</span></div>
+              <div class="ms-opt"><input type="checkbox" value="wtc2325" onchange="applyFilters()"><span>WTC 2023–25</span></div>
+              <div class="ms-opt"><input type="checkbox" value="wtc2527" onchange="applyFilters()"><span>WTC 2025–27 (in progress)</span></div>
+            </div>
+          </div>
+        </div>
         <div class="fp-group" data-dim="1">
           <label>Batting Position</label>
           <div class="ms-wrap" id="msPos">
@@ -624,8 +637,15 @@ function syncModeUI(f) {
       txt = 'Every Test century, grouped by size: how many, and on average how much of the team\u2019s innings total each made. Every other filter narrows which centuries are counted (several eras count together).';
     } else if (aggregateMode) {
       txt = f.eras.length
-        ? 'Aggregate of every Test innings played in the selected era(s), one row each. Every other filter narrows which innings are counted.'
-        : 'Aggregate of every Test innings ever played. Pick one or more eras for a row each; every other filter narrows which innings are counted.';
+        ? 'Aggregate of every Test innings played in the selected era(s) or WTC cycle(s), one row each. Every other filter narrows which innings are counted.'
+        : 'Aggregate of every Test innings ever played. Pick one or more eras or WTC cycles for a row each; every other filter narrows which innings are counted.';
+    }
+    const wtcKeys = (f.eras || []).filter(isWtcKey);
+    if (wtcKeys.length) {
+      txt += (txt ? '  ' : '') +
+        'WTC cycle = only the Tests that counted in that World Test Championship, final included ' +
+        '— not every Test played in those years (points-free Tests, and those involving Afghanistan, ' +
+        'Ireland or Zimbabwe, are left out). 2025–27 is still being played and grows as Tests are added.';
     }
     const bazKeys = (f.eras || []).filter(e => BAZ_FLAG[e]);
     if (bazKeys.length && BAZBALL) {
@@ -695,7 +715,7 @@ function getMSValues(id) {
   const checks = document.querySelectorAll(`#${id}-drop input[type="checkbox"]:checked`);
   return [...checks].map(c => c.value);
 }
-const MS_EMPTY = { msOpp: 'All opponents', msEra: 'All eras', msCountry: 'All countries',
+const MS_EMPTY = { msOpp: 'All opponents', msEra: 'All eras', msWtc: 'All cycles', msCountry: 'All countries',
                    msPos: 'All positions', msCity: 'All cities', msGround: 'All grounds' };
 /* Lists long enough that spelling every tick out would overrun the button. */
 const MS_MANY  = { msCity: 'cities', msGround: 'grounds', msOpp: 'opponents', msCountry: 'countries' };
@@ -844,6 +864,7 @@ function eraMatch(p, eras) {
   if (!eras || !eras.length) return true;
   return eras.some(era => {
     if (BAZ_SETS[era]) return BAZ_SETS[era].has(p.id);
+    if (isWtcKey(era)) return !!(WTC_SETS[era] && WTC_SETS[era].has(p.id));
     if (era === 'pre1950') return p.from < 1950;
     const d = parseInt(era);
     return p.from <= d + 9 && p.to >= d;
@@ -854,10 +875,56 @@ function eraMatch(p, eras) {
 // years can't answer this, since the window is a slice of a decade.
 let BAZ_SETS = { bazball: new Set(), bazballvs: new Set(), bazballall: new Set() };
 
-const ERA_LIST = ['pre1950','1950','1960','1970','1980','1990','2000','2010','2020','bazball','bazballvs','bazballall'];
+const ERA_LIST = ['pre1950','1950','1960','1970','1980','1990','2000','2010','2020','bazball','bazballvs','bazballall']
+  .concat(CTWtc.KEYS);
 const ERA_LABEL = {pre1950:'Pre-1950','1950':'1950s','1960':'1960s','1970':'1970s','1980':'1980s',
                    '1990':'1990s','2000':'2000s','2010':'2010s','2020':'2020s',
-                   bazball:'Bazball (England)',bazballvs:'Bazball (vs England)',bazballall:'Bazball (all countries)'};
+                   bazball:'Bazball (England)',bazballvs:'Bazball (vs England)',bazballall:'Bazball (all countries)',
+                   ...CTWtc.LABEL};
+
+/* ──────────────────────────────────────────────────────────────────────────
+   WTC cycles (IJ, 2026-11-28). A second picker beside Era, but the same
+   machinery: each ticked cycle is one more bucket, so it gets a row per
+   player in the table and a row of its own in the All Players aggregate.
+   Which Tests belong to which cycle comes from ct-wtc.js — exact Test lists,
+   not years, because a cycle is a set of series rather than a stretch of the
+   calendar (see that file).
+   ────────────────────────────────────────────────────────────────────────── */
+let WTC = null;          // CTWtc.resolve() result: { ok, byTest, info }
+let WTC_SETS = {};       // cycle key → Set of player ids with an innings in it
+function isWtcKey(k) { return CTWtc.KEYS.indexOf(k) >= 0; }
+
+/* Does one innings / appearance row fall in this era, Bazball view or cycle? */
+function inBucket(r, key) {
+  const flag = BAZ_FLAG[key];
+  if (flag) return !!r[flag];
+  if (isWtcKey(key)) return r.wtc === key;
+  return r.era === key;
+}
+
+/* Era picks and cycle picks together, in the order the rows are shown. */
+function selectedEras() {
+  return getMSValues('msEra').concat(getMSValues('msWtc'));
+}
+
+function resolveWtc() {
+  WTC = CTWtc.resolve(D, MATCH_TEAMS, 'batting');
+}
+
+function buildWtcSets() {
+  WTC_SETS = {};
+  CTWtc.KEYS.forEach(k => { WTC_SETS[k] = new Set(); });
+  BAT_INNS.forEach(r => { if (r.wtc) WTC_SETS[r.wtc].add(r.pid); });
+  CTWtc.KEYS.forEach(key => {
+    const opt = document.querySelector(`#msWtc-drop input[value="${key}"]`);
+    if (!opt) return;
+    const info = WTC && WTC.info[key];
+    const ok = !!(info && info.ok && WTC_SETS[key].size);
+    opt.disabled = !ok;
+    opt.parentElement.title = CTWtc.describe(key, info);
+    if (!ok) { opt.checked = false; opt.parentElement.style.opacity = '0.45'; }
+  });
+}
 
 /* Home / away / neutral for one innings, same rule as the compare page:
    D.M[6] indexes D.L (host country). Playing in your own country is home, a
@@ -1009,6 +1076,7 @@ function bucketsFor(pid, mid, m) {
     era: eraKeyForYear(m[7]), year: m[7], ha: haFor(pid, m),
     city: (D.C && D.C[m[0]]) || '', ground: (D.G && D.G[m[1]]) || '',
     opp: oppFor(pid, mid),
+    wtc: (WTC && WTC.byTest.get(mid)) || '',   // WTC cycle key, '' if not a WTC Test
     // Three Bazball views of the same window:
     //   baz    — England's own batsmen in England's Tests
     //   bazVs  — their opponents in those same Tests
@@ -1259,7 +1327,7 @@ function venuePred(f) {
 function inningsPredicate(f) {
   const eras = f.eras || [];
   const eraOk = eras.length
-    ? (r => eras.some(e => BAZ_FLAG[e] ? r[BAZ_FLAG[e]] : r.era === e))
+    ? (r => eras.some(e => inBucket(r, e)))
     : (() => true);
   const vOk = venuePred(f);
   return r => eraOk(r) && vOk(r);
@@ -1282,7 +1350,7 @@ function slicedPlayers(f) {
 
   groups.forEach(eraKey => {
     const inEra = eraKey === null ? (() => true)
-      : (BAZ_FLAG[eraKey] ? (r => r[BAZ_FLAG[eraKey]]) : (r => r.era === eraKey));
+      : (r => inBucket(r, eraKey));
     // Matches played in this bucket, counted from appearances rather than
     // innings — a Test in which he never got to the crease still counts.
     const played = new Map();
@@ -1331,7 +1399,8 @@ function slicedPlayers(f) {
         sr: srV,
         avgSR: srV ? avgV + srV : 0,   // blank/zero wherever the slice shows no SR
         mom: null, _sliced: true,
-        _eraLabel: eraKey ? (ERA_LABEL[eraKey] || eraKey) : null
+        _eraLabel: eraKey ? (ERA_LABEL[eraKey] || eraKey) : null,
+        _sig: [...(playedSet || a.tests)].sort((x, y) => x - y).join(',')   // the Tests behind this row
       }));
     });
   });
@@ -1348,7 +1417,10 @@ function slicedPlayers(f) {
 function dedupeIdenticalEraRows(rows) {
   const seen = new Set();
   return rows.filter(r => {
-    const sig = [r.id, r.tests, r.inns, r.runs, r.balls, r.hs, r.hundreds].join('|');
+    // Same player AND the very same Tests (2026-11-28). Matching figures alone
+    // were the old test, which could drop a genuine row when a player happened
+    // to post identical numbers in two different WTC cycles.
+    const sig = [r.id, r._sig, r.inns, r.runs, r.balls].join('|');
     if (seen.has(sig)) return false;
     seen.add(sig);
     return true;
@@ -1356,7 +1428,7 @@ function dedupeIdenticalEraRows(rows) {
 }
 
 /* True when each player is split across more than one era row. */
-function eraSplit() { return sliced && getMSValues('msEra').length >= 2; }
+function eraSplit() { return sliced && selectedEras().length >= 2; }
 
 /* Aggregate one bucket of innings into a summary row. */
 /* Innings before 1980 have no balls-faced recorded, so any row drawn only from
@@ -1459,9 +1531,7 @@ function buildAggPred(f) {
   return r => eligible.has(r.pid) && vOk(r);
 }
 function inningsForEra(key) {
-  const flag = BAZ_FLAG[key];
-  return flag ? BAT_INNS.filter(r => r[flag] && _aggPred(r))
-              : BAT_INNS.filter(r => r.era === key && _aggPred(r));
+  return BAT_INNS.filter(r => inBucket(r, key) && _aggPred(r));
 }
 
 /* One row per selected era, or a single all-time row when none are picked. */
@@ -1521,7 +1591,7 @@ function posMatch(p, posList) {
 function getFilters() {
   return {
     mode:     document.getElementById('fMode').value,
-    eras:     getMSValues('msEra'),
+    eras:     selectedEras(),   // eras, Bazball views and WTC cycles
     countries: getMSValues('msCountry'),
     ha:       document.getElementById('fHA').value,
     cities:   getMSValues('msCity'),
@@ -1541,6 +1611,7 @@ function getFilters() {
 function applyFilters() {
   updateMSLabel('msOpp');
   updateMSLabel('msEra');
+  updateMSLabel('msWtc');
   updateMSLabel('msCountry');
   updateMSLabel('msPos');
   updateMSLabel('msCity');
@@ -1958,10 +2029,10 @@ function renderAggregate() {
 
   // Combined line: every century, when split by size; else all eras on show
   if (centuryMode) {
-    const t = aggregateInnings(centuryInnings(getMSValues('msEra')), 'All centuries');
+    const t = aggregateInnings(centuryInnings(selectedEras()), 'All centuries');
     html += '<tr style="font-weight:700;border-top:2px solid var(--border)">' + AGG_COLS.map(c => cell(t, c)).join('') + '</tr>';
   } else if (rows.length > 1) {
-    const t = buildCombinedRow(getMSValues('msEra'));
+    const t = buildCombinedRow(selectedEras());
     t.players = null;
     html += '<tr style="font-weight:700;border-top:2px solid var(--border)">' +
       AGG_COLS.map(c => c.key === 'players'
@@ -2015,7 +2086,8 @@ function renderTags() {
 
   if (aggregateMode) tags.push(`<span class="fp-tag" onclick="document.getElementById('fMode').value='players';applyFilters()">${centuryMode ? 'All centuries, by size' : 'All players'} ${x}</span>`);
   f.eras.forEach(e => {
-    tags.push(`<span class="fp-tag" onclick="document.querySelector('#msEra-drop input[value=\\'${e}\\']').checked=false;applyFilters()">${ERA_LABEL[e] || e} ${x}</span>`);
+    const drop = isWtcKey(e) ? 'msWtc' : 'msEra';
+    tags.push(`<span class="fp-tag" onclick="document.querySelector('#${drop}-drop input[value=\\'${e}\\']').checked=false;applyFilters()">${ERA_LABEL[e] || e} ${x}</span>`);
   });
   f.countries.forEach(c => tags.push(`<span class="fp-tag" onclick="document.querySelector('#msCountry-drop input[value=\\'${c}\\']').checked=false;applyFilters()">${c} ${x}</span>`));
   if (f.ha) tags.push(`<span class="fp-tag" onclick="document.getElementById('fHA').value='';applyFilters()">${f.ha[0].toUpperCase()+f.ha.slice(1)} ${x}</span>`);
@@ -2063,6 +2135,7 @@ function resetFilters() {
   document.querySelectorAll('#msCountry-drop input').forEach(c => c.checked = false);
   document.getElementById('fHA').value = '';
   document.querySelectorAll('#msEra-drop input').forEach(c => c.checked = false);
+  document.querySelectorAll('#msWtc-drop input').forEach(c => c.checked = false);
   document.querySelectorAll('#msPos-drop input').forEach(c => c.checked = false);
   document.getElementById('fTests').value = '0';
   document.getElementById('fInns').value = '0';
@@ -2242,9 +2315,11 @@ CTExport.init({ build: buildExportModel, minFilters: 2 });
   buildTwoX100();
   resolveBazball();
   buildMatchTeams();
+  resolveWtc();          // needs MATCH_TEAMS; must run before the innings index
   buildBatInnings();
   applyDoubles();
   buildBazballSet();
+  buildWtcSets();
   applyInningsDerivedSR();
   populateCountries();
   populateCityGround();
