@@ -598,7 +598,7 @@
             <div id="cap-debut" class="plan-price">—</div>
             <!-- Honours Board (IJ, 2026-11-25): caps 1-100 only. The reader's
                  own switch, users/{uid}.honoursOptOut; the board updates within
-                 six hours (super-fortnight honours-board.yml). -->
+                 a few hours (super-fortnight honours-board.yml, hourly). -->
             <div id="honours-row" class="plan-price" style="display:none;margin-top:8px">
               <a href="/honours.html">On the Honours Board</a> &middot;
               <label style="cursor:pointer"><input type="checkbox" id="honours-optout"> Leave me off</label>
@@ -1659,7 +1659,7 @@
       msg.textContent = "";
       try {
         await updateDoc(ref, { honoursOptOut: box.checked });
-        msg.textContent = box.checked ? " You'll be off the board within six hours." : " You'll be back on the board within six hours.";
+        msg.textContent = box.checked ? " You'll be off the board within a few hours." : " You'll be back on the board within a few hours.";
       } catch (e) {
         box.checked = !box.checked;
         msg.textContent = " That didn't save. Please try again.";
