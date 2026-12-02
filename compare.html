@@ -1921,7 +1921,7 @@ function fifthBowlerAudit(teamName = 'all', fromYear = 0){
     const bowlers = Object.entries(byTest[key]).filter(([, o]) => o > 10).sort((a, b) => b[1] - a[1]);
     const n = bowlers.length;
     const bucket = n >= 5 ? '5+ bowlers' : n === 4 ? '4 bowlers' : '3 or fewer';
-    const home = isHome(team, meta) ? 'home' : 'away';
+    const home = isHome(team, meta); // 'home', 'away' or 'neutral'
     const decade = Math.floor((meta[7] || 0) / 10) * 10 + 's';
     add('All · ' + bucket, res); add(home + ' · ' + bucket, res); add(decade + ' · ' + bucket, res);
     if(all) add('team ' + TEAMS[team] + ' · ' + bucket, res);
