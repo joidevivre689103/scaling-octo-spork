@@ -2443,7 +2443,7 @@ function agg(player,idxs,isFiltered){
 
 // ---- Multi-player Table Builder ----
 function buildTable(stats, cols, options = {}) {
-  const { showBowlInns = false, showTotals = false, sharedStats = null, cohortIndex = null, sharedTests = null } = options;
+  const { showBowlInns = false, showTotals = false, sharedStats = null, cohortIndex = null, sharedTests = null, totalsMeta = null } = options;
   let hdr = '<th>Player</th>';
   cols.forEach(c => {
     if(c.sec) hdr += `<th class="sec-head">${c.sec}</th>`;
@@ -2531,7 +2531,7 @@ function buildTable(stats, cols, options = {}) {
       const country = stats.map(s=>s.country).filter((c,i,a)=>a.indexOf(c)===i).join('/');
       const lbl = (cohortTypeName||'Cohort')+' '+tNames[cohortIndex]+' — '+country;
       const testsLabel = sharedTests !== null ? sharedTests : stats[0].tests; // all players same shared count
-      const meta = `${stats.length} players · ${testsLabel} Tests together`;
+      const meta = totalsMeta || `${stats.length} players · ${testsLabel} Tests together`;
       rows += renderTotalsRow(lbl, meta, t, tColors[cohortIndex%tColors.length]);
     } else if(cohortGroups_ && cohortGroups_.length >= 2){
       // Full cohort table — one totals row per group
@@ -3656,6 +3656,52 @@ function render(){
     const togetherRowSetsAll = groupTogetherData.flatMap(g=>g.filteredRowSets);
 
     const careerHTML = buildTable(careerStats, cols, { showBowlInns: isBowling });
+
+    // Team record in the Tests a group played together (IJ, 2026-12-02): won,
+    // lost, drawn and win %, from the side all of the group played for. Shown
+    // only when every player in the group played for the same team.
+    function groupRecordHTML(g){
+      const teams = g.players.map(p => PT[String(p.id)]);
+      if(!g.sharedIds.size || teams.some(t => t !== teams[0])) return '';
+      let w=0,l=0,d=0,t=0;
+      g.sharedIds.forEach(mid => {
+        const meta = TESTS[mid]; if(!meta) return;
+        const r = resultOf(meta[4], teams[0]);
+        if(r==='won') w++; else if(r==='lost') l++; else if(r==='drawn') d++; else if(r==='tied') t++;
+      });
+      const n = w+l+d+t; if(!n) return '';
+      const pct = Math.round(w/n*100);
+      return ` · Won ${w} · Lost ${l} · Drawn ${d}${t?` · Tied ${t}`:''} · <span style="color:var(--accent)">Win ${pct}%</span>`;
+    }
+    const groupLabelOf = gi => (cohortTypeName||'Cohort')+' '+(COHORT_NAMES_EN||['A','B','C','D'])[gi];
+    const subLabelStyle = 'font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-bottom:6px;';
+
+    // Cohort mode with two or more groups (IJ, 2026-12-02): each group's career
+    // in its own table, then the Tests each group played together below it, so
+    // a group is only ever compared like for like.
+    if(cohortMode && playerGroups.length >= 2){
+      let off = 0;
+      const careerParts = playerGroups.map((g, gi) => {
+        const gStats = careerStats.slice(off, off + g.players.length); off += g.players.length;
+        const html = gStats.length >= 2
+          ? buildTable(gStats, cols, { showBowlInns: isBowling, showTotals: true, cohortIndex: gi, totalsMeta: `${gStats.length} players · career` })
+          : buildTable(gStats, cols, { showBowlInns: isBowling });
+        return `<div style="margin-bottom:16px"><div style="${subLabelStyle}">${groupLabelOf(gi)} — career</div>${html}</div>`;
+      }).join('');
+      const togetherParts = groupTogetherData.map((g, gi) => {
+        const label = groupLabelOf(gi);
+        if(!g.togStats || g.sharedIds.size === 0)
+          return `<div class="filt-sum" style="background:rgba(208,64,64,0.1);color:var(--red);margin-bottom:8px;">${label}: no shared matches</div>`;
+        const nT = g.sharedIds.size;
+        return `<div style="margin-bottom:16px"><div style="${subLabelStyle}">${label} — ${nT} shared Test${nT!==1?'s':''}${groupRecordHTML(g)}</div>${buildTable(g.togStats, cols, { showBowlInns: isBowling, showTotals: true, cohortIndex: gi, sharedTests: nT })}</div>`;
+      }).join('');
+      return `<div class="cohort-stack">
+        <div class="dual-col-header career">Career (all Tests)</div>
+        ${careerParts}
+        <div class="dual-col-header together" style="margin-top:8px">Played Together (within group)</div>
+        ${togetherParts}
+      </div>${suffix}${fn}`;
+    }
 
     let togetherHTML;
     if(!togetherStats){
