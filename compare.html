@@ -1939,6 +1939,70 @@ function fifthBowlerAudit(teamName = 'all', fromYear = 0){
   return { rows, top };
 }
 
+// Console helper: specialistAudit() (IJ, 2026-12-02, for "Imbalance Wins").
+// The team-sheet version of fifthBowlerAudit: decided by who was picked, not
+// by how the match went. In each Test, a side's specialist bowlers are the
+// players who bowled in the match and have a career Test batting average
+// under 20. Prints won/lost/drawn and win % by how many specialists the side
+// picked (all Tests, home/away/neutral, by decade, by team) and the players
+// most often in the XI when a side went in with three specialists.
+// Optional: specialistAudit('India', 1990, 20) = team, start year, average cut-off.
+function specialistAudit(teamName = 'all', fromYear = 0, maxAvg = 20){
+  const all = teamName === 'all';
+  const only = all ? -1 : TEAMS.indexOf(teamName);
+  if(!all && only < 0){ console.warn('No team named', teamName); return null; }
+  // Career batting average for every player, from every Test row.
+  const bat = {};
+  SCD.forEach(r => {
+    if(r[4] === null || r[4] === undefined) return;
+    const b = bat[r[1]] || (bat[r[1]] = { runs:0, outs:0 });
+    b.runs += typeof r[3] === 'number' ? r[3] : 0;
+    if(!r[4]) b.outs++;
+  });
+  const avgOf = pid => { const b = bat[pid]; if(!b) return 0; return b.outs ? b.runs / b.outs : b.runs; };
+  // Who bowled for each side in each Test.
+  const bowled = {};
+  SCD.forEach(r => {
+    const meta = TESTS[r[0]]; if(!meta) return;
+    const team = PT[String(r[1])];
+    if(meta[2] !== team && meta[3] !== team) return;
+    if(!all && team !== only) return;
+    if((meta[7] || 0) < fromYear) return;
+    const key = r[0] + '|' + team;
+    const t = bowled[key] || (bowled[key] = {});
+    if(typeof r[6] === 'number' && r[6] > 0) t[r[1]] = true; else if(!(r[1] in t)) t[r[1]] = false;
+  });
+  const blank = () => ({ tests:0, won:0, lost:0, drawn:0, tied:0 });
+  const groups = {}, batsmenWith3 = {};
+  const add = (key, res) => { const g = groups[key] || (groups[key] = blank()); g.tests++; if(res) g[res]++; };
+  Object.keys(bowled).forEach(key => {
+    const [mid, teamStr] = key.split('|'); const team = +teamStr;
+    const meta = TESTS[mid]; const res = resultOf(meta[4], team);
+    if(!res) return; // abandoned or no result
+    const xi = Object.entries(bowled[key]);
+    const n = xi.filter(([pid, b]) => b && avgOf(pid) < maxAvg).length;
+    const bucket = n >= 5 ? '5+ specialists' : n === 4 ? '4 specialists' : n === 3 ? '3 specialists' : '2 or fewer';
+    const where = isHome(team, meta); // 'home', 'away' or 'neutral'
+    const decade = Math.floor((meta[7] || 0) / 10) * 10 + 's';
+    add('All · ' + bucket, res); add(where + ' · ' + bucket, res); add(decade + ' · ' + bucket, res);
+    if(all) add('team ' + TEAMS[team] + ' · ' + bucket, res);
+    if(n === 3){
+      // The bowlers who could bat: bowled in the match, career average at or above the cut-off.
+      xi.filter(([pid, b]) => b && avgOf(pid) >= maxAvg).forEach(([pid]) => { batsmenWith3[pid] = (batsmenWith3[pid] || 0) + 1; });
+    }
+  });
+  const rows = Object.entries(groups).map(([k, g]) => ({ group: k, tests: g.tests, won: g.won, lost: g.lost, drawn: g.drawn, tied: g.tied,
+    'win %': g.tests ? Math.round(g.won / g.tests * 1000) / 10 : 0, 'loss %': g.tests ? Math.round(g.lost / g.tests * 1000) / 10 : 0 }))
+    .sort((a, b) => a.group.localeCompare(b.group));
+  const top = Object.entries(batsmenWith3).sort((a, b) => b[1] - a[1]).slice(0, 15)
+    .map(([pid, n]) => ({ player: PID_NAME[pid] || pid, 'career bat avg': Math.round(avgOf(pid) * 10) / 10, 'Tests bowling with 3 specialists': n }));
+  console.log(`${all ? 'All teams' : teamName}${fromYear ? ' since ' + fromYear : ''}: specialist bowlers picked (bowled in the match, career batting average under ${maxAvg})`);
+  console.table(rows);
+  console.log('Batters who bowled most often when a side picked three specialists');
+  console.table(top);
+  return { rows, top };
+}
+
 // ---- Career Phase multi-select state ----
 // Each entry: {val, label, from, to} where from/to are 1-based career test numbers (null=no limit, negative=from end)
 let selectedPhases = [];
