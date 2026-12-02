@@ -2003,6 +2003,69 @@ function specialistAudit(teamName = 'all', fromYear = 0, maxAvg = 20){
   return { rows, top };
 }
 
+// Console helper: workloadAudit() (IJ, 2026-12-02, for "The Fifth Bowler
+// Problem"). Do five-bowler sides leave someone underbowled? A front-line
+// bowler is a player whose career average is at least 10 overs per Test he
+// played: a selection role (Kallis counts, a batter who rolls his arm over
+// does not). For each side in each Test where it bowled at least 60 overs,
+// counts the front-line bowlers in the XI and reports, for sides with 3, 4 and
+// 5+: the average share of the side's overs taken by each front-line bowler
+// (busiest to least used), how often the least used got under 10% of the
+// overs, and the share bowled by everyone else.
+// Optional: workloadAudit('India', 1990, 10) = team, start year, overs-per-Test cut-off.
+function workloadAudit(teamName = 'all', fromYear = 0, minPerTest = 10){
+  const all = teamName === 'all';
+  const only = all ? -1 : TEAMS.indexOf(teamName);
+  if(!all && only < 0){ console.warn('No team named', teamName); return null; }
+  const ov = o => { const n = typeof o === 'number' ? o : 0; return Math.floor(n) + Math.round((n % 1) * 10) / 6; };
+  // Career overs per Test for every player.
+  const car = {};
+  SCD.forEach(r => {
+    const c = car[r[1]] || (car[r[1]] = { overs:0, tests:new Set() });
+    c.overs += ov(r[6]); c.tests.add(r[0]);
+  });
+  const isFrontLine = pid => { const c = car[pid]; return !!c && c.overs / c.tests.size >= minPerTest; };
+  // Overs per player for each side in each Test.
+  const side = {};
+  SCD.forEach(r => {
+    const meta = TESTS[r[0]]; if(!meta) return;
+    const team = PT[String(r[1])];
+    if(meta[2] !== team && meta[3] !== team) return;
+    if(!all && team !== only) return;
+    if((meta[7] || 0) < fromYear) return;
+    const key = r[0] + '|' + team;
+    const t = side[key] || (side[key] = {});
+    t[r[1]] = (t[r[1]] || 0) + ov(r[6]);
+  });
+  const acc = {};
+  Object.values(side).forEach(t => {
+    const total = Object.values(t).reduce((a, b) => a + b, 0);
+    if(total < 60) return;
+    const fl = Object.entries(t).filter(([pid]) => isFrontLine(pid)).map(([, o]) => o).sort((a, b) => b - a);
+    const n = fl.length;
+    const bucket = n >= 5 ? '5+ front-line' : n === 4 ? '4 front-line' : n === 3 ? '3 front-line' : null;
+    if(!bucket) return;
+    const a = acc[bucket] || (acc[bucket] = { sides:0, shares:[0,0,0,0,0], least:0, under10:0, others:0, leastOvers:0 });
+    a.sides++;
+    fl.slice(0, 5).forEach((o, i) => { a.shares[i] += o / total; });
+    const least = fl[n - 1];
+    a.least += least / total; a.leastOvers += least;
+    if(least / total < 0.10) a.under10++;
+    a.others += (total - fl.reduce((x, y) => x + y, 0)) / total;
+  });
+  const pc = x => Math.round(x * 1000) / 10;
+  const rows = ['3 front-line', '4 front-line', '5+ front-line'].filter(k => acc[k]).map(k => {
+    const a = acc[k], n = a.sides;
+    return { group: k, sides: n, 'busiest %': pc(a.shares[0]/n), '2nd %': pc(a.shares[1]/n), '3rd %': pc(a.shares[2]/n),
+      '4th %': a.shares[3] ? pc(a.shares[3]/n) : '', '5th %': k === '5+ front-line' ? pc(a.shares[4]/n) : '',
+      'least used %': pc(a.least/n), 'least used overs': Math.round(a.leastOvers/n*10)/10,
+      'least used under 10% (share of sides)': pc(a.under10/n), 'others %': pc(a.others/n) };
+  });
+  console.log(`${all ? 'All teams' : teamName}${fromYear ? ' since ' + fromYear : ''}: share of a side's overs in the match (front-line = career ${minPerTest}+ overs per Test; sides that bowled 60+ overs)`);
+  console.table(rows);
+  return rows;
+}
+
 // ---- Career Phase multi-select state ----
 // Each entry: {val, label, from, to} where from/to are 1-based career test numbers (null=no limit, negative=from end)
 let selectedPhases = [];
