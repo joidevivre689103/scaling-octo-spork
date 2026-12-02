@@ -1886,6 +1886,59 @@ function resultOf(rc,ptIdx){
   return null;
 }
 
+// Console helper: fifthBowlerAudit('India') (IJ, 2026-12-02, for "Imbalance
+// Wins"). For every Test the team played, counts its bowlers who bowled more
+// than 10 overs in the match. With five or more, the one with the fewest overs
+// is the fifth bowler. Prints the team's won/lost/drawn and win % by how many
+// such bowlers it used (all Tests, home, away, and by decade) and the players
+// most often used as the fifth bowler. Run it in the browser console on this
+// page once the data has loaded. Optional: fifthBowlerAudit('India', 1990).
+// fifthBowlerAudit('all') does the same across every team in every Test, with
+// a by-team breakdown, so the stat is about the game rather than one side.
+function fifthBowlerAudit(teamName = 'all', fromYear = 0){
+  const all = teamName === 'all';
+  const only = all ? -1 : TEAMS.indexOf(teamName);
+  if(!all && only < 0){ console.warn('No team named', teamName); return null; }
+  const ov = o => { const n = typeof o === 'number' ? o : 0; return Math.floor(n) + Math.round((n % 1) * 10) / 6; };
+  const byTest = {};
+  SCD.forEach(r => {
+    const meta = TESTS[r[0]]; if(!meta) return;
+    const team = PT[String(r[1])];
+    if(meta[2] !== team && meta[3] !== team) return; // player not on either side (World XI etc.)
+    if(!all && team !== only) return;
+    if((meta[7] || 0) < fromYear) return;
+    const key = r[0] + '|' + team;
+    const t = byTest[key] || (byTest[key] = {});
+    t[r[1]] = (t[r[1]] || 0) + ov(r[6]);
+  });
+  const blank = () => ({ tests:0, won:0, lost:0, drawn:0, tied:0 });
+  const groups = {}, fifth = {};
+  const add = (key, res) => { const g = groups[key] || (groups[key] = blank()); g.tests++; if(res) g[res]++; };
+  Object.keys(byTest).forEach(key => {
+    const [mid, teamStr] = key.split('|'); const team = +teamStr;
+    const meta = TESTS[mid]; const res = resultOf(meta[4], team);
+    if(!res) return; // abandoned or no result
+    const bowlers = Object.entries(byTest[key]).filter(([, o]) => o > 10).sort((a, b) => b[1] - a[1]);
+    const n = bowlers.length;
+    const bucket = n >= 5 ? '5+ bowlers' : n === 4 ? '4 bowlers' : '3 or fewer';
+    const home = isHome(team, meta) ? 'home' : 'away';
+    const decade = Math.floor((meta[7] || 0) / 10) * 10 + 's';
+    add('All · ' + bucket, res); add(home + ' · ' + bucket, res); add(decade + ' · ' + bucket, res);
+    if(all) add('team ' + TEAMS[team] + ' · ' + bucket, res);
+    if(n >= 5){ const pid = bowlers[4][0]; fifth[pid] = (fifth[pid] || 0) + 1; }
+  });
+  const rows = Object.entries(groups).map(([k, g]) => ({ group: k, tests: g.tests, won: g.won, lost: g.lost, drawn: g.drawn, tied: g.tied,
+    'win %': g.tests ? Math.round(g.won / g.tests * 1000) / 10 : 0, 'loss %': g.tests ? Math.round(g.lost / g.tests * 1000) / 10 : 0 }))
+    .sort((a, b) => a.group.localeCompare(b.group));
+  const top = Object.entries(fifth).sort((a, b) => b[1] - a[1]).slice(0, 15)
+    .map(([pid, n]) => ({ player: PID_NAME[pid] || pid, 'times fifth bowler': n }));
+  console.log(`${all ? 'All teams' : teamName}${fromYear ? ' since ' + fromYear : ''}: bowlers who bowled more than 10 overs in the match`);
+  console.table(rows);
+  console.log('Most often the fifth bowler');
+  console.table(top);
+  return { rows, top };
+}
+
 // ---- Career Phase multi-select state ----
 // Each entry: {val, label, from, to} where from/to are 1-based career test numbers (null=no limit, negative=from end)
 let selectedPhases = [];
