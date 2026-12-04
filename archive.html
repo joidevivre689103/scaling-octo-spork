@@ -296,6 +296,9 @@
     }
     .active-chip b { font-weight: 400; opacity: 0.75; }
     .clear-filters { background: none; border: none; font-family: 'Source Serif 4', serif; font-size: 12px; color: var(--crimson); text-decoration: underline; cursor: pointer; }
+    .entry-summary.teaser { font-style: italic; }
+    .entry-summary.teaser::before { content: '“'; }
+    .entry-summary.teaser::after { content: '”'; }
     .entry-tags { margin-top: 6px; font-family: 'Source Serif 4', serif; font-size: 12px; color: var(--ink-faint); }
     .entry-snippet { margin-top: 6px; font-family: 'Source Serif 4', serif; font-size: 13px; font-style: italic; color: var(--ink-light); }
     @media (max-width: 760px) {
@@ -700,7 +703,7 @@
     }
     if (currentSearch) {
       const q = currentSearch.toLowerCase();
-      const hay = [a.headline, a.summary, a.author, a.category,
+      const hay = [a.headline, a.summary, a.teaser, a.autoTeaser && a.autoTeaser.text, a.author, a.category,
         ...FILTERS.flatMap(f => tagsOf(a, f.key)), bodyText(a)].join(' \n ').toLowerCase();
       if (!hay.includes(q)) return false;
     }
@@ -848,7 +851,8 @@
   // when it isn't already in the headline or summary.
   function snippet(a, q) {
     if (!q) return '';
-    if ((a.headline||'').toLowerCase().includes(q) || (a.summary||'').toLowerCase().includes(q)) return '';
+    const shown = (typeof a.teaser === 'string' && a.teaser.trim()) || (a.autoTeaser && a.autoTeaser.text) || a.summary || '';
+    if ((a.headline||'').toLowerCase().includes(q) || shown.toLowerCase().includes(q)) return '';
     const t = bodyText(a), i = t.toLowerCase().indexOf(q);
     if (i < 0) return '';
     const from = Math.max(0, t.lastIndexOf(' ', Math.max(0, i - 60)));
@@ -859,7 +863,13 @@
   function articleEntry(a, q) {
     const url = `/a/${encodeURIComponent(a.id)}/`; // the article's own page (2026-11-25); 404.html forwards if not yet written
     const title = highlight(a.headline || 'Untitled', q);
-    const summary = highlight(a.summary || '', q);
+    // TEASER (IJ, 2026-12-04): two or three of the writer's own sentences,
+    // word for word, picked when the article is published (autoTeaser) or
+    // chosen by IJ in the CMS (teaser). Replaces the one-line card summary
+    // here; falls back to it until a teaser exists.
+    const teaser = (typeof a.teaser === 'string' && a.teaser.trim()) ? a.teaser.trim()
+      : (a.autoTeaser && a.autoTeaser.text) || '';
+    const summary = highlight(teaser || a.summary || '', q);
     const snip = snippet(a, q);
     const date = formatDate(a.firstPublishedAt) || a.date || formatDate(a.createdAt);
     const hasAudio = !!(a.audioUrl) && a.audioEnabled;
@@ -871,10 +881,10 @@
         <div class="entry-body">
           ${a.category ? `<div class="entry-kicker">${escHtml(a.category)}</div>` : ''}
           <div class="entry-title">${title}</div>
-          ${summary ? `<div class="entry-summary">${summary}</div>` : ''}
+          ${summary ? `<div class="entry-summary${teaser ? ' teaser' : ''}">${summary}</div>` : ''}
           ${snip ? `<div class="entry-snippet">${highlight(snip, q)}</div>` : ''}
           ${tagLine ? `<div class="entry-tags">${tagLine}</div>` : ''}
-          <span class="entry-read-link">Read article</span>
+          <span class="entry-read-link">Read the full story</span>
         </div>
         <div class="entry-meta">
           ${date ? `<div class="entry-date">${date}</div>` : ''}
