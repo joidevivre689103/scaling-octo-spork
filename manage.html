@@ -702,6 +702,18 @@
     </div>
   </div>
 
+  <!-- YOUR YORKER SCORES (IJ, 2026-12-04). Quiz setters (admin / superadmin)
+       are left off the Yorker leaderboard by publishYorkerStats, since they
+       write the questions; their scores are kept and shown here instead.
+       Filled by loadSetterScores() below; hidden for everyone else. -->
+  <div class="card" id="yorker-mine" style="display:none; margin-top: 24px">
+    <div class="card-head"><h2>Your Yorker scores</h2></div>
+    <div class="card-body">
+      <p style="color: var(--ink-muted); font-style: italic; margin-top: 0">You set the Yorker, so these aren&rsquo;t on the leaderboard.</p>
+      <div id="yorker-mine-list"></div>
+    </div>
+  </div>
+
 </main>
 
 <!-- ─── Modal (confirmation dialogs) ─── -->
@@ -765,7 +777,7 @@
     getAuth, onAuthStateChanged, signOut
   } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js";
   import {
-    getFirestore, doc, getDoc, updateDoc
+    getFirestore, doc, getDoc, updateDoc, collection, getDocs, query, where
   } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
   import {
     getFunctions, httpsCallable
@@ -1679,9 +1691,42 @@
       return;
     }
     currentUser = user;
+    loadSetterScores(user);          // runs alongside; never holds up the page
     showState("state-loading");
     await loadSubscription(user);
   });
+
+  // Your Yorker scores, for quiz setters only (see the card's comment).
+  async function loadSetterScores(user) {
+    const card = document.getElementById("yorker-mine");
+    try {
+      const FF = window.CTFeatureFlags;
+      const role = FF && FF.getUserRole ? await FF.getUserRole(db, user.email, user)
+        : ((await user.getIdTokenResult()).claims.role || "none");
+      if (role !== "admin" && role !== "superadmin") return;
+      const eds = await getDocs(query(collection(db, "oracleEditions"), where("published", "==", true)));
+      const rows = [];
+      await Promise.all(eds.docs.map(async (e) => {
+        const sc = await getDoc(doc(db, "oracleScores", `${user.uid}_${e.id}`));
+        if (!sc.exists()) return;
+        const d = sc.data(), ed = e.data();
+        const live = ed.goLive && ed.goLive.toDate ? ed.goLive.toDate() : null;
+        rows.push({ name: ed.name || e.id, month: ed.month || "", score: d.score, total: (d.total || 0) * 5, live });
+      }));
+      if (!rows.length) return;
+      rows.sort((a, b) => (b.live ? b.live.getTime() : 0) - (a.live ? a.live.getTime() : 0));
+      const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      document.getElementById("yorker-mine-list").innerHTML =
+        `<table style="width:100%; border-collapse: collapse">` +
+        rows.map((r) => `<tr style="border-bottom: 1px solid var(--rule)">` +
+          `<td style="padding: 8px 0">${esc(r.name)}${r.month ? ` <span style="color: var(--ink-muted); font-style: italic">· ${esc(r.month)}</span>` : ""}</td>` +
+          `<td style="padding: 8px 0; text-align: right; white-space: nowrap"><strong>${esc(r.score)}</strong> of ${esc(r.total)}</td></tr>`).join("") +
+        `<tr><td style="padding: 8px 0"><strong>Total</strong></td><td style="padding: 8px 0; text-align: right"><strong>${rows.reduce((n, r) => n + (r.score || 0), 0)}</strong></td></tr></table>`;
+      card.style.display = "";
+    } catch (e) {
+      console.warn("[manage] Yorker scores:", e && e.message || e);
+    }
+  }
 </script>
 
 <!-- ── Shared footer chrome ─────────────────────────────────────────────────

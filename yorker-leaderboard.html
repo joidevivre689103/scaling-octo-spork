@@ -248,7 +248,19 @@
   };
   const byName = (a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' });
 
-  let board = null, me = null;
+  let board = null, me = null, setter = false;
+
+  // Quiz setters (admin / superadmin) are left off the board by the server
+  // (publishYorkerStats, IJ 2026-12-04), so they get a line saying why and
+  // where their own scores are, instead of "not on the board yet".
+  async function isSetter(user) {
+    try {
+      const FF = window.CTFeatureFlags;
+      const role = FF && FF.getUserRole ? await FF.getUserRole(db, user.email, user)
+        : ((await user.getIdTokenResult()).claims.role || 'none');
+      return role === 'admin' || role === 'superadmin';
+    } catch (e) { return false; }
+  }
   let sortKey = 'total', sortDir = -1;     // -1 = highest first
   let shown = FIRST, page = 0;             // shown: 5 until "Show more", then 20 a page
 
@@ -304,6 +316,8 @@
     const youHtml = mine
       ? `You are <strong>${mine.tied ? '=' : ''}${ordinal(mine.rank)}</strong> of ${total} with ` +
         `<strong>${mine.total}</strong> points. <a href="/yorker.html">This month&rsquo;s Yorker</a> counts if you play it this month.`
+      : setter
+      ? `You set the Yorker, so your scores aren&rsquo;t on the board. You can see them on <a href="/manage.html">My subscription</a>.`
       : `You&rsquo;re not on the board yet. <a href="/yorker.html">Play this month&rsquo;s Yorker</a> before the month ends and you will be.`;
 
     const head = th('rank', '#', 'rank') + th('name', 'Reader', 'name pin-left') +
@@ -400,10 +414,11 @@
 
   // The page gate has already made sure someone is signed in; wait for the
   // auth state so the read carries their token and "you" can be marked.
-  const stop = onAuthStateChanged(auth, (user) => {
+  const stop = onAuthStateChanged(auth, async (user) => {
     stop();
     me = user ? user.uid : null;
     if (!user) { state('Sign in to see the leaderboard', '<a href="/login.html?returnUrl=%2Fyorker-leaderboard.html">Sign in</a> or create a free account.'); return; }
+    setter = await isSetter(user);
     load();
   });
 </script>
