@@ -799,6 +799,14 @@ body{
 .bts-card{ background:var(--surface2,#F5F0EA); border:1px solid var(--border); border-radius:6px; padding:24px 22px;
   display:flex; flex-direction:column; gap:10px; }
 .analysis-grid > .bts-card{ grid-column:span var(--span,1); justify-content:center; }
+/* "More analysis": the 4th and 5th Analysis pieces as headlines (IJ, 2026-12-03) */
+.analysis-more{ grid-column:1 / -1; border-top:1px solid var(--border); padding-top:14px; }
+.analysis-more-title{ font-family:'Inter',sans-serif; font-size:10px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase; color:var(--gold); margin-bottom:8px; }
+.analysis-more-item{ padding:8px 0; border-bottom:1px solid var(--border-light); }
+.analysis-more-item:last-child{ border-bottom:none; }
+.analysis-more-headline{ font-family:'Playfair Display',serif; font-size:16px; font-weight:600; color:var(--text); text-decoration:none; margin-right:8px; }
+.analysis-more-headline:hover{ color:var(--accent); }
+.analysis-more-meta{ font-family:'Inter',sans-serif; font-size:11px; color:var(--text3); }
 @media(max-width:900px){ .analysis-grid > .bts-card{ grid-column:auto; } }
 .bts-kicker{ font-family:'Inter',sans-serif; font-size:10px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase; color:var(--gold); margin:0; }
 .bts-title{ font-family:'Playfair Display',serif; font-size:22px; line-height:1.25; margin:0; color:var(--text); }
@@ -1833,7 +1841,10 @@ function renderListenStrip(v) {
     // a piece could appear twice.) Most Read is a ranking list and is
     // unchanged.
     const notHero = list => list.filter(a => a !== heroArticle);
-    const COL_MAX = 5, ANALYSIS_MAX = 3;
+    // Analysis holds 5 like the columns (IJ, 2026-12-03): three big cards, then
+    // the next two as a short "More analysis" list, so phones don't get five
+    // full-size cards in a row.
+    const COL_MAX = 5, ANALYSIS_MAX = 5, ANALYSIS_BIG = 3;
     const analysisArticles = notHero(analysisCat).slice(0, ANALYSIS_MAX);
 
     // LEAVING SOON (IJ, 2026-12-03). A column or the Analysis row keeps only
@@ -1927,7 +1938,18 @@ function renderListenStrip(v) {
           </div>
         </article>`).join('')
         // One or two Analysis cards leave room in the row: BTS takes the rest.
-        + (analysisArticles.length < 3 ? btsCard(3 - Math.min(analysisArticles.length, 3)) : '');
+        + (analysisArticles.length < 3 ? btsCard(3 - Math.min(analysisArticles.length, 3)) : '')
+        // Pieces 4 and 5: headlines only, under the big cards.
+        + (analysisArticles.length > ANALYSIS_BIG ? `
+        <div class="analysis-more">
+          <h4 class="analysis-more-title">More analysis</h4>
+          ${analysisArticles.slice(ANALYSIS_BIG, ANALYSIS_MAX).map(a => `
+          <div class="analysis-more-item">
+            <a class="analysis-more-headline" href="/a/${a.id}/">${escapeHTML(a.headline)}</a>
+            <span class="analysis-more-meta">${escapeHTML(a.author)} • ${a.readTime} min read</span>
+            ${leavingNote(a)}
+          </div>`).join('')}
+        </div>` : '');
     }
 
     if (leavingIds.size) markLeavingSoonForReader();
