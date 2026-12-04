@@ -459,7 +459,7 @@
     <h1 class="welcome-title" id="pageTitle">Thank you for joining us.</h1>
 
     <p class="lede" id="pageLede">
-      Your subscription is <em>active</em>, and the archive is open. Audio,
+      Your subscription is <em>active</em>, and the Members’ Archive is open. Audio,
       simulations, data exports &mdash; the whole pavilion.
     </p>
 
@@ -535,7 +535,7 @@
         <div class="signin-blurb">Signed in as</div>
         <div class="signedin-email" id="alignedEmail"></div>
         <div class="signin-blurb">
-          The archive is open. Audio, simulations, data exports &mdash; all yours.
+          The Members’ Archive is open. Audio, simulations, data exports &mdash; all yours.
         </div>
         <!-- Home-screen tip (IJ, 2026-11-02). Hidden when the page is already
              open as the installed app. Its own class, not .signin-blurb: the
@@ -653,7 +653,7 @@
          their email link later. -->
     <div class="actions">
       <a href="stories.html" class="btn btn-primary">Read the latest</a>
-      <a href="archive.html" class="btn btn-secondary">Open the archive</a>
+      <a href="archive.html" class="btn btn-secondary">Open the Members’ Archive</a>
     </div>
 
     <!-- Closing flourish -->
@@ -726,7 +726,7 @@
         if (lede) {
           lede.innerHTML =
             'Your account gets you a name on the site and a voice in the ' +
-            'comments. The archive, audio, simulations and data exports ' +
+            'comments. The Members\u2019 Archive, audio, simulations and data exports ' +
             'open with a <a href="/subscribe.html">subscription</a>.';
         }
         if (indep) indep.textContent = 'Subscriptions keep all of it independent.';
@@ -748,7 +748,7 @@
         if (title)  title.textContent = 'Welcome \u2014 you\u2019re all set.';
         if (lede) {
           lede.innerHTML =
-            'You have complimentary access to The Grass Bank™ \u2014 the archive, ' +
+            'You have complimentary access to The Grass Bank™ \u2014 the Members\u2019 Archive, ' +
             'audio, simulations and data exports are all open to you, with ' +
             'nothing to pay.';
         }
@@ -1309,7 +1309,7 @@
       if (blurbEls && blurbEls[0]) blurbEls[0].textContent = 'Signed in as';
       if (blurbEls && blurbEls[1]) {
         blurbEls[1].innerHTML =
-          'You have complimentary access to everything &mdash; the archive, ' +
+          'You have complimentary access to everything &mdash; the Members&rsquo; Archive, ' +
           'audio, simulations and data exports. There&rsquo;s nothing to pay ' +
           'and no subscription to set up.';
       }

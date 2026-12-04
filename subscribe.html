@@ -877,7 +877,7 @@ h1.title em {
   <section class="sub-top" aria-label="Subscribe">
     <p class="sub-top-from" id="sub-top-from" hidden></p>
     <h2 class="sub-top-title">Subscribe to The Grass Bank™</h2>
-    <p class="sub-top-line">Every stats tool, the full archive, simulations and Behind the Scenes. Cheaper every season on the annual plan.</p>
+    <p class="sub-top-line">Every stats tool, the Members’ Archive, simulations and Behind the Scenes. Cheaper every season on the annual plan.</p>
     <a class="sub-top-btn" href="#plans">See the plans &darr;</a>
   </section>
   <script>
@@ -886,7 +886,7 @@ h1.title em {
     var NAMES = {
       batting: ['Batting', 'is'], bowling: ['Bowling', 'is'], keeping: ['Keeping', 'is'],
       captaincy: ['Captaincy', 'is'], countries: ['Countries', 'is'], compare: ['Compare', 'is'],
-      simulations: ['Simulations', 'are'], archive: ['The article archive', 'is'], audio: ['The audio archive', 'is'],
+      simulations: ['Simulations', 'are'], archive: ['The Members’ Archive', 'is'], audio: ['The audio archive', 'is'],
       bts: ['Behind the Scenes', 'is'], 'yorker-archives': ['The Yorker Archives', 'are'],
       oracleEdition: ['This Yorker edition', 'is'], manage: ['That page', 'is']
     };
@@ -935,7 +935,7 @@ h1.title em {
 
     <p>The first is the <strong>statistics</strong>. Batting and bowling records, wicketkeeping, captaincy, country head-to-heads, and player-against-player comparison — filterable by era, by opposition, by venue, by whatever question you actually walked in with. This is the part that took longest to build, and it is the part paid subscribers open most.</p>
 
-    <p>The second is the <strong>archive</strong>. Every article ever published, browsable by author, era, team, format, statistic, and topic. The free tier gives you any single article you click on; the archive is where you go when you remember reading something a few months ago about the third innings at Headingley and you'd like to find it again. Or when you'd like to find six other things like it. The free site lists every story; the archive is the bound volumes on the shelf, indexed properly.</p>
+    <p>The second is the <strong>Members’ Archive</strong>. Every article ever published, browsable by author, era, team, format, statistic, and topic. The free tier gives you any single article you click on; the archive is where you go when you remember reading something a few months ago about the third innings at Headingley and you'd like to find it again. Or when you'd like to find six other things like it. The free site lists every story; the archive is the bound volumes on the shelf, indexed properly.</p>
 
     <p>Third is the <strong>simulation tool</strong>, which lets you ask the question every cricket fan has had at the bar at midnight: <em>what if?</em> What if Lara had been in this batting lineup, what if Sri Lanka had had Marshall opening the bowling against Australia, what if the third innings had been twelve overs longer. The simulator is built on the same statistical models that power the analysis on the site, and it will give you genuine answers, which you may or may not want to hear. It is the most fun a spreadsheet has ever been allowed to be.</p>
 
@@ -1031,7 +1031,7 @@ h1.title em {
         </div>
 
         <div class="value-note" id="value-note">
-          <p><strong>What a subscription buys is the part that took longest to build.</strong> Every <strong>statistical tool</strong> on the site &mdash; batting, bowling, keeping, captaincy, country head-to-heads, player comparison &mdash; filterable by era, opposition and venue. The searchable <strong>archive</strong>. The <strong>simulator</strong>, running on the same models as the analysis. And <strong>data export</strong>, so any table you build here is a table you can take away and work with.</p>
+          <p><strong>What a subscription buys is the part that took longest to build.</strong> Every <strong>statistical tool</strong> on the site &mdash; batting, bowling, keeping, captaincy, country head-to-heads, player comparison &mdash; filterable by era, opposition and venue. The searchable <strong>Members’ Archive</strong>. The <strong>simulator</strong>, running on the same models as the analysis. And <strong>data export</strong>, so any table you build here is a table you can take away and work with.</p>
           <p class="permonth" id="value-permonth"></p>
           <p>And last &mdash; though not nothing &mdash; <strong>no advertising</strong> for subscribers, on any page. Any ads on the free pages come without tracking or cookies. A paper funded by readers answers to readers.</p>
         </div>
@@ -1039,7 +1039,7 @@ h1.title em {
         <ul class="tier-list">
           <li>Everything in the free tier</li>
           <li>All the <strong>statistical tools</strong> &mdash; batting, bowling, keeping, captaincy, country head-to-heads, player comparison</li>
-          <li>The full <strong>article archive</strong>, searchable and filterable, with a teaser for every story</li>
+          <li>The <strong>Members’ Archive</strong>: every story, searchable and filterable, with a teaser for each</li>
           <li>The <strong>simulation tool</strong> — ask <em>what if</em> and get an answer</li>
           <li><strong>Data export</strong> for any analysis built through the site's filters</li>
           <li>Past <strong>Yorker editions</strong> once the month closes</li>
@@ -1108,7 +1108,7 @@ h1.title em {
       <div class="already-subscribed-panel" id="already-subscribed-panel" style="display: none;">
         <p class="already-sub-title">You already have a paid subscription.</p>
         <p class="already-sub-body">
-          Your Grass Bank™ subscription is active &mdash; you have full access to the archive, the simulation tool, data export, behind-the-scenes notes, and everything else.
+          Your Grass Bank™ subscription is active &mdash; you have full access to the Members’ Archive, the simulation tool, data export, behind-the-scenes notes, and everything else.
         </p>
         <p class="already-sub-body">
           Your cap number, your season, next season&rsquo;s price and your renewal settings are on your <a href="/manage.html">subscription page</a>.
@@ -1836,7 +1836,7 @@ async function maybeShowAlreadySubscribedPanel(user) {
       const bodyEls = alreadySubPanelEl.querySelectorAll('.already-sub-body');
       if (titleEl) titleEl.textContent = "You already have full access.";
       if (bodyEls[0]) bodyEls[0].textContent =
-        "You've been given complimentary access to The Grass Bank™ — the archive, the simulation tool, data export, behind-the-scenes notes, and everything else. There's nothing to pay.";
+        "You've been given complimentary access to The Grass Bank™ — the Members’ Archive, the simulation tool, data export, behind-the-scenes notes, and everything else. There's nothing to pay.";
       if (bodyEls[1]) bodyEls[1].textContent =
         "There's no plan or billing attached to a complimentary account, so there's nothing to manage. If you'd rather move to a paid subscription, get in touch.";
     }
