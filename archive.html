@@ -276,6 +276,33 @@
       letter-spacing: 0.08em;
     }
 
+    /* ── FILTERS (IJ, 2026-12-04) ── */
+    .sort-field label, .filters-head {
+      display: block; font-family: 'Source Serif 4', serif; font-size: 11px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-light); margin-bottom: 6px;
+    }
+    .sort-field select, .filter-grid select {
+      width: 100%; background: white; border: 1px solid var(--cream-border); border-radius: 0;
+      font-family: 'Source Serif 4', serif; font-size: 14px; color: var(--ink); padding: 8px 10px; outline: none;
+    }
+    .sort-field select:focus, .filter-grid select:focus { border-color: var(--crimson); }
+    .filters { max-width: 960px; margin: 18px auto 0; padding: 0 40px; }
+    .filter-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 14px; }
+    .filter-grid label { display: block; font-family: 'Source Serif 4', serif; font-size: 11px; color: var(--ink-faint); margin-bottom: 3px; }
+    .active-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; align-items: center; }
+    .active-chip {
+      display: inline-flex; align-items: center; gap: 6px; background: var(--crimson); color: white; border: none;
+      font-family: 'Source Serif 4', serif; font-size: 12px; padding: 5px 10px; cursor: pointer;
+    }
+    .active-chip b { font-weight: 400; opacity: 0.75; }
+    .clear-filters { background: none; border: none; font-family: 'Source Serif 4', serif; font-size: 12px; color: var(--crimson); text-decoration: underline; cursor: pointer; }
+    .entry-tags { margin-top: 6px; font-family: 'Source Serif 4', serif; font-size: 12px; color: var(--ink-faint); }
+    .entry-snippet { margin-top: 6px; font-family: 'Source Serif 4', serif; font-size: 13px; font-style: italic; color: var(--ink-light); }
+    @media (max-width: 760px) {
+      .filters { padding: 0 20px; }
+      .filter-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
     /* ── ARTICLE LIST ── */
     .archive-container {
       max-width: 960px;
@@ -510,7 +537,7 @@
 <!-- PAGE HEADER -->
 <div class="page-header">
   <h1>Article Archive</h1>
-  <p class="deck">Every dispatch, essay and dispatch in the Grass Bank™ canon</p>
+  <p class="deck">Every essay and dispatch in The Grass Bank™ canon</p>
   <div class="rule-ornament"><span>✦</span></div>
 </div>
 
@@ -518,9 +545,23 @@
 <div class="controls-bar">
   <div class="search-field">
     <label for="searchInput">Search articles</label>
-    <input type="search" id="searchInput" placeholder="Title, author, topic…" autocomplete="off" />
+    <input type="search" id="searchInput" placeholder="Words from any article, a player, a ground…" autocomplete="off" />
+  </div>
+  <div class="sort-field">
+    <label for="sortSelect">Order</label>
+    <select id="sortSelect">
+      <option value="new">Newest first</option>
+      <option value="az">A to Z</option>
+    </select>
   </div>
   <div class="result-count" id="resultCount"></div>
+</div>
+
+<!-- FILTERS: author, era, team, format, statistic, topic, player (IJ, 2026-12-04) -->
+<div class="filters" id="filters">
+  <div class="filters-head">Filter</div>
+  <div class="filter-grid" id="filterGrid"></div>
+  <div class="active-filters" id="activeFilters"></div>
 </div>
 
 <!-- ALPHABETICAL INDEX -->
@@ -578,6 +619,131 @@
   let allArticles = [];
   let currentLetter = 'ALL';
   let currentSearch = '';
+  let currentSort = 'new';
+
+  /* ── FILTERS (IJ, 2026-12-04) ──────────────────────────────────────────
+     The Subscribe page promises the archive "browsable by author, era,
+     team, format, statistic, and topic". Author comes from the article;
+     the rest from its tags, worked out from its own text when it is
+     published (super-fortnight scripts/article_tags.mjs → autoTags), or
+     from IJ's own tags in the CMS (tags), field by field. Filters combine:
+     an article must match every one chosen. They live in the address
+     (?team=Australia&era=2010s, ?player=<number>) so a filtered view can
+     be linked to, e.g. from a player's page. */
+  const FILTERS = [
+    { key: 'author', label: 'Author' },
+    { key: 'eras',    label: 'Era',       param: 'era' },
+    { key: 'teams',   label: 'Team',      param: 'team' },
+    { key: 'formats', label: 'Format',    param: 'format' },
+    { key: 'stats',   label: 'Statistic', param: 'stat' },
+    { key: 'topics',  label: 'Topic',     param: 'topic' },
+    { key: 'players', label: 'Player',    param: 'player' },
+  ];
+  const ERA_ORDER = ['Pre-1950','1950s','1960s','1970s','1980s','1990s','2000s','2010s','2020s'];
+  const chosen = {};   // key → value
+
+  function tagsOf(a, key) {
+    if (key === 'author') return a.author ? [a.author] : [];
+    const own = a.tags && Array.isArray(a.tags[key]) && a.tags[key].length ? a.tags[key] : null;
+    const list = own || (a.autoTags && Array.isArray(a.autoTags[key]) ? a.autoTags[key] : []);
+    return list.map(x => (x && typeof x === 'object') ? x.name : x).filter(Boolean);
+  }
+
+  function bodyText(a) {
+    if (a._text != null) return a._text;
+    const html = a.contentHtml || a.content || '';
+    // Tags become spaces first, so a heading and the next paragraph don't
+    // run together; a textarea then decodes the entities without running
+    // anything.
+    const d = document.createElement('textarea');
+    d.innerHTML = String(html).replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]*>/g, ' ');
+    a._text = (d.value || '').replace(/\s+/g, ' ').trim();
+    return a._text;
+  }
+
+  function publishedAt(a) {
+    const v = a.firstPublishedAt || a.date || a.createdAt;
+    if (!v) return 0;
+    const d = v.toDate ? v.toDate() : new Date(v);
+    return isNaN(d) ? 0 : d.getTime();
+  }
+
+  function readFiltersFromAddress() {
+    const q = new URLSearchParams(location.search);
+    for (const f of FILTERS) {
+      let v = q.get(f.param || f.key);
+      if (!v) continue;
+      if (f.key === 'players' && /^\d+$/.test(v)) {
+        // ?player=<number>: the name the tags carry for that player.
+        const pid = Number(v);
+        const hit = allArticles.flatMap(a => (a.autoTags && a.autoTags.players) || []).find(p => p && p.pid === pid);
+        v = hit ? hit.name : null;
+      }
+      if (v) chosen[f.key] = v;
+    }
+    const s = q.get('q');
+    if (s) { currentSearch = s; document.getElementById('searchInput').value = s; }
+  }
+
+  function writeFiltersToAddress() {
+    const q = new URLSearchParams();
+    for (const f of FILTERS) if (chosen[f.key]) q.set(f.param || f.key, chosen[f.key]);
+    if (currentSearch) q.set('q', currentSearch);
+    const s = q.toString();
+    history.replaceState(null, '', location.pathname + (s ? '?' + s : ''));
+  }
+
+  function matches(a, except) {
+    for (const f of FILTERS) {
+      if (f.key === except || !chosen[f.key]) continue;
+      if (!tagsOf(a, f.key).includes(chosen[f.key])) return false;
+    }
+    if (currentSearch) {
+      const q = currentSearch.toLowerCase();
+      const hay = [a.headline, a.summary, a.author, a.category,
+        ...FILTERS.flatMap(f => tagsOf(a, f.key)), bodyText(a)].join(' \n ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }
+
+  // Each dropdown lists only values that would still find something with
+  // the other filters as they are, with how many articles it would show.
+  function buildFilters() {
+    const grid = document.getElementById('filterGrid');
+    grid.innerHTML = FILTERS.map(f => {
+      const counts = new Map();
+      allArticles.filter(a => matches(a, f.key)).forEach(a => {
+        for (const v of new Set(tagsOf(a, f.key))) counts.set(v, (counts.get(v) || 0) + 1);
+      });
+      if (chosen[f.key] && !counts.has(chosen[f.key])) counts.set(chosen[f.key], 0);
+      let vals = [...counts.keys()];
+      if (f.key === 'eras') vals.sort((x, y) => ERA_ORDER.indexOf(x) - ERA_ORDER.indexOf(y));
+      else vals.sort((x, y) => (counts.get(y) - counts.get(x)) || x.localeCompare(y));
+      const opts = vals.map(v => `<option value="${escHtml(v)}"${chosen[f.key] === v ? ' selected' : ''}>${escHtml(v)} (${counts.get(v)})</option>`).join('');
+      return `<div><label for="f-${f.key}">${f.label}</label>
+        <select id="f-${f.key}" data-key="${f.key}"${vals.length ? '' : ' disabled'}>
+          <option value="">${vals.length ? 'Any' : '—'}</option>${opts}</select></div>`;
+    }).join('');
+    grid.querySelectorAll('select').forEach(sel => sel.addEventListener('change', () => {
+      if (sel.value) chosen[sel.dataset.key] = sel.value; else delete chosen[sel.dataset.key];
+      update();
+    }));
+
+    const act = document.getElementById('activeFilters');
+    const on = FILTERS.filter(f => chosen[f.key]);
+    act.innerHTML = on.map(f => `<button class="active-chip" data-key="${f.key}" title="Remove"><b>${f.label}:</b> ${escHtml(chosen[f.key])} ✕</button>`).join('')
+      + (on.length ? '<button class="clear-filters" id="clearFilters">Clear all</button>' : '');
+    act.querySelectorAll('.active-chip').forEach(b => b.addEventListener('click', () => { delete chosen[b.dataset.key]; update(); }));
+    const c = document.getElementById('clearFilters');
+    if (c) c.addEventListener('click', () => { for (const k in chosen) delete chosen[k]; update(); });
+  }
+
+  function update() {
+    writeFiltersToAddress();
+    buildFilters();
+    render();
+  }
 
   /* ── render ── */
   function buildAlphaIndex(articles) {
@@ -600,15 +766,28 @@
     render();
   }
 
+  function resetLetter() {
+    currentLetter = 'ALL';
+    document.querySelectorAll('.alpha-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector('.alpha-btn.all-btn').classList.add('active');
+  }
+
   document.querySelector('.alpha-btn.all-btn').addEventListener('click', function(){
     setLetter('ALL', this);
   });
 
+  let searchTimer = null;
   document.getElementById('searchInput').addEventListener('input', function(){
     currentSearch = this.value.trim();
-    currentLetter = 'ALL';
-    document.querySelectorAll('.alpha-btn').forEach(b => b.classList.remove('active'));
-    document.querySelector('.alpha-btn.all-btn').classList.add('active');
+    resetLetter();
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(update, 150);
+  });
+
+  document.getElementById('sortSelect').addEventListener('change', function(){
+    currentSort = this.value;
+    resetLetter();
+    document.getElementById('alphaIndex').style.display = currentSort === 'az' ? '' : 'none';
     render();
   });
 
@@ -616,12 +795,8 @@
     const q = currentSearch.toLowerCase();
     let filtered = allArticles.filter(a => {
       const headline = (a.headline||'');
-      const matchLetter = currentLetter === 'ALL' || headline[0].toUpperCase() === currentLetter;
-      const matchSearch = !q || headline.toLowerCase().includes(q)
-        || (a.summary||'').toLowerCase().includes(q)
-        || (a.author||'').toLowerCase().includes(q)
-        || (a.category||'').toLowerCase().includes(q);
-      return matchLetter && matchSearch;
+      const matchLetter = currentSort !== 'az' || currentLetter === 'ALL' || headline[0].toUpperCase() === currentLetter;
+      return matchLetter && matches(a);
     });
 
     const container = document.getElementById('archiveContainer');
@@ -632,39 +807,64 @@
       container.innerHTML = `<div class="empty-state">
         <div class="icon">📜</div>
         <h3>No articles found</h3>
-        <p>Try a different search term or browse by letter.</p>
+        <p>Try a different search or fewer filters.</p>
       </div>`;
       return;
     }
 
-    // Group by first letter of headline
+    // Newest first, grouped by year; or A to Z, grouped by first letter.
     const groups = {};
-    filtered.forEach(a => {
-      const l = (a.headline||'?')[0].toUpperCase();
-      const key = /[A-Z]/.test(l) ? l : '#';
-      if (!groups[key]) groups[key] = [];
-      groups[key].push(a);
-    });
+    let keys;
+    if (currentSort === 'az') {
+      filtered.sort((x, y) => (x.headline||'').localeCompare(y.headline||''));
+      filtered.forEach(a => {
+        const l = (a.headline||'?')[0].toUpperCase();
+        const key = /[A-Z]/.test(l) ? l : '#';
+        (groups[key] = groups[key] || []).push(a);
+      });
+      keys = Object.keys(groups).sort((a,b) => a === '#' ? 1 : b === '#' ? -1 : a.localeCompare(b));
+    } else {
+      filtered.sort((x, y) => publishedAt(y) - publishedAt(x));
+      filtered.forEach(a => {
+        const t = publishedAt(a);
+        const key = t ? String(new Date(t).getFullYear()) : 'Undated';
+        (groups[key] = groups[key] || []).push(a);
+      });
+      keys = Object.keys(groups).sort((a,b) => a === 'Undated' ? 1 : b === 'Undated' ? -1 : b.localeCompare(a));
+    }
 
-    const sortedKeys = Object.keys(groups).sort((a,b) => a === '#' ? 1 : b === '#' ? -1 : a.localeCompare(b));
-
-    container.innerHTML = sortedKeys.map(letter => `
-      <section class="alpha-section" id="section-${letter}">
+    container.innerHTML = keys.map(key => `
+      <section class="alpha-section" id="section-${key}">
         <div class="alpha-section-head">
-          <span class="letter">${letter}</span>
+          <span class="letter">${key}</span>
           <div class="rule"></div>
         </div>
-        ${groups[letter].map(a => articleEntry(a, q)).join('')}
+        ${groups[key].map(a => articleEntry(a, q)).join('')}
       </section>
     `).join('');
+  }
+
+  // A few words around where the search was found in the article's text,
+  // when it isn't already in the headline or summary.
+  function snippet(a, q) {
+    if (!q) return '';
+    if ((a.headline||'').toLowerCase().includes(q) || (a.summary||'').toLowerCase().includes(q)) return '';
+    const t = bodyText(a), i = t.toLowerCase().indexOf(q);
+    if (i < 0) return '';
+    const from = Math.max(0, t.lastIndexOf(' ', Math.max(0, i - 60)));
+    const to = t.indexOf(' ', Math.min(t.length, i + q.length + 80));
+    return (from > 0 ? '…' : '') + t.slice(from, to < 0 ? t.length : to).trim() + (to > 0 && to < t.length ? '…' : '');
   }
 
   function articleEntry(a, q) {
     const url = `/a/${encodeURIComponent(a.id)}/`; // the article's own page (2026-11-25); 404.html forwards if not yet written
     const title = highlight(a.headline || 'Untitled', q);
     const summary = highlight(a.summary || '', q);
-    const date = a.date || formatDate(a.createdAt);
+    const snip = snippet(a, q);
+    const date = formatDate(a.firstPublishedAt) || a.date || formatDate(a.createdAt);
     const hasAudio = !!(a.audioUrl) && a.audioEnabled;
+    const tagLine = [...tagsOf(a, 'players').slice(0, 3), ...tagsOf(a, 'teams').slice(0, 2), ...tagsOf(a, 'eras')]
+      .slice(0, 7).map(escHtml).join(' · ');
 
     return `
       <a class="article-entry" href="${url}">
@@ -672,6 +872,8 @@
           ${a.category ? `<div class="entry-kicker">${escHtml(a.category)}</div>` : ''}
           <div class="entry-title">${title}</div>
           ${summary ? `<div class="entry-summary">${summary}</div>` : ''}
+          ${snip ? `<div class="entry-snippet">${highlight(snip, q)}</div>` : ''}
+          ${tagLine ? `<div class="entry-tags">${tagLine}</div>` : ''}
           <span class="entry-read-link">Read article</span>
         </div>
         <div class="entry-meta">
@@ -719,7 +921,9 @@
 
     document.getElementById('loadingState').remove();
     buildAlphaIndex(allArticles);
-    render();
+    document.getElementById('alphaIndex').style.display = 'none';   // newest first by default
+    readFiltersFromAddress();
+    update();
   }
 
   /* ── demo data (shown if Firestore not yet configured / fails) ── */
