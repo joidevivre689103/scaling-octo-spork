@@ -182,7 +182,12 @@
     // footer, crimson reads muddy, so both halves stay white here.
     '.ct-footer-brand a{text-decoration:none;color:#fff}',
     '.ct-footer-brand span{color:#fff;font-style:normal;font-weight:700}',
-    '.ct-footer-nav{display:flex;gap:32px;flex-wrap:wrap}',
+    '.ct-footer-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px 32px;flex:1;min-width:0}',
+    '.ct-footer-col{display:flex;flex-direction:column;gap:9px}',
+    '.ct-footer-col-head{font-family:\'Inter\',sans-serif;font-size:10px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,255,255,0.4);margin-bottom:3px}',
+    '.ct-paid-mark{color:#c9a45c;font-size:9px;margin-left:5px;vertical-align:1px}',
+    '.ct-footer-key{grid-column:1/-1;font-family:\'Inter\',sans-serif;font-size:11px;color:rgba(255,255,255,0.45)}',
+    '.ct-footer-key .ct-paid-mark{margin:0 4px 0 0}',
     '.ct-footer-nav a{font-family:\'Inter\',sans-serif;font-size:12px;font-weight:500;color:rgba(255,255,255,0.6);text-decoration:none}',
     '.ct-footer-nav a:hover{color:#fff}',
     // Entitlement-gated footer links start hidden and are revealed by
@@ -204,7 +209,7 @@
     '.ct-footer-attrib{text-align:right;line-height:1.7}',
     '.ct-footer-attrib a{color:rgba(255,255,255,0.55);text-decoration:none;border-bottom:1px dotted rgba(255,255,255,0.25)}',
     '.ct-footer-attrib a:hover{color:rgba(255,255,255,0.8);border-bottom-color:rgba(255,255,255,0.5)}',
-    '@media(max-width:900px){.ct-footer-top{flex-direction:column;gap:24px}.ct-footer-nav{flex-wrap:wrap;gap:16px}.ct-footer-bottom{flex-direction:column;gap:12px}.ct-footer-legal{max-width:100%}.ct-footer-attrib{text-align:left}}'
+    '@media(max-width:900px){.ct-footer-top{flex-direction:column;gap:24px}.ct-footer-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 20px;width:100%}.ct-footer-bottom{flex-direction:column;gap:12px}.ct-footer-legal{max-width:100%}.ct-footer-attrib{text-align:left}}'
   ].join('');
 
   // ── Ensure Playfair Display + Inter fonts are loaded ──
@@ -292,12 +297,43 @@
   }
 
   // ── Render footer ──
+  // FOOTER GROUPS (IJ, 2026-12-04): the footer's links in five newspaper-style
+  // columns instead of one long list, with a small mark on the pages that are
+  // for subscribers. Links come from NAV_ITEMS and FOOTER_EXTRAS by address,
+  // so labels and the paid-access gate stay defined in one place; anything
+  // added there but not placed here lands in the last column, so nothing new
+  // ever goes missing from the footer.
+  var FOOTER_GROUPS = [
+    { title: 'Read',  hrefs: ['/', '/all-stories/', '/dispatch/', '/audio.html', '/players.html', '/honours.html', '/different.html'] },
+    { title: 'Stats', hrefs: ['/countries.html', '/batting.html', '/bowling.html', '/keeping.html', '/captaincy.html', '/compare.html', '/simulations.html', '/scores.html', '/fixtures.html', '/wtc.html'] },
+    { title: 'Play',  hrefs: ['/yorker.html', '/yorker-archives.html', '/yorker-leaderboard.html'] },
+    { title: 'Members', hrefs: ['/archive.html', '/bts.html', '/subscribe.html', '/manage.html'] },
+    { title: 'The Grass Bank', hrefs: ['/about.html', '/pages.html', 'mailto:contact@thegrassbank.com', '/advertise.html', '/servicearea.html', '/terms.html', '/privacy.html'] }
+  ];
+  // Pages a subscription opens (featureGates' Paid bucket). Marked ✦.
+  var FOOTER_PAID = ['/countries.html', '/batting.html', '/bowling.html', '/keeping.html', '/captaincy.html', '/compare.html',
+    '/simulations.html', '/archive.html', '/audio.html', '/yorker-archives.html', '/bts.html', '/manage.html'];
+
   function renderFooter(el) {
     var all = NAV_ITEMS.concat(FOOTER_EXTRAS);
-    var links = all.map(function(item) {
+    var byHref = {};
+    all.forEach(function(item) { byHref[item.href] = item; });
+    var placed = {};
+    FOOTER_GROUPS.forEach(function(g) { g.hrefs.forEach(function(h) { placed[h] = true; }); });
+    var linkHtml = function(item) {
       var attrs = item.gated ? ' data-ct-gated="' + esc(item.gated) + '"' : '';
-      return '<a href="' + esc(item.href) + '"' + attrs + '>' + esc(item.label) + '</a>';
-    }).join('');
+      var paid = FOOTER_PAID.indexOf(item.href) !== -1;
+      return '<a href="' + esc(item.href) + '"' + attrs + (paid ? ' class="ct-paid" title="For subscribers"' : '') + '>' +
+        esc(item.label) + (paid ? '<span class="ct-paid-mark" aria-label="for subscribers">\u2726</span>' : '') + '</a>';
+    };
+    var links = FOOTER_GROUPS.map(function(g, gi) {
+      var items = g.hrefs.map(function(h) { return byHref[h]; }).filter(Boolean);
+      if (gi === FOOTER_GROUPS.length - 1) {
+        all.forEach(function(item) { if (!placed[item.href]) items.push(item); });
+      }
+      return '<div class="ct-footer-col"><div class="ct-footer-col-head">' + esc(g.title) + '</div>' +
+        items.map(linkHtml).join('') + '</div>';
+    }).join('') + '<div class="ct-footer-key"><span class="ct-paid-mark">\u2726</span> For subscribers</div>';
     var social = SOCIAL_LINKS.map(function(s) {
       return '<a href="' + esc(s.href) + '" target="_blank" rel="noopener me">' + esc(s.label) + '</a>';
     }).join(' · ');
