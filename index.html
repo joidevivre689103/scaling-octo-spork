@@ -3233,7 +3233,7 @@ async function markLeavingSoonForReader() {
 
 function leavingNote(a) {
   if (!a || !window._ctLeavingIds || !window._ctLeavingIds.has(a.id)) return '';
-  return `<div class="leaving-note">Leaving the front page soon<span class="leaving-sub" hidden>. <a href="/subscribe.html">Subscribers keep the whole archive</a></span></div>`;
+  return `<div class="leaving-note">Leaving the front page soon<span class="leaving-sub" hidden>. Read it now, or <a href="/subscribe.html">subscribe</a> to find it later in the Archive.</span></div>`;
 }
 
 function renderColumn(colEl, title, articles) {
