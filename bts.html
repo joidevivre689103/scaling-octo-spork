@@ -339,6 +339,7 @@ button.btn:disabled { opacity: 0.5; cursor: not-allowed; }
   font-size: 17px; line-height: 1.6;
   color: var(--ink); white-space: pre-wrap; word-wrap: break-word;
 }
+.post .body a, .reply .body a, .msg .text a { color: var(--crimson, #8b1a1a); text-decoration: underline; word-break: break-all; }
 .post .image-wrap {
   margin-top: 12px; padding: 6px;
   background: #fff; border: 1px solid var(--rule-soft);
@@ -822,6 +823,24 @@ function escapeHtml(s) {
   }[c]));
 }
 
+// Links in posts, replies and messages become clickable (IJ, 2026-12-04:
+// the Archive note's link wasn't). Works on the already-escaped text, so
+// nothing a writer types can become markup: only http(s) addresses, and bare
+// thegrassbank.com ones, are wrapped. Trailing punctuation stays outside the
+// link. Our own pages open in the same tab; anything else in a new one.
+function linkify(escaped) {
+  return escaped.replace(/\b(https?:\/\/[^\s<]+|(?:www\.)?thegrassbank\.com(?:\/[^\s<]*)?)/gi, m => {
+    let url = m, tail = '';
+    const t = url.match(/(?:[.,;:!?)\]]|&#39;|&quot;)+$/);
+    if (t) { tail = t[0]; url = url.slice(0, -tail.length); }
+    if (!url) return m;
+    const href = /^https?:/i.test(url) ? url : 'https://' + url;
+    const own = /^https?:\/\/(www\.)?thegrassbank\.com(\/|$)/i.test(href);
+    return `<a href="${href}"${own ? '' : ' target="_blank" rel="noopener nofollow"'}>${url}</a>${tail}`;
+  });
+}
+const richText = s => linkify(escapeHtml(s));
+
 function timeAgo(ts) {
   if (!ts) return 'just now';
   const d = ts.toDate ? ts.toDate() : new Date(ts);
@@ -1207,7 +1226,7 @@ function renderPost(id, p) {
       <div class="author"><span class="by">by</span>${authorMarkup(bylineFor(p.authorUid, p.authorName), p.authorUid)}</div>
       <div class="timestamp">${escapeHtml(timeAgo(p.timestamp))}</div>
     </div>
-    ${p.text ? `<div class="body">${escapeHtml(p.text)}</div>` : ''}
+    ${p.text ? `<div class="body">${richText(p.text)}</div>` : ''}
     ${p.imageUrl ? `<div class="image-wrap"><img src="${escapeHtml(p.imageUrl)}" alt=""></div>` : ''}
     <div class="actions-row">
       <button class="action-btn like-btn ${liked ? 'liked' : ''}" data-action="like-post">
@@ -1321,7 +1340,7 @@ function renderReplyTree(postId, r, byParent, depth) {
       <span class="author">${authorMarkup(bylineFor(r.authorUid, r.authorName), r.authorUid)}</span>
       <span class="timestamp">${escapeHtml(timeAgo(r.timestamp))}</span>
     </div>
-    ${r.text ? `<div class="body">${escapeHtml(r.text)}</div>` : ''}
+    ${r.text ? `<div class="body">${richText(r.text)}</div>` : ''}
     ${r.imageUrl ? `<div class="image-wrap"><img src="${escapeHtml(r.imageUrl)}" alt=""></div>` : ''}
     <div class="actions-row">
       <button class="action-btn ${liked ? 'liked' : ''}" data-action="like-reply">
@@ -1722,7 +1741,7 @@ function renderMessages(msgs) {
         <span class="when">${escapeHtml(timeAgo(m.timestamp))}</span>
         ${canRep ? `<button type="button" class="rep${repd ? ' reported' : ''}" data-rep="${escapeHtml(m.id)}"${repd ? ' disabled' : ''}>${repd ? 'Reported' : 'Report'}</button>` : ''}
         ${canDel ? `<button type="button" class="del" data-del="${escapeHtml(m.id)}" title="Delete">×</button>` : ''}</div>
-      <div class="text">${escapeHtml(m.text || '')}</div></div>`;
+      <div class="text">${richText(m.text || '')}</div></div>`;
   }).join('');
   if (atBottom) window.scrollTo(0, document.body.scrollHeight);
 }
