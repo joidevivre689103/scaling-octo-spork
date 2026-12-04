@@ -762,6 +762,9 @@ body{
   overflow:hidden; text-overflow:ellipsis;
 }
 .article-mini-meta{ font-family:'Inter',sans-serif; font-size:10px; color:var(--text3); margin-top:4px; }
+/* "Leaving the front page soon" on the card the next piece pushes off (IJ, 2026-12-03) */
+.leaving-note{ font-family:'Inter',sans-serif; font-size:10px; font-weight:600; letter-spacing:.04em; color:var(--accent); margin:4px 0; }
+.leaving-note a{ color:inherit; text-decoration:underline; font-weight:400; }
 
 @media(max-width:900px){
   .content-grid{ grid-template-columns:1fr; }
@@ -1765,9 +1768,11 @@ function renderListenStrip(v) {
     // Articles older than N days continue to live in the archive — they
     // just don't render on the homepage. N is configured in CMS → Site
     // Settings (config/site.homepageWindowDays), default 10.
+    let windowDays = null;
     if (window.CTArticleWindow) {
       try {
         const n = await window.CTArticleWindow.getWindowDays(window._fsDb);
+        windowDays = n;
         articles = window.CTArticleWindow.filterToLiveWindow(articles, n);
         if (articles.length === 0) { showArticlesEmptyState(); return; }
       } catch (e) {
@@ -1831,6 +1836,28 @@ function renderListenStrip(v) {
     const COL_MAX = 5, ANALYSIS_MAX = 3;
     const analysisArticles = notHero(analysisCat).slice(0, ANALYSIS_MAX);
 
+    // LEAVING SOON (IJ, 2026-12-03). A column or the Analysis row keeps only
+    // its newest pieces, so when it is full its last card is the one the next
+    // article in that category pushes off. That card says "Leaving the front
+    // page soon"; no countdown, because the day depends on when the next piece
+    // is published. A card within 3 days of the homepage window's end
+    // (config/site.homepageWindowDays) says the same. Readers without the
+    // archive also get a line to Subscribe (markLeavingSoonForReader below).
+    const leavingIds = new Set();
+    const markFullList = (list, max) => { if (list.length >= max) leavingIds.add(list[max - 1].id); };
+    markFullList(notHero(newsCat), COL_MAX);
+    markFullList(notHero(featuresCat), COL_MAX);
+    markFullList(notHero(opinionCat), COL_MAX);
+    markFullList(analysisArticles, ANALYSIS_MAX);
+    if (windowDays && window.CTArticleWindow) {
+      const endSoon = Date.now() - (windowDays - 3) * 864e5;
+      articles.forEach(a => {
+        const d = window.CTArticleWindow.getEffectiveDate(a);
+        if (a !== heroArticle && d && d.getTime() < endSoon) leavingIds.add(a.id);
+      });
+    }
+    window._ctLeavingIds = leavingIds;
+
     // BEHIND THE SCENES fills what is still empty (IJ, 2026-11-02): the next
     // column in the row, or the rest of the Analysis row below. One card.
     const btsCard = (span) => `
@@ -1893,6 +1920,7 @@ function renderListenStrip(v) {
             <div class="analysis-card-category">${escapeHTML(a.category.charAt(0).toUpperCase() + a.category.slice(1))}</div>
             <h3 class="analysis-card-headline"><a href="/a/${a.id}/">${escapeHTML(a.headline)}</a></h3>
             <p class="analysis-card-excerpt">${escapeHTML(a.summary)}</p>
+            ${leavingNote(a)}
             <div class="analysis-card-author">${escapeHTML(a.author)} <span>• ${a.readTime} min read</span>
               ${a.audioEnabled !== false && a.summaryAudioUrl ? `<button class="audio-listen-btn" data-audio="true" data-article-id="${a.id}" data-summary-audio-url="${escapeHTML(a.summaryAudioUrl)}" onclick="toggleArticleAudio(this)"><svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> Listen<sup class="audio-ai-tag" title="AI-narrated summary">AI</sup></button>` : ''}
             </div>
@@ -1901,6 +1929,8 @@ function renderListenStrip(v) {
         // One or two Analysis cards leave room in the row: BTS takes the rest.
         + (analysisArticles.length < 3 ? btsCard(3 - Math.min(analysisArticles.length, 3)) : '');
     }
+
+    if (leavingIds.size) markLeavingSoonForReader();
 
     // All sections populated — reveal them and hide the loading indicator.
     hideArticlesStatus();
@@ -3156,6 +3186,34 @@ window.ctToolRow = function (links, cap) {
 // ═══════════════════════════════════════════════════════════════════════════
 // RENDER COLUMN HELPER
 // ═══════════════════════════════════════════════════════════════════════════
+// "Leaving the front page soon" on a homepage card (IJ, 2026-12-03); the
+// ids are worked out where the articles are placed. The Subscribe line
+// starts hidden and is shown only to readers without the archive.
+// Same archive test as article.html's readerHasArchive(): any doubt (no sign-in
+// within 2.5s, a failed check) counts as no archive, which only shows the line.
+async function markLeavingSoonForReader() {
+  let has = false;
+  try {
+    const { getAuth, onAuthStateChanged } = await import('https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js');
+    const { getApp } = await import('https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js');
+    const check = new Promise(res => {
+      const off = onAuthStateChanged(getAuth(getApp()), u => { off(); res(u); });
+    }).then(async u => {
+      const FF = window.CTFeatureFlags;
+      if (!u || !u.email || !FF || !FF.requireAccess) return false;
+      const v = await FF.requireAccess(window._fsDb, { page: 'archive', email: u.email, user: u });
+      return !!(v && v.allowed);
+    });
+    has = await Promise.race([check, new Promise(r => setTimeout(() => r(false), 2500))]);
+  } catch (e) { has = false; }
+  if (!has) document.querySelectorAll('.leaving-sub').forEach(el => { el.hidden = false; });
+}
+
+function leavingNote(a) {
+  if (!a || !window._ctLeavingIds || !window._ctLeavingIds.has(a.id)) return '';
+  return `<div class="leaving-note">Leaving the front page soon<span class="leaving-sub" hidden>. <a href="/subscribe.html">Subscribers keep the whole archive</a></span></div>`;
+}
+
 function renderColumn(colEl, title, articles) {
   if (!articles || articles.length === 0) return;
   const gradients = [
@@ -3175,6 +3233,7 @@ function renderColumn(colEl, title, articles) {
       }
       <h4 class="article-card-headline"><a href="/a/${lead.id}/">${escapeHTML(lead.headline)}</a></h4>
       <p class="article-card-summary">${escapeHTML(lead.summary)}</p>
+      ${leavingNote(lead)}
       <div class="article-card-meta">${escapeHTML(lead.author)} • ${lead.readTime} min read
         ${lead.audioEnabled !== false && lead.summaryAudioUrl ? `<button class="audio-listen-btn" data-audio="true" data-article-id="${lead.id}" data-summary-audio-url="${escapeHTML(lead.summaryAudioUrl)}" onclick="toggleArticleAudio(this)"><svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> Listen<sup class="audio-ai-tag" title="AI-narrated summary">AI</sup></button>` : ''}
       </div>
@@ -3188,6 +3247,7 @@ function renderColumn(colEl, title, articles) {
       <div class="article-mini-content">
         <h4 class="article-mini-headline"><a href="/a/${a.id}/">${escapeHTML(a.headline)}</a></h4>
         ${a.summary ? `<p class="article-mini-summary">${escapeHTML(a.summary)}</p>` : ''}
+        ${leavingNote(a)}
         <div class="article-mini-meta">${timeAgo(a.date)}
           ${a.audioEnabled !== false && a.summaryAudioUrl ? `<button class="audio-listen-btn" data-audio="true" data-article-id="${a.id}" data-summary-audio-url="${escapeHTML(a.summaryAudioUrl)}" onclick="toggleArticleAudio(this)"><svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> Listen<sup class="audio-ai-tag" title="AI-narrated summary">AI</sup></button>` : ''}
         </div>
