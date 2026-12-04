@@ -1853,7 +1853,8 @@ function renderListenStrip(v) {
     // page soon"; no countdown, because the day depends on when the next piece
     // is published. A card within 3 days of the homepage window's end
     // (config/site.homepageWindowDays) says the same. Readers without the
-    // archive also get a line to Subscribe (markLeavingSoonForReader below).
+    // archive used to get a Subscribe line; since All stories (2026-12-04)
+    // everyone gets "You'll still find it in All stories" instead.
     const leavingIds = new Set();
     const markFullList = (list, max) => { if (list.length >= max) leavingIds.add(list[max - 1].id); };
     markFullList(notHero(newsCat), COL_MAX);
@@ -1951,8 +1952,6 @@ function renderListenStrip(v) {
           </div>`).join('')}
         </div>` : '');
     }
-
-    if (leavingIds.size) markLeavingSoonForReader();
 
     // All sections populated — reveal them and hide the loading indicator.
     hideArticlesStatus();
@@ -3209,31 +3208,12 @@ window.ctToolRow = function (links, cap) {
 // RENDER COLUMN HELPER
 // ═══════════════════════════════════════════════════════════════════════════
 // "Leaving the front page soon" on a homepage card (IJ, 2026-12-03); the
-// ids are worked out where the articles are placed. The Subscribe line
-// starts hidden and is shown only to readers without the archive.
-// Same archive test as article.html's readerHasArchive(): any doubt (no sign-in
-// within 2.5s, a failed check) counts as no archive, which only shows the line.
-async function markLeavingSoonForReader() {
-  let has = false;
-  try {
-    const { getAuth, onAuthStateChanged } = await import('https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js');
-    const { getApp } = await import('https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js');
-    const check = new Promise(res => {
-      const off = onAuthStateChanged(getAuth(getApp()), u => { off(); res(u); });
-    }).then(async u => {
-      const FF = window.CTFeatureFlags;
-      if (!u || !u.email || !FF || !FF.requireAccess) return false;
-      const v = await FF.requireAccess(window._fsDb, { page: 'archive', email: u.email, user: u });
-      return !!(v && v.allowed);
-    });
-    has = await Promise.race([check, new Promise(r => setTimeout(() => r(false), 2500))]);
-  } catch (e) { has = false; }
-  if (!has) document.querySelectorAll('.leaving-sub').forEach(el => { el.hidden = false; });
-}
-
+// ids are worked out where the articles are placed. Since All stories
+// (2026-12-04) every article stays findable for free, so the line says so,
+// the same for everyone.
 function leavingNote(a) {
   if (!a || !window._ctLeavingIds || !window._ctLeavingIds.has(a.id)) return '';
-  return `<div class="leaving-note">Leaving the front page soon<span class="leaving-sub" hidden>. Read it now, or <a href="/subscribe.html">subscribe</a> to find it later in the Archive.</span></div>`;
+  return `<div class="leaving-note">Leaving the front page soon. You'll still find it in <a href="/all-stories/">All stories</a>.</div>`;
 }
 
 function renderColumn(colEl, title, articles) {

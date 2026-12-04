@@ -49,6 +49,9 @@
     { href: '/yorker-leaderboard.html', label: 'Yorker Leaderboard', footerOnly: true },
     // The Dispatch archive (2026-11-26): every newsletter issue. Footer only.
     { href: '/dispatch/', label: 'The Dispatch', footerOnly: true },
+    // All stories (2026-12-04, IJ): every published article, free and plain,
+    // written by super-fortnight scripts/all_stories.mjs. Footer only.
+    { href: '/all-stories/', label: 'All stories', footerOnly: true },
     { href: '/archive.html',     label: 'Archive' },
     { href: '/audio.html',       label: 'Audio' }
   ];
