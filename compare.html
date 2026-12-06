@@ -933,6 +933,14 @@ header.header{display:none !important}
           <button id="agBowlerBtn" onclick="setAgainstMode('bowler')" style="padding:7px 16px;font-family:'Outfit',sans-serif;font-size:12px;font-weight:600;border:none;cursor:pointer;transition:all 0.2s;background:var(--surface);color:var(--text2);">Bowler</button>
         </div>
       </div>
+      <div class="fp-group" style="margin:0;">
+        <label style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);display:block;margin-bottom:4px;">Years</label>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <select id="agYearFrom" class="fp-select" onchange="setAgainstYears()" style="padding:6px 8px;font-family:'Outfit',sans-serif;font-size:12px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);"></select>
+          <span style="font-size:12px;color:var(--text3);">to</span>
+          <select id="agYearTo" class="fp-select" onchange="setAgainstYears()" style="padding:6px 8px;font-family:'Outfit',sans-serif;font-size:12px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);"></select>
+        </div>
+      </div>
       <div style="font-size:11px;color:var(--text3);padding-top:18px;" id="againstHint">Select a batter and up to 10 bowlers they faced</div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;">
@@ -1330,6 +1338,8 @@ function buildStateParams(){
     if(againstSel[0]) q.set('af', againstSel[0].id);
     const vs = againstSel.slice(1, againstSlotCount + 1).filter(Boolean).map(p => p.id);
     if(vs.length) q.set('av', vs.join(','));
+    if(againstYearFrom !== null) q.set('ay1', againstYearFrom);
+    if(againstYearTo !== null) q.set('ay2', againstYearTo);
     return q;
   }
   if(partnershipMode){
@@ -1472,6 +1482,14 @@ function loadFromURL(){
 
   if(rt.value === 'against'){
     if(params.get('am') === 'bowler') setAgainstMode('bowler');
+    const ay1 = parseInt(params.get('ay1'), 10), ay2 = parseInt(params.get('ay2'), 10);
+    if(ay1 || ay2){
+      initAgainstYears();
+      const f = document.getElementById('agYearFrom'), t = document.getElementById('agYearTo');
+      if(ay1 && [...f.options].some(o => o.value === String(ay1))) f.value = String(ay1);
+      if(ay2 && [...t.options].some(o => o.value === String(ay2))) t.value = String(ay2);
+      setAgainstYears();
+    }
     const af = parseInt(params.get('af'), 10);
     if(known(af)) pickAgainstPlayer(0, af);
     ids('av').filter(known).slice(0, 10).forEach((id, i) => {
@@ -4373,6 +4391,49 @@ let againstMode = 'batter'; // 'batter' or 'bowler'
 let againstSel = new Array(11).fill(null); // [0]=focus player, [1..10]=opponents
 let againstSlotCount = 2; // visible opponent slots
 
+// Years filter for 1 Against X (2026-12-05, IJ): both tables count only Tests
+// played in these years. null = no limit. The ball-by-ball table then sums the
+// per-Test file (CTData 'h2h_tests') instead of the career totals.
+let againstYearFrom = null, againstYearTo = null;
+function initAgainstYears(){
+  const f = document.getElementById('agYearFrom'), t = document.getElementById('agYearTo');
+  if(!f || f.options.length) return;
+  let lo = Infinity, hi = -Infinity;
+  Object.values(TESTS).forEach(m => { const y = m && m[7]; if(typeof y === 'number'){ if(y < lo) lo = y; if(y > hi) hi = y; } });
+  if(!isFinite(lo)) return;
+  let fo = '<option value="">First Test</option>', to = '<option value="">Latest</option>';
+  for(let y = lo; y <= hi; y++) fo += `<option value="${y}">${y}</option>`;
+  for(let y = hi; y >= lo; y--) to += `<option value="${y}">${y}</option>`;
+  f.innerHTML = fo; t.innerHTML = to;
+  f.value = againstYearFrom === null ? '' : String(againstYearFrom);
+  t.value = againstYearTo === null ? '' : String(againstYearTo);
+}
+function setAgainstYears(){
+  const fv = document.getElementById('agYearFrom').value, tv = document.getElementById('agYearTo').value;
+  againstYearFrom = fv === '' ? null : parseInt(fv, 10);
+  againstYearTo   = tv === '' ? null : parseInt(tv, 10);
+  if(againstYearFrom !== null && againstYearTo !== null && againstYearFrom > againstYearTo){
+    [againstYearFrom, againstYearTo] = [againstYearTo, againstYearFrom];
+    document.getElementById('agYearFrom').value = String(againstYearFrom);
+    document.getElementById('agYearTo').value = String(againstYearTo);
+  }
+  if(!urlRestoring) syncURL();
+  if(hasEnoughAgainst()) renderAgainst();
+}
+function againstYearsActive(){ return againstYearFrom !== null || againstYearTo !== null; }
+function againstYearOk(meta){
+  if(!againstYearsActive()) return true;
+  const y = meta && meta[7];
+  if(typeof y !== 'number') return false;
+  return (againstYearFrom === null || y >= againstYearFrom) && (againstYearTo === null || y <= againstYearTo);
+}
+function againstYearsLabel(){
+  if(!againstYearsActive()) return '';
+  const a = againstYearFrom, b = againstYearTo;
+  if(a !== null && b !== null) return a === b ? `in ${a}` : `from ${a} to ${b}`;
+  return a !== null ? `from ${a} on` : `up to ${b}`;
+}
+
 function setAgainstMode(mode){
   againstMode = mode;
   const isB = mode==='batter';
@@ -4490,6 +4551,7 @@ function calcAgainstStats(focusPlayer, opponent){
     const r = SCD[i];
     if(!oppMatchIds.has(r[0])) return false;
     const meta = TESTS[r[0]]; if(!meta) return false;
+    if(!againstYearOk(meta)) return false;
     const t1=meta[2], t2=meta[3];
     return (focusPt===t1&&oppPt===t2) || (focusPt===t2&&oppPt===t1);
   });
@@ -4572,7 +4634,8 @@ function renderAgainst(){
   if(stats.every(s => s.tests === 0)){
     document.getElementById('againstResults').innerHTML =
       `<div class="verd"><div class="verd-lb">No shared matches</div>` +
-      `<div class="verd-tx">${focusName} and the selected opponents never played on opposing sides.</div></div>`;
+      `<div class="verd-tx">${focusName} and the selected opponents never played on opposing sides${againstYearsActive() ? ' ' + againstYearsLabel() : ''}.</div></div>`;
+    const hb = document.getElementById('h2hBlock'); if(hb) hb.innerHTML = '';
     document.getElementById('againstComp').style.display = 'block';
     return;
   }
@@ -4657,6 +4720,27 @@ function renderAgainst(){
     rows += `<tr${rowStyle}>${row}</tr>`;
   });
 
+  // Totals (2026-12-05, IJ). Bowler view only: there each row is a different
+  // batter, so innings and runs add up. In the batter view the same innings
+  // sits in every bowler's row, so a sum would count it more than once.
+  if(!isBatter && statsWithData.length > 1){
+    const t = {};
+    ['inns','no','dismissed','runs','balls','fifties','hundreds'].forEach(k =>
+      t[k] = statsWithData.reduce((a, s) => a + (typeof s[k] === 'number' ? s[k] : 0), 0));
+    t.tests = new Set(statsWithData.flatMap(s => s.sharedIds || [])).size;
+    t.hs = Math.max(...statsWithData.map(s => typeof s.hs === 'number' ? s.hs : 0));
+    t.avg = (t.inns - t.no) > 0 ? t.runs / (t.inns - t.no) : null;
+    t.sr  = t.balls > 0 ? t.runs / t.balls * 100 : null;
+    t.avRate = avRateOf(t.avg, t.sr);
+    let tr = `<td class="player-cell" style="background:var(--surface2);border-left:3px solid var(--text2);">` +
+      `<span class="pc-name">Total</span><span class="pc-meta">${statsWithData.length} batters · ${t.tests} Tests</span></td>`;
+    cols.forEach(c => {
+      const v = c.special ? null : t[c.key];
+      tr += `<td style="background:var(--surface2);font-weight:600;">${v === null || v === undefined ? '—' : fmt(v, c.dec ?? 2)}</td>`;
+    });
+    rows += `<tr class="totals-row">${tr}</tr>`;
+  }
+
   const html =
     `<div class="verd" style="margin-bottom:16px;text-align:left;padding:14px 18px;">` +
     `<div class="verd-lb">${isBatter?'Batter':'Bowler'} vs ${isBatter?'Bowlers':'Batters'}</div>` +
@@ -4665,8 +4749,9 @@ function renderAgainst(){
     `<thead><tr>${hdr}</tr></thead><tbody>${rows}</tbody></table></div>`;
 
   // Each table's note sits directly under its own table (2026-10-27).
+  const yrs = againstYearsActive() ? ', ' + againstYearsLabel() : '';
   document.getElementById('againstResults').innerHTML = html +
-    '<div class="foot-note" style="margin-top:4px;">* Stats are for matches where both players appeared on opposing sides. "Times Dismissed" = innings where the specific bowler is credited with the dismissal (b, lbw, c, cw, st, etc.).</div>' + '<div id="h2hBlock"></div>';
+    `<div class="foot-note" style="margin-top:4px;">* Stats are for matches where both players appeared on opposing sides${yrs}. "Times Dismissed" = innings where the specific bowler is credited with the dismissal (b, lbw, c, cw, st, etc.).${!isBatter && statsWithData.length > 1 ? ' The total row\'s Tests are the different Tests across all rows.' : ''}</div>` + '<div id="h2hBlock"></div>';
   document.getElementById('againstComp').style.display = 'block';
   renderH2H(focus, opponents, stats, isBatter);
 }
@@ -4691,6 +4776,25 @@ function loadH2H(){
   }
   return h2hPromise;
 }
+// The same pairs Test by Test (2026-12-05), for the years filter. Loaded only
+// when a filter is set: { tests: { "<testNum>": [[bat, bowl, balls, runs, outs, dots, 4s, 6s], ...] } }.
+let H2H_TESTS = null, h2hTestsPromise = null;
+function loadH2HTests(){
+  if (H2H_TESTS) return Promise.resolve(H2H_TESTS);
+  if (!h2hTestsPromise) {
+    h2hTestsPromise = CTData.load('h2h_tests', { renderError: false }).then(d => {
+      const byTest = new Map();
+      Object.entries(d.tests || {}).forEach(([mid, rows]) => {
+        const m = new Map();
+        rows.forEach(r => m.set(r[0] + ':' + r[1], r.slice(2)));
+        byTest.set(Number(mid), m);
+      });
+      H2H_TESTS = byTest;
+      return H2H_TESTS;
+    }).catch(e => { h2hTestsPromise = null; throw e; });
+  }
+  return h2hTestsPromise;
+}
 async function renderH2H(focus, opponents, stats, isBatter){
   const box = document.getElementById('h2hBlock');
   if (!box) return;
@@ -4699,8 +4803,9 @@ async function renderH2H(focus, opponents, stats, isBatter){
                          : `Against ${focusName}'s bowling — ball by ball`;
   box.innerHTML = `<div class="h2h-title">${title}</div>` +
                   `<div class="foot-note">Loading ball-by-ball figures…</div>`;
-  let h;
-  try { h = await loadH2H(); }
+  const filtered = againstYearsActive();
+  let h, ht = null;
+  try { h = await loadH2H(); if (filtered) ht = await loadH2HTests(); }
   catch (e) {
     box.innerHTML = `<div class="h2h-title">${title}</div>` +
                     `<div class="foot-note">Ball-by-ball figures could not be loaded just now.</div>`;
@@ -4708,13 +4813,28 @@ async function renderH2H(focus, opponents, stats, isBatter){
   }
   if (!document.getElementById('h2hBlock')) return;     // view changed while loading
   const cols = ['Ball-by-ball Tests','Balls','Runs','Dismissed','Average','S/R','AvRate','Dot %','4s','6s'];
+  const figs = (balls, runs, outs, dots) => ({
+    avg: outs > 0 ? (runs / outs).toFixed(2) : '—',
+    sr:  balls > 0 ? (runs / balls * 100).toFixed(2) : '—',
+    avr: (outs > 0 && balls > 0) ? (runs / outs + runs / balls * 100).toFixed(2) : '—',
+    dot: balls > 0 ? (dots / balls * 100).toFixed(1) : '—',
+  });
+  const tot = [0, 0, 0, 0, 0, 0], totTests = new Set(), totShared = new Set();
+  let totRows = 0;
   let rows = '';
   stats.forEach((s, idx) => {
     const opp = opponents[idx];
     const bat = isBatter ? focus.id : opp.id, bowl = isBatter ? opp.id : focus.id;
     const shared = s.sharedIds || [];
-    const n = shared.filter(t => h.covered.has(t)).length;
-    const v = h.pair.get(bat + ':' + bowl);
+    const cov = shared.filter(t => h.covered.has(t));
+    const n = cov.length;
+    let v;
+    if (ht) {                     // years filter: add up the shared Tests one by one
+      v = [0, 0, 0, 0, 0, 0];
+      cov.forEach(t => { const a = (ht.get(t) || new Map()).get(bat + ':' + bowl); if (a) for (let i = 0; i < 6; i++) v[i] += a[i]; });
+    } else {
+      v = h.pair.get(bat + ':' + bowl);
+    }
     const clrIdx = Math.min(idx + 2, 10);
     const cell = `<td class="player-cell" style="border-left:3px solid var(--p${clrIdx})">` +
       `<span class="pc-name">${s.name}</span><span class="pc-meta">${s.country}</span></td>`;
@@ -4724,19 +4844,30 @@ async function renderH2H(focus, opponents, stats, isBatter){
       return;
     }
     const [balls, runs, outs, dots, fours, sixes] = v || [0, 0, 0, 0, 0, 0];
-    const avg = outs > 0 ? (runs / outs).toFixed(2) : '—';
-    const sr  = balls > 0 ? (runs / balls * 100).toFixed(2) : '—';
-    const avr = (outs > 0 && balls > 0) ? (runs / outs + runs / balls * 100).toFixed(2) : '—';
-    const dot = balls > 0 ? (dots / balls * 100).toFixed(1) : '—';
+    const { avg, sr, avr, dot } = figs(balls, runs, outs, dots);
     rows += `<tr>${cell}<td>${n} of ${shared.length}</td><td>${balls}</td><td>${runs}</td><td>${outs}</td>` +
             `<td>${avg}</td><td>${sr}</td><td>${avr}</td><td>${dot}</td><td>${fours}</td><td>${sixes}</td></tr>`;
+    [balls, runs, outs, dots, fours, sixes].forEach((x, i) => tot[i] += x);
+    cov.forEach(t => totTests.add(t)); shared.forEach(t => totShared.add(t));
+    totRows++;
   });
+  // Totals (2026-12-05, IJ): every ball here is a different batter-bowler
+  // pairing, so the sums are exact in both views. Tests = different Tests.
+  if (totRows > 1) {
+    const [balls, runs, outs, dots, fours, sixes] = tot;
+    const { avg, sr, avr, dot } = figs(balls, runs, outs, dots);
+    const bg = 'background:var(--surface2);font-weight:600;';
+    rows += `<tr class="totals-row"><td class="player-cell" style="background:var(--surface2);border-left:3px solid var(--text2);">` +
+            `<span class="pc-name">Total</span><span class="pc-meta">${totRows} ${isBatter ? 'bowlers' : 'batters'}</span></td>` +
+            [`${totTests.size} of ${totShared.size}`, balls, runs, outs, avg, sr, avr, dot, fours, sixes]
+              .map(x => `<td style="${bg}">${x}</td>`).join('') + '</tr>';
+  }
   box.innerHTML =
     `<div class="h2h-title">${title}</div>` +
     `<div class="tbl-wrap"><table class="cmp-table"><thead><tr><th>${isBatter ? 'Bowler' : 'Batter'} (opponent)</th>` +
     cols.map(c => `<th>${c}</th>`).join('') + `</tr></thead><tbody>${rows}</tbody></table></div>` +
     `<div class="foot-note" style="margin-top:4px;">* Every ball ${isBatter ? focusName + ' faced from each bowler' : 'each batter faced from ' + focusName}, ` +
-    `in shared Tests with ball-by-ball records (from about 2001). Runs are off the bat; wides don't count as balls.</div>`;
+    `in shared Tests with ball-by-ball records (from about 2001)${filtered ? ', ' + againstYearsLabel() : ''}. Runs are off the bat; wides don't count as balls.</div>`;
 }
 
 // ---- Partnership Mode ----
@@ -4824,6 +4955,7 @@ function handleRecordTypeChange(){
       initAgainstSearch(0); initAgainstSearch(1); initAgainstSearch(2);
       window.againstSearchInit = true;
     }
+    initAgainstYears();
     if(hasEnoughAgainst()) renderAgainst();
 
   } else if(cohortMode){
