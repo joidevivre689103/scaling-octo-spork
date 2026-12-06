@@ -45,7 +45,7 @@ html{scroll-behavior:smooth}
   --green:#1a9a60;--green-dim:rgba(26,154,96,0.10);
   --red:#d04040;
   --p1:#c08018;--p2:#1a9a60;--p3:#2870d0;--p4:#c04060;--p5:#8050d0;
-  --p6:#d06020;--p7:#10a0a0;--p8:#6040c0;--p9:#c02080;--p10:#508030;
+  --p6:#d06020;--p7:#10a0a0;--p8:#6040c0;--p9:#c02080;--p10:#508030;--p11:#9a7020;--p12:#2a7090;
 }
 body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-height:100vh;overflow-x:hidden;-webkit-tap-highlight-color:rgba(0,0,0,0.1);touch-action:manipulation}
 
@@ -949,7 +949,7 @@ header.header{display:none !important}
         <label style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);display:block;margin-bottom:4px;">Last Test</label>
         <select id="agTestTo" class="fp-select" onchange="setAgainstTests()" style="padding:6px 8px;font-family:'Outfit',sans-serif;font-size:12px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);max-width:260px;"></select>
       </div>
-      <div style="font-size:11px;color:var(--text3);padding-top:18px;" id="againstHint">Select a batter and up to 10 bowlers they faced</div>
+      <div style="font-size:11px;color:var(--text3);padding-top:18px;" id="againstHint">Select a batter and up to 11 bowlers they faced</div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;">
       <div style="display:flex;flex-direction:column;align-items:flex-start;gap:6px;">
@@ -990,7 +990,7 @@ header.header{display:none !important}
   <div class="empty hidden" id="againstEmptyState" style="display:none;">
     <div class="empty-ico">&#9878;</div>
     <h2>Select players to compare</h2>
-    <p>Choose a batter (or bowler) and up to 10 opponents to see their record in shared matches.</p>
+    <p>Choose a batter (or bowler) and up to 11 opponents, a full XI, to see their record in shared matches.</p>
   </div>
 
   <!-- Against Results -->
@@ -1502,7 +1502,7 @@ function loadFromURL(){
     }
     const af = parseInt(params.get('af'), 10);
     if(known(af)) pickAgainstPlayer(0, af);
-    ids('av').filter(known).slice(0, 10).forEach((id, i) => {
+    ids('av').filter(known).slice(0, MAX_AGAINST).forEach((id, i) => {
       while(againstSlotCount < i + 1) addAgainstSlot();
       pickAgainstPlayer(i + 1, id);
     });
@@ -4405,7 +4405,9 @@ render = function(){ originalRender(); updateExportButton(); }
 
 // ---- Against Mode ----
 let againstMode = 'batter'; // 'batter' or 'bowler'
-let againstSel = new Array(11).fill(null); // [0]=focus player, [1..10]=opponents
+// Up to 11 opponents (2026-12-05, IJ), so a player can be set against a full XI.
+const MAX_AGAINST = 11;
+let againstSel = new Array(MAX_AGAINST + 1).fill(null); // [0]=focus player, [1..11]=opponents
 let againstSlotCount = 2; // visible opponent slots
 
 // Years filter for 1 Against X (2026-12-05, IJ): both tables count only Tests
@@ -4541,8 +4543,8 @@ function setAgainstMode(mode){
   document.getElementById('agFocusLabel').textContent = mode.toUpperCase();
   document.getElementById('agFocusCardLabel').textContent = 'Focus ' + (isB ? 'Batter' : 'Bowler');
   document.getElementById('againstHint').textContent = isB
-    ? 'Select a batter and up to 10 bowlers they faced'
-    : 'Select a bowler and up to 10 batters they bowled to';
+    ? 'Select a batter and up to 11 bowlers they faced'
+    : 'Select a bowler and up to 11 batters they bowled to';
   for(let i=0;i<againstSlotCount;i++){
     const lbl = document.getElementById('agOppLabel'+i);
     if(lbl) lbl.textContent = (isB ? 'Bowler ' : 'Batter ') + (i+1);
@@ -4586,7 +4588,7 @@ function pickAgainstPlayer(slot, id){
   document.getElementById('agm'+slot).innerHTML = badge(p.country)+` ${p.fromYear}&ndash;${p.toYear} &middot; ${p.tests} Tests`;
   document.getElementById('agi'+slot).classList.add('show');
   document.getElementById('agx'+slot).classList.add('show');
-  const clrIdx = slot===0 ? 1 : Math.min(slot+1,10);
+  const clrIdx = slot===0 ? 1 : Math.min(slot+1,12);
   document.getElementById('agc'+slot).style.borderColor = `var(--p${clrIdx})`;
   if(hasEnoughAgainst()){
     document.getElementById('againstEmptyState').style.display = 'none';
@@ -4607,12 +4609,12 @@ function clearAgainstPlayer(slot){
 }
 
 function addAgainstSlot(){
-  if(againstSlotCount >= 10) return;
+  if(againstSlotCount >= MAX_AGAINST) return;
   againstSlotCount++;
   const n = againstSlotCount;
   const wrap = document.getElementById('agOpponentsWrap');
   const btn  = document.getElementById('addAgainstBtn');
-  const clrIdx = Math.min(n+1,10);
+  const clrIdx = Math.min(n+1,12);
   const oppLabel = (againstMode==='batter' ? 'Bowler ' : 'Batter ') + n;
   const card = document.createElement('div');
   card.className = 'sel-card'; card.id = 'agc'+n;
@@ -4626,7 +4628,7 @@ function addAgainstSlot(){
     `<div class="sel-info" id="agi${n}"><div class="si-name" id="agn${n}"></div><div class="si-meta" id="agm${n}"></div></div>`;
   wrap.insertBefore(card, btn);
   initAgainstSearch(n);
-  if(againstSlotCount>=10) btn.style.display='none';
+  if(againstSlotCount>=MAX_AGAINST) btn.style.display='none';
 }
 
 function hasEnoughAgainst(){
@@ -4772,7 +4774,7 @@ function renderAgainst(){
 
   let rows = '';
   stats.forEach((s, idx)=>{
-    const clrIdx = Math.min(idx+2, 10);
+    const clrIdx = Math.min(idx+2, 12);
     const noData = s.tests === 0;
     const rowStyle = noData ? ' style="opacity:0.45"' : '';
     const borderColor = noData ? 'var(--border2)' : `var(--p${clrIdx})`;
@@ -4931,7 +4933,7 @@ async function renderH2H(focus, opponents, stats, isBatter){
     } else {
       v = h.pair.get(bat + ':' + bowl);
     }
-    const clrIdx = Math.min(idx + 2, 10);
+    const clrIdx = Math.min(idx + 2, 12);
     const cell = `<td class="player-cell" style="border-left:3px solid var(--p${clrIdx})">` +
       `<span class="pc-name">${s.name}</span><span class="pc-meta">${s.country}</span></td>`;
     if (!n) {
