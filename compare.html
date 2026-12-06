@@ -941,6 +941,14 @@ header.header{display:none !important}
           <select id="agYearTo" class="fp-select" onchange="setAgainstYears()" style="padding:6px 8px;font-family:'Outfit',sans-serif;font-size:12px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);"></select>
         </div>
       </div>
+      <div class="fp-group" id="agTestFromGroup" style="margin:0;display:none;">
+        <label style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);display:block;margin-bottom:4px;">First Test</label>
+        <select id="agTestFrom" class="fp-select" onchange="setAgainstTests()" style="padding:6px 8px;font-family:'Outfit',sans-serif;font-size:12px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);max-width:260px;"></select>
+      </div>
+      <div class="fp-group" id="agTestToGroup" style="margin:0;display:none;">
+        <label style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);display:block;margin-bottom:4px;">Last Test</label>
+        <select id="agTestTo" class="fp-select" onchange="setAgainstTests()" style="padding:6px 8px;font-family:'Outfit',sans-serif;font-size:12px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);max-width:260px;"></select>
+      </div>
       <div style="font-size:11px;color:var(--text3);padding-top:18px;" id="againstHint">Select a batter and up to 10 bowlers they faced</div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;">
@@ -1340,6 +1348,8 @@ function buildStateParams(){
     if(vs.length) q.set('av', vs.join(','));
     if(againstYearFrom !== null) q.set('ay1', againstYearFrom);
     if(againstYearTo !== null) q.set('ay2', againstYearTo);
+    if(againstTestFrom !== null) q.set('at1', againstTestFrom);
+    if(againstTestTo !== null) q.set('at2', againstTestTo);
     return q;
   }
   if(partnershipMode){
@@ -1496,6 +1506,13 @@ function loadFromURL(){
       while(againstSlotCount < i + 1) addAgainstSlot();
       pickAgainstPlayer(i + 1, id);
     });
+    const at1 = parseInt(params.get('at1'), 10), at2 = parseInt(params.get('at2'), 10);
+    if(at1 || at2){
+      againstTestFrom = at1 && TESTS[at1] ? at1 : null;
+      againstTestTo   = at2 && TESTS[at2] ? at2 : null;
+      refreshAgainstTestSelects();
+      if(hasEnoughAgainst()) renderAgainst();
+    }
     urlRestoring = false; syncURL();
     return;
   }
@@ -4417,21 +4434,99 @@ function setAgainstYears(){
     document.getElementById('agYearFrom').value = String(againstYearFrom);
     document.getElementById('agYearTo').value = String(againstYearTo);
   }
+  refreshAgainstTestSelects();
   if(!urlRestoring) syncURL();
   if(hasEnoughAgainst()) renderAgainst();
 }
 function againstYearsActive(){ return againstYearFrom !== null || againstYearTo !== null; }
-function againstYearOk(meta){
+function againstYearOk(meta, mid){
   if(!againstYearsActive()) return true;
   const y = meta && meta[7];
   if(typeof y !== 'number') return false;
-  return (againstYearFrom === null || y >= againstYearFrom) && (againstYearTo === null || y <= againstYearTo);
+  if(!((againstYearFrom === null || y >= againstYearFrom) && (againstYearTo === null || y <= againstYearTo))) return false;
+  // Test sub-filter: Test numbers run in date order, so a bound is a simple compare.
+  if(againstTestFrom !== null && mid < againstTestFrom) return false;
+  if(againstTestTo !== null && mid > againstTestTo) return false;
+  return true;
 }
 function againstYearsLabel(){
   if(!againstYearsActive()) return '';
   const a = againstYearFrom, b = againstYearTo;
-  if(a !== null && b !== null) return a === b ? `in ${a}` : `from ${a} to ${b}`;
-  return a !== null ? `from ${a} on` : `up to ${b}`;
+  const ta = againstTestFrom !== null ? againstTestName(againstTestFrom) : null;
+  const tb = againstTestTo !== null ? againstTestName(againstTestTo) : null;
+  const from = ta ? `from ${ta}` : (a !== null ? `from ${a}` : '');
+  const to   = tb ? `up to and including ${tb}` : (b !== null ? `to ${b}` : '');
+  if(!ta && !tb && a !== null && b !== null && a === b) return `in ${a}`;
+  if(from && to) return `${from} ${to}`;
+  if(from) return ta ? from + ' on' : `from ${a} on`;
+  return tb ? to : `up to ${b}`;
+}
+
+// Test sub-filter (2026-12-05, IJ): once a year is chosen, pick the first or
+// last Test within it, e.g. "up to Ahmedabad, Mar 2023" for everything before
+// the 2023 WTC final. Lists the focus player's team's Tests in that year.
+let againstTestFrom = null, againstTestTo = null;
+const AG_MON = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+function againstTestDate(meta){
+  const raw = D && D.DT ? String(D.DT[meta[10]] || '') : '';
+  const toks = raw.split('(')[0].split(/[\s,.]+/).filter(Boolean);
+  const day = toks.find(t => /^\d{1,2}$/.test(t));
+  const mon = toks.map(t => AG_MON.indexOf(t.slice(0, 3).toLowerCase())).find(i => i >= 0);
+  if(mon === undefined) return String(meta[7] || '');
+  const m = AG_MON[mon]; return (m[0].toUpperCase() + m.slice(1)) + (day ? ' ' + day : '');
+}
+function againstTestName(mid){
+  const meta = TESTS[mid]; if(!meta) return 'Test ' + mid;
+  return `${CITIES[meta[0]] || '?'}, ${againstTestDate(meta)} ${meta[7]}`;
+}
+function againstTestOptions(year){
+  const focus = againstSel[0];
+  const team = focus ? PT[String(focus.id)] : undefined;
+  const out = [];
+  Object.keys(TESTS).forEach(k => {
+    const meta = TESTS[k];
+    if(!meta || meta[7] !== year) return;
+    if(team !== undefined && meta[2] !== team && meta[3] !== team) return;
+    out.push(Number(k));
+  });
+  return out.sort((a, b) => a - b);
+}
+function refreshAgainstTestSelects(){
+  const pairs = [['agTestFrom','agTestFromGroup',againstYearFrom,'from'],['agTestTo','agTestToGroup',againstYearTo,'to']];
+  pairs.forEach(([selId, grpId, year, which]) => {
+    const sel = document.getElementById(selId), grp = document.getElementById(grpId);
+    if(!sel || !grp) return;
+    const cur = which === 'from' ? againstTestFrom : againstTestTo;
+    if(year === null || !againstSel[0]){
+      grp.style.display = 'none'; sel.innerHTML = '';
+      if(which === 'from') againstTestFrom = null; else againstTestTo = null;
+      return;
+    }
+    const focus = againstSel[0], team = PT[String(focus.id)];
+    const mids = againstTestOptions(year);
+    let html = `<option value="">All of ${year}</option>`;
+    mids.forEach(mid => {
+      const meta = TESTS[mid];
+      const opp = meta[2] === team ? meta[3] : meta[2];
+      html += `<option value="${mid}">v ${TEAMS[opp] || '?'}, ${CITIES[meta[0]] || '?'} (${againstTestDate(meta)})</option>`;
+    });
+    sel.innerHTML = html;
+    grp.style.display = '';
+    if(cur !== null && mids.includes(cur)) sel.value = String(cur);
+    else { sel.value = ''; if(which === 'from') againstTestFrom = null; else againstTestTo = null; }
+  });
+}
+function setAgainstTests(){
+  const fv = document.getElementById('agTestFrom').value, tv = document.getElementById('agTestTo').value;
+  againstTestFrom = fv === '' ? null : parseInt(fv, 10);
+  againstTestTo   = tv === '' ? null : parseInt(tv, 10);
+  if(againstTestFrom !== null && againstTestTo !== null && againstTestFrom > againstTestTo){
+    [againstTestFrom, againstTestTo] = [againstTestTo, againstTestFrom];
+    document.getElementById('agTestFrom').value = String(againstTestFrom);
+    document.getElementById('agTestTo').value = String(againstTestTo);
+  }
+  if(!urlRestoring) syncURL();
+  if(hasEnoughAgainst()) renderAgainst();
 }
 
 function setAgainstMode(mode){
@@ -4551,7 +4646,7 @@ function calcAgainstStats(focusPlayer, opponent){
     const r = SCD[i];
     if(!oppMatchIds.has(r[0])) return false;
     const meta = TESTS[r[0]]; if(!meta) return false;
-    if(!againstYearOk(meta)) return false;
+    if(!againstYearOk(meta, r[0])) return false;
     const t1=meta[2], t2=meta[3];
     return (focusPt===t1&&oppPt===t2) || (focusPt===t2&&oppPt===t1);
   });
@@ -4623,6 +4718,7 @@ function calcAgainstStats(focusPlayer, opponent){
 }
 
 function renderAgainst(){
+  refreshAgainstTestSelects();
   const focus     = againstSel[0];
   const opponents = againstSel.slice(1, againstSlotCount+1).filter(Boolean);
   if(!focus || opponents.length<1) return;
