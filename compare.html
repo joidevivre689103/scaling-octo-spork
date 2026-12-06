@@ -2324,7 +2324,7 @@ function buildCareerSeries(player, rowIdxs){
     const ov = typeof r[6]==='number' ? r[6] : 0;
     const bRuns = typeof r[8]==='number' ? r[8] : 0;
     const wkts  = typeof r[9]==='number' ? r[9] : 0;
-    cumOvers += ov; cumBowlRuns += bRuns; cumWkts += wkts;
+    cumOvers = ballsToOvers(oversToBalls(cumOvers) + oversToBalls(ov)); cumBowlRuns += bRuns; cumWkts += wkts;
     if(ov > 0) bowlInn++;
     return {
       mid: r[0], testNum: order[r[0]], inn: r[2], year: TESTS[r[0]][7],
@@ -2618,9 +2618,15 @@ document.addEventListener('click',e=>{
 });
 metRenderDD();
 
+// Overs are written cricket-style (23.4 = 23 overs and 4 balls), so they can't
+// be added as decimals: 10.4 + 10.4 is 21.2, not 20.8 (2026-12-05, IJ found
+// "1,100.9"). Add balls, then turn the total back into overs. Six-ball overs.
+function oversToBalls(o){ const n = typeof o === 'number' ? o : 0; return Math.floor(n) * 6 + Math.round((n % 1) * 10); }
+function ballsToOvers(b){ return Math.floor(b / 6) + (b % 6) / 10; }
+
 function agg(player,idxs,isFiltered){
   let inns=0,no=0,runs=0,balls=0,hs=0,fifties=0,hundreds=0;
-  let overs=0,mdns=0,bR=0,wkts=0,bestW=0,bestR=9999,bowlInns=0;
+  let bBalls=0,mdns=0,bR=0,wkts=0,bestW=0,bestR=9999,bowlInns=0;
   const tests=new Set();
   let yMin=null,yMax=null;   // year span of whatever rows survived the filters
   idxs.forEach(i=>{
@@ -2636,7 +2642,7 @@ function agg(player,idxs,isFiltered){
     }
     const bo=typeof r[6]==='number'?r[6]:0;
     if(bo>0) bowlInns++;
-    overs+=bo;mdns+=typeof r[7]==='number'?r[7]:0;
+    bBalls+=oversToBalls(bo);mdns+=typeof r[7]==='number'?r[7]:0;
     const brn=typeof r[8]==='number'?r[8]:0, bw=typeof r[9]==='number'?r[9]:0;
     bR+=brn;wkts+=bw;
     if(bw>bestW||(bw===bestW&&brn<bestR)){bestW=bw;bestR=brn}
@@ -2660,9 +2666,9 @@ function agg(player,idxs,isFiltered){
     sr:sr,
     avRate:avRateOf((inns-no)>0?runs/(inns-no):0, sr),
     hs, fifties, hundreds,
-    overs:Math.round(overs*10)/10, mdns, bowlRuns:bR, wkts, bowlInns,
-    bowlAvg:wkts>0?bR/wkts:0, econ:overs>0?bR/overs:0,
-    bpw:wkts>0?(overs*6)/wkts:0,
+    overs:ballsToOvers(bBalls), bBalls, mdns, bowlRuns:bR, wkts, bowlInns,
+    bowlAvg:wkts>0?bR/wkts:0, econ:bBalls>0?bR*6/bBalls:0,
+    bpw:wkts>0?bBalls/wkts:0,
     bestBowl:bestW>0?bestW+'/'+bestR:'—',
     name:player.fullName||player.name, country:player.country,
     catches:player.catches, stumpings:player.stumpings, mom:player.mom,
@@ -2716,9 +2722,9 @@ function buildTable(stats, cols, options = {}) {
         t.tests = ss.sharedTests; t.bowlInns = ss.sharedBowlInns;
         t.inns = ss.combinedBatInnsCount; t.no = ss.combinedNO;
         t.runs = ss.combinedBatRuns; t.balls = ss.combinedBalls;
-        t.bowlRuns = ss.combinedBowlRuns; t.wkts = ss.combinedWkts; t.overs = ss.combinedOvers;
+        t.bowlRuns = ss.combinedBowlRuns; t.wkts = ss.combinedWkts; t.bBalls = ss.combinedBBalls;
       } else {
-        ['tests','inns','no','bowlInns','runs','balls','bowlRuns','wkts','overs'].forEach(k=>{
+        ['tests','inns','no','bowlInns','runs','balls','bowlRuns','wkts','bBalls'].forEach(k=>{
           t[k] = subStats.reduce((a,s)=>a+(typeof s[k]==='number'?s[k]:0),0);
         });
       }
@@ -2732,8 +2738,9 @@ function buildTable(stats, cols, options = {}) {
       const dism = t.inns - t.no;
       t.batAvg  = dism>0 ? t.runs/dism : 0;
       t.bowlAvg = t.wkts>0 ? t.bowlRuns/t.wkts : 0;
-      t.econ    = t.overs>0 ? t.bowlRuns/t.overs : 0;
-      t.bpw     = t.wkts>0 ? (t.overs*6)/t.wkts : 0;
+      t.overs   = ballsToOvers(t.bBalls);
+      t.econ    = t.bBalls>0 ? t.bowlRuns*6/t.bBalls : 0;
+      t.bpw     = t.wkts>0 ? t.bBalls/t.wkts : 0;
       t.sr      = t.balls>0 ? (t.runs/t.balls)*100 : null;
       t.avRate  = avRateOf(t.batAvg, t.sr);
       return t;
@@ -3602,13 +3609,13 @@ function render(){
     rowSets.forEach((idxs,pIdx)=>{ idxs.forEach(i=>{ const r=SCD[i],matchId=r[0],innNum=r[2]; if(typeof r[6]==='number'&&r[6]>0&&sharedMatchIds.has(matchId)){ const key=`${matchId}-${innNum}`; if(!bowlInningsMap.has(key))bowlInningsMap.set(key,new Set()); bowlInningsMap.get(key).add(pIdx); } }); });
     let sharedBowlInns=0; const sharedBowlInningsKeys=new Set();
     bowlInningsMap.forEach((ps,k)=>{ if(ps.size===displayPlayers.length){ sharedBowlInns++; sharedBowlInningsKeys.add(k); } });
-    let combinedBowlRuns=0,combinedWkts=0,combinedOvers=0;
-    rowSets.forEach((idxs)=>{ idxs.forEach(i=>{ const r=SCD[i],key=`${r[0]}-${r[2]}`; if(sharedBowlInningsKeys.has(key)){ combinedOvers+=typeof r[6]==='number'?r[6]:0; combinedBowlRuns+=typeof r[8]==='number'?r[8]:0; combinedWkts+=typeof r[9]==='number'?r[9]:0; } }); });
+    let combinedBowlRuns=0,combinedWkts=0,combinedBBalls=0;
+    rowSets.forEach((idxs)=>{ idxs.forEach(i=>{ const r=SCD[i],key=`${r[0]}-${r[2]}`; if(sharedBowlInningsKeys.has(key)){ combinedBBalls+=oversToBalls(r[6]); combinedBowlRuns+=typeof r[8]==='number'?r[8]:0; combinedWkts+=typeof r[9]==='number'?r[9]:0; } }); });
     const sharedBatInningsKeys=new Set();
     batInningsMap.forEach((ps,k)=>{ if(ps.size===displayPlayers.length)sharedBatInningsKeys.add(k); });
     let combinedBatRuns=0,combinedBalls=0,combinedBatInnsCount=0,combinedNO=0;
     rowSets.forEach((idxs)=>{ idxs.forEach(i=>{ const r=SCD[i],key=`${r[0]}-${r[2]}`; if(sharedBatInningsKeys.has(key)&&r[4]!==null){ combinedBatInnsCount++; if(r[4])combinedNO++; combinedBatRuns+=typeof r[3]==='number'?r[3]:0; combinedBalls+=typeof r[5]==='number'?r[5]:0; } }); });
-    sharedStats={ sharedTests:sharedMatchIds.size, sharedBatInns, sharedBowlInns, combinedBatRuns, combinedBalls, combinedBatInnsCount, combinedNO, combinedBowlRuns, combinedWkts, combinedOvers };
+    sharedStats={ sharedTests:sharedMatchIds.size, sharedBatInns, sharedBowlInns, combinedBatRuns, combinedBalls, combinedBatInnsCount, combinedNO, combinedBowlRuns, combinedWkts, combinedBBalls };
   }
 
   const showTotals = f.together === 'yes' || cohortMode;
@@ -4238,15 +4245,16 @@ function exportToExcel(){
     // tests: all players in group played same shared matches — use first player's count, not sum
     t.tests = statArr[0].tests;
     const sumKeys = ['inns','no','runs','balls','fifties','hundreds',
-                     'overs','mdns','bowlRuns','wkts','bowlInns','catches','stumpings','mom'];
+                     'bBalls','mdns','bowlRuns','wkts','bowlInns','catches','stumpings','mom'];
     sumKeys.forEach(k=>{ t[k] = statArr.reduce((a,s)=>a+(typeof s[k]==='number'?s[k]:0),0); });
     t.hs = Math.max(...statArr.map(s=>typeof s.hs==='number'?s.hs:0));
     t.years = yearSpanOf(statArr);
     const dism = t.inns - t.no;
     t.batAvg  = dism>0 ? t.runs/dism : 0;
     t.bowlAvg = t.wkts>0 ? t.bowlRuns/t.wkts : 0;
-    t.econ    = t.overs>0 ? t.bowlRuns/t.overs : 0;
-    t.bpw     = t.wkts>0 ? (t.overs*6)/t.wkts : 0;
+    t.overs   = ballsToOvers(t.bBalls);
+    t.econ    = t.bBalls>0 ? t.bowlRuns*6/t.bBalls : 0;
+    t.bpw     = t.wkts>0 ? t.bBalls/t.wkts : 0;
     t.sr      = t.balls>0 ? (t.runs/t.balls)*100 : null;
     t.avRate  = avRateOf(t.batAvg, t.sr);
     let bW=0,bR=9999;
