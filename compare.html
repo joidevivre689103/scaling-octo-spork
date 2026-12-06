@@ -1026,6 +1026,12 @@ header.header{display:none !important}
           <div class="ms-dd" id="fHADD"></div>
         </div>
       </div>
+      <div class="fp-group"><label>Country</label>
+        <div class="ms-wrap" id="fCtryWrap">
+          <button class="ms-toggle" id="fCtryToggle" type="button" onclick="msToggleDD('Ctry')"><span class="ms-placeholder">All countries</span></button>
+          <div class="ms-dd" id="fCtryDD"></div>
+        </div>
+      </div>
       <div class="fp-group"><label>City</label>
         <div class="ms-wrap" id="fCityWrap">
           <button class="ms-toggle" id="fCityToggle" type="button" onclick="msToggleDD('City')"><span class="ms-placeholder">All cities</span></button>
@@ -1364,6 +1370,7 @@ function buildStateParams(){
   }
   const f = getF();
   if(f.opp.length) q.set('opp', f.opp.join(','));
+  if(f.ctry.length) q.set('ctry', f.ctry.join(','));
   if(f.city.length) q.set('city', f.city.join(','));
   if(f.gnd.length) q.set('gnd', f.gnd.join(','));
   if(f.ha.length) q.set('ha', f.ha.join(','));
@@ -1547,7 +1554,7 @@ function loadFromURL(){
     ids('tc').filter(n => !isNaN(n)).forEach(o => { if(!selectedTeamCapts.includes(o)) selectedTeamCapts.push(o); });
     ids('oc').filter(n => !isNaN(n)).forEach(o => { if(!selectedOppCapts.includes(o)) selectedOppCapts.push(o); });
     // Comma-separated lists; older single-value links still parse fine.
-    [['city','City'],['gnd','Gnd'],['ha','HA'],['inn','Inn'],['res','Res']].forEach(([qp, key]) => {
+    [['ctry','Ctry'],['city','City'],['gnd','Gnd'],['ha','HA'],['inn','Inn'],['res','Res']].forEach(([qp, key]) => {
       const raw = params.get(qp);
       if(raw) MS_FILTERS[key].sel = raw.split(',').filter(Boolean).map(v => msCast(key, v));
     });
@@ -1738,6 +1745,9 @@ const MS_FILTERS = {
   HA:   {sel:[], placeholder:'All',         numeric:false, searchable:false,
          opts:()=>['home','away','neutral'],
          label:v=>({home:'Home',away:'Away',neutral:'Neutral'}[v]||v)},
+  // Country the Test was played in (2026-12-05, IJ): D.M[6] → LOCATIONS.
+  Ctry: {sel:[], placeholder:'All countries', numeric:true, searchable:true,
+         opts:null, label:v=>LOCATIONS[v]||'?'},
   City: {sel:[], placeholder:'All cities',  numeric:true,  searchable:true,
          opts:null, label:v=>CITIES[v]||'?'},
   Gnd:  {sel:[], placeholder:'All grounds', numeric:true,  searchable:true,
@@ -1851,8 +1861,9 @@ function populateFilters(){
     oppDD.innerHTML+=`<div class="ms-dd-item ${checked}" data-val="${ti}" onclick="toggleOppItem(this)"><span class="ms-cb"></span><span class="ms-lbl">${TEAMS[ti]}</span></div>`;
   });
   updateOppToggleLabel();
-  const cU=new Set(),gU=new Set();
-  activeSel().forEach(p=>{(SCD_IDX[p.id]||[]).forEach(i=>{const meta=TESTS[SCD[i][0]];if(!meta)return;if(meta[0]>=0)cU.add(meta[0]);if(meta[1]>=0)gU.add(meta[1])})});
+  const cU=new Set(),gU=new Set(),kU=new Set();
+  activeSel().forEach(p=>{(SCD_IDX[p.id]||[]).forEach(i=>{const meta=TESTS[SCD[i][0]];if(!meta)return;if(meta[0]>=0)cU.add(meta[0]);if(meta[1]>=0)gU.add(meta[1]);if(meta[6]>=0)kU.add(meta[6])})});
+  msRenderDD('Ctry',[...kU].sort((a,b)=>String(LOCATIONS[a]).localeCompare(String(LOCATIONS[b]))));
   msRenderDD('City',[...cU].sort((a,b)=>CITIES[a].localeCompare(CITIES[b])));
   msRenderDD('Gnd', [...gU].sort((a,b)=>GROUNDS[a].localeCompare(GROUNDS[b])));
   msRenderDD('HA');
@@ -1909,7 +1920,7 @@ function populateFilters(){
     });
 }
 
-function getF(){return{opp:selectedOpps,city:MS_FILTERS.City.sel,gnd:MS_FILTERS.Gnd.sel,ha:MS_FILTERS.HA.sel,inn:MS_FILTERS.Inn.sel,res:MS_FILTERS.Res.sel,toss:document.getElementById('fToss').value,together:document.getElementById('fTogether').value,teamCapts:selectedTeamCapts,oppCapts:selectedOppCapts}}
+function getF(){return{opp:selectedOpps,ctry:MS_FILTERS.Ctry.sel,city:MS_FILTERS.City.sel,gnd:MS_FILTERS.Gnd.sel,ha:MS_FILTERS.HA.sel,inn:MS_FILTERS.Inn.sel,res:MS_FILTERS.Res.sel,toss:document.getElementById('fToss').value,together:document.getElementById('fTogether').value,teamCapts:selectedTeamCapts,oppCapts:selectedOppCapts}}
 
 // Result code -> label, shared by the row filters. meta[4] is the winning team
 // index, -1 draw, -2 tie; anything else (abandoned) matches no result filter.
@@ -2242,6 +2253,7 @@ function getRowsForPhase(player, phaseEntry, ignoreFilters){
     const r=SCD[i],meta=TESTS[r[0]];if(!meta)return false;
     const isT1=(meta[2]===ptIdx),isT2=(meta[3]===ptIdx),oppIdx=isT1?meta[3]:meta[2];
     if(f.opp.length&&!f.opp.includes(oppIdx))return false;
+    if(f.ctry.length&&!f.ctry.includes(meta[6]))return false;
     if(f.city.length&&!f.city.includes(meta[0]))return false;
     if(f.gnd.length&&!f.gnd.includes(meta[1]))return false;
     if(f.ha.length&&!f.ha.includes(isHome(ptIdx,meta)))return false;
@@ -2456,7 +2468,7 @@ function ordinal(n){return['','1st','2nd','3rd','4th'][n]||n}
 function showTags(){
   const f=getF(),tags=[];
   if(f.opp.length)f.opp.forEach(o=>tags.push({k:'opp_'+o,l:'vs '+TEAMS[o]}));
-  [['HA',f.ha],['City',f.city],['Gnd',f.gnd],['Inn',f.inn],['Res',f.res]].forEach(([key,vals])=>{
+  [['HA',f.ha],['Ctry',f.ctry],['City',f.city],['Gnd',f.gnd],['Inn',f.inn],['Res',f.res]].forEach(([key,vals])=>{
     vals.forEach(v=>tags.push({ms:key,v:v,l:MS_FILTERS[key].label(v)}));
   });
   if(f.toss)tags.push({k:'fToss',l:(f.toss==='won'?'Won':'Lost')+' toss'});
@@ -2486,6 +2498,7 @@ function getRows(player){
     const r=SCD[i],meta=TESTS[r[0]];if(!meta)return false;
     const isT1=(meta[2]===ptIdx),isT2=(meta[3]===ptIdx),oppIdx=isT1?meta[3]:meta[2];
     if(f.opp.length&&!f.opp.includes(oppIdx))return false;
+    if(f.ctry.length&&!f.ctry.includes(meta[6]))return false;
     if(f.city.length&&!f.city.includes(meta[0]))return false;
     if(f.gnd.length&&!f.gnd.includes(meta[1]))return false;
     if(f.ha.length&&!f.ha.includes(isHome(ptIdx,meta)))return false;
@@ -3438,7 +3451,7 @@ function render(){
   // rowFiltersOn = anything that removes rows from a player's record.
   // `any` additionally counts selected phases, so it is always true in phase
   // mode — the two are not interchangeable.
-  const rowFiltersOn = f.opp.length||f.city.length||f.gnd.length||f.ha.length||f.inn.length||f.res.length||f.toss||f.teamCapts.length||f.oppCapts.length||f.together;
+  const rowFiltersOn = f.opp.length||f.ctry.length||f.city.length||f.gnd.length||f.ha.length||f.inn.length||f.res.length||f.toss||f.teamCapts.length||f.oppCapts.length||f.together;
   const any = rowFiltersOn||selectedPhases.length;
   const st = getStatsType();
 
@@ -3522,6 +3535,7 @@ function render(){
   if(any){
     const parts=[];
     if(f.opp.length)parts.push('vs '+f.opp.map(o=>TEAMS[o]).join(', '));
+    if(f.ctry.length)parts.push('in '+f.ctry.map(c=>LOCATIONS[c]).join(', '));
     if(f.city.length)parts.push('in '+f.city.map(c=>CITIES[c]).join(', '));
     if(f.gnd.length)parts.push('at '+f.gnd.map(g=>GROUNDS[g]).join(', '));
     if(f.ha.length)parts.push(f.ha.join('/'));
@@ -4058,7 +4072,7 @@ function compareShareText(){
     if (players.length < 2) return (players[0] ? nm(players[0]) + ' — ' : '') + 'Test cricket compared' + brand;
     // Who leads on the big numbers (the metrics the old share text used).
     const f = getF();
-    const filtered = f.opp.length || f.city.length || f.gnd.length || f.ha.length || f.inn.length || f.res.length || f.toss || f.teamCapts.length || f.oppCapts.length || f.together;
+    const filtered = f.opp.length || f.ctry.length || f.city.length || f.gnd.length || f.ha.length || f.inn.length || f.res.length || f.toss || f.teamCapts.length || f.oppCapts.length || f.together;
     const stats = players.map(p => agg(p, getRows(p), filtered));
     const wins = stats.map(() => []);
     [['batAvg', true, 'batting average'], ['runs', true, 'runs'], ['hundreds', true, 'centuries'],
@@ -4098,7 +4112,7 @@ function shareComparison(){
   const f = getF();
   const shareUrl = window.location.origin + window.location.pathname + '?' + params.toString().replace(/%2C/g, ',');
   const rowSets = players.map(p => getRows(p));
-  const stats = players.map((p, i) => agg(p, rowSets[i], f.opp.length || f.city.length || f.gnd.length || f.ha.length || f.inn.length || f.res.length || f.toss || f.teamCapts.length || f.oppCapts.length || f.together));
+  const stats = players.map((p, i) => agg(p, rowSets[i], f.opp.length || f.ctry.length || f.city.length || f.gnd.length || f.ha.length || f.inn.length || f.res.length || f.toss || f.teamCapts.length || f.oppCapts.length || f.together));
   const metricWins = stats.map(() => []);
   function scoreMetricForShare(key, higher, label){
     const vals = stats.map(s => {const v = s[key]; return typeof v === 'number' ? v : 0});
@@ -4141,7 +4155,7 @@ function exportToExcel(){
   const activeTab = activeTabBtn ? activeTabBtn.textContent.trim().toLowerCase().replace(/\s+/g,'') : 'overview';
   const st = getStatsType(); // 'both' | 'batting' | 'bowling'
   const f = getF();
-  const any = f.opp.length||f.city.length||f.gnd.length||f.ha.length||f.inn.length||f.res.length||f.toss||f.teamCapts.length||f.oppCapts.length||f.together;
+  const any = f.opp.length||f.ctry.length||f.city.length||f.gnd.length||f.ha.length||f.inn.length||f.res.length||f.toss||f.teamCapts.length||f.oppCapts.length||f.together;
 
   // helpers
   const n2 = v => typeof v==='number' && v>0 ? parseFloat(v.toFixed(2)) : (v||0);
@@ -4150,6 +4164,7 @@ function exportToExcel(){
 
   const filterParts = [];
   if(f.opp.length) filterParts.push('vs '+f.opp.map(o=>TEAMS[o]).join(', '));
+  if(f.ctry.length) filterParts.push('in '+f.ctry.map(c=>LOCATIONS[c]).join(', '));
   if(f.city.length) filterParts.push('in '+f.city.map(c=>CITIES[c]).join(', '));
   if(f.gnd.length)  filterParts.push('at '+f.gnd.map(g=>GROUNDS[g]).join(', '));
   if(f.ha.length)   filterParts.push(f.ha.join('/'));
