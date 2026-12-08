@@ -1063,7 +1063,7 @@ body.articles-loading .analysis-section{ visibility:hidden; }
 </script>
 <script type="module">
   import { initializeApp, getApp } from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js';
-  import { getFirestore, collection, getDocs, query, orderBy, where } from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js';
+  import { getFirestore, collection, getDocs, query, orderBy, where, doc, getDoc } from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js';
   const firebaseConfig = {
     apiKey: "AIzaSyBnfn9hK0y-p6nvIZ_AwoJnWD7DfDuIQd4",
     authDomain: "hitwicket-cba02.firebaseapp.com",
@@ -1089,6 +1089,8 @@ body.articles-loading .analysis-section{ visibility:hidden; }
   window._fsOrderBy        = orderBy;
   window._fsWhere          = where;
   window._fsCollection     = collection;
+  window._fsDoc            = doc;
+  window._fsGetDoc         = getDoc;
   if (window.__fsResolve) window.__fsResolve(db);   // wake the loaders waiting in _fsWait()
 </script>
 <!-- Home-screen app and icons (IJ, 2026-11-02): "Add to Home Screen" opens the site full-screen as "Grass Bank". -->
@@ -1820,7 +1822,24 @@ function renderListenStrip(v) {
       }
     }
 
-    const mostRead = articles.slice(0, 4);
+    // MOST READ (2026-12-08, IJ: "let's make it real"). Ranked by real views
+    // over the last 7 days: publishMostRead writes the top article ids to
+    // config/mostRead every hour. Before this it was simply the four newest.
+    // If that list has fewer than four (a quiet week, or it can't be read),
+    // the newest articles fill the rest, so the box is never empty.
+    let rankedIds = [];
+    try {
+      if (window._fsGetDoc) {
+        const mr = await window._fsGetDoc(window._fsDoc(window._fsDb, 'config', 'mostRead'));
+        if (mr.exists() && Array.isArray(mr.data().ids)) rankedIds = mr.data().ids.map(String);
+      }
+    } catch (e) { /* fall back to newest */ }
+    const byId = new Map(articles.map(a => [String(a.id), a]));
+    const mostRead = rankedIds.map(id => byId.get(id)).filter(Boolean);
+    for (const a of articles) {
+      if (mostRead.length >= 4) break;
+      if (!mostRead.includes(a)) mostRead.push(a);
+    }
     const sidebarSection = document.querySelector('.sidebar-section');
     if (sidebarSection && mostRead.length > 0) {
       sidebarSection.innerHTML = '<h3 class="sidebar-title">Most Read</h3>' +
