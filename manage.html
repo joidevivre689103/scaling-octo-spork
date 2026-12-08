@@ -1043,12 +1043,13 @@
     const lifeText = life.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
     let caption;
     if (Date.now() >= life) {
-      caption = "You're capped for life. Nothing more to pay.";
+      caption = "You're capped for life and on the Life Members roll. Nothing more to pay.";
     } else {
       const months = Math.max(0, (life.getFullYear() - new Date().getFullYear()) * 12 + (life.getMonth() - new Date().getMonth()));
       const y = Math.floor(months / 12), mo = months % 12;
       const left = [y ? `${y} year${y === 1 ? "" : "s"}` : "", mo ? `${mo} month${mo === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ") || "under a month";
-      caption = `Free for life from ${lifeText} · ${left} to go.`;
+      // [2026-12-08, IJ] Life Members roll named here and on subscribe.html.
+      caption = `Free for life, and on the Life Members roll, from ${lifeText} · ${left} to go.`;
       if (sub.cancelAtPeriodEnd) caption += " Paused while renewal is off — your seasons stay yours if you come back.";
     }
     document.getElementById("life-caption").textContent = caption;
