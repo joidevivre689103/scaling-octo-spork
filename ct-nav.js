@@ -526,8 +526,8 @@
       .then(function(v) { return v === true; });
   }
 
-  // True when the signed-in reader's token carries the complimentary role.
-  // Never throws: any failure answers false and the full check decides.
+  // True when the signed-in reader's token carries the complimentary role,
+  // or an admin/superadmin role (IJ, 2026-12-07). Never throws: any failure answers false and the full check decides.
   function isComplimentary(user) {
     if (!user || typeof user.getIdTokenResult !== 'function') return Promise.resolve(false);
     return user.getIdTokenResult()
@@ -541,7 +541,13 @@
         try { sessionStorage.setItem('ct_nav_role_refresh', '1'); } catch (_) {}
         return user.getIdTokenResult(true);
       })
-      .then(function(r) { return !!(r && r.claims && r.claims.role === 'paidSubscriber'); })
+      .then(function(r) {
+        var role = r && r.claims && r.claims.role;
+        // [2026-12-07, IJ] Admins see Manage Subscription too. manage.html
+        // carries admin-only tools (the setter's own Yorker scores), so the
+        // owner needs the link even without a paid subscription.
+        return role === 'paidSubscriber' || role === 'admin' || role === 'superadmin';
+      })
       .catch(function() { return false; });
   }
 
