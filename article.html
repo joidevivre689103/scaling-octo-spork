@@ -478,13 +478,16 @@ body{
   clear:left;
   margin:4px 32px 18px 0;
 }
-/* The paragraph holding a picture starts below the pictures before it, so text
-   that comes after a picture never jumps up beside an earlier one (IJ,
-   2026-12-08: in the dossier a link landed beside the first table, split
-   around the second). Narrow pictures clear only the left, so text can still
-   run beside them; wide ones clear both. layoutPictures() sets the class. */
-.article-body .pic-holder-float{clear:left}
-.article-body .pic-holder-wide{clear:both}
+/* Text after a picture never jumps up beside an earlier one (IJ, 2026-12-08:
+   in the dossier a link landed beside the first table, split around the
+   second). An empty spacer just before each picture starts below the pictures
+   before it, so the picture and the text after it begin there: left-clear
+   for a narrow picture (text still runs beside it), both for a wide one.
+   layoutPictures() adds the spacers. The article HTML is re-parsed, so a
+   picture's paragraph is gone by then and the spacer has to be its own block. */
+.article-body .pic-clear{height:0;margin:0;padding:0}
+.article-body .pic-clear.pic-clear-left{clear:left}
+.article-body .pic-clear.pic-clear-both{clear:both}
 /* A paragraph that is only bold text is how sections are titled in the CMS
    ("India's top seven:"), so it starts below the previous picture like a
    heading would. layoutPictures() marks them. */
@@ -1960,12 +1963,17 @@ function layoutPictures(body) {
       const img = wrap.querySelector('img');
       if (!img) return;
       wrap.classList.remove('img-float');
-      const holder = wrap.parentElement && wrap.parentElement !== body ? wrap.parentElement : null;
-      if (holder) holder.classList.remove('pic-holder-float', 'pic-holder-wide');
+      let spacer = wrap.previousElementSibling;
+      if (!spacer || !spacer.classList.contains('pic-clear')) {
+        spacer = document.createElement('div');
+        spacer.className = 'pic-clear';
+        wrap.parentNode.insertBefore(spacer, wrap);
+      }
+      spacer.classList.remove('pic-clear-left', 'pic-clear-both');
       if (window.innerWidth < FLOAT_MIN_SCREEN || wrap.closest('li') || !img.complete || !img.naturalWidth) return;
       const narrow = wrap.getBoundingClientRect().width <= col * FLOAT_MAX_SHARE;
       if (narrow) wrap.classList.add('img-float');
-      if (holder) holder.classList.add(narrow ? 'pic-holder-float' : 'pic-holder-wide');
+      spacer.classList.add(narrow ? 'pic-clear-left' : 'pic-clear-both');
     });
   };
   body.querySelectorAll('.img-scroll-wrap img').forEach(img => { if (!img.complete) img.addEventListener('load', place, { once: true }); });
