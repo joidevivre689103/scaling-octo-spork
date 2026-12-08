@@ -483,6 +483,13 @@ body{
   clear:left;
   margin:4px 32px 18px 0;
 }
+/* The paragraph holding a picture starts below the pictures before it, so text
+   that comes after a picture never jumps up beside an earlier one (IJ,
+   2026-12-08: in the dossier a link landed beside the first table, split
+   around the second). Narrow pictures clear only the left, so text can still
+   run beside them; wide ones clear both. layoutPictures() sets the class. */
+.article-body .pic-holder-float{clear:left}
+.article-body .pic-holder-wide{clear:both}
 /* A paragraph that is only bold text is how sections are titled in the CMS
    ("India's top seven:"), so it starts below the previous picture like a
    heading would. layoutPictures() marks them. */
@@ -1977,8 +1984,12 @@ function layoutPictures(body) {
       const img = wrap.querySelector('img');
       if (!img) return;
       wrap.classList.remove('img-float');
+      const holder = wrap.parentElement && wrap.parentElement !== body ? wrap.parentElement : null;
+      if (holder) holder.classList.remove('pic-holder-float', 'pic-holder-wide');
       if (window.innerWidth < FLOAT_MIN_SCREEN || wrap.closest('li') || !img.complete || !img.naturalWidth) return;
-      if (wrap.getBoundingClientRect().width <= col * FLOAT_MAX_SHARE) wrap.classList.add('img-float');
+      const narrow = wrap.getBoundingClientRect().width <= col * FLOAT_MAX_SHARE;
+      if (narrow) wrap.classList.add('img-float');
+      if (holder) holder.classList.add(narrow ? 'pic-holder-float' : 'pic-holder-wide');
     });
   };
   body.querySelectorAll('.img-scroll-wrap img').forEach(img => { if (!img.complete) img.addEventListener('load', place, { once: true }); });
