@@ -2,6 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <!-- [2026-12-08, IJ] Loaded so the footer's Manage Subscription link shows
+       here as it does on manage.html: ct-nav.js reveals it only once
+       feature-flags.js has loaded. No CT_PAGE_ID on this page, so it gates
+       nothing; it only supplies the shared entitlement check. -->
+  <script src="/feature-flags.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <title>Welcome — The Grass Bank™</title>
