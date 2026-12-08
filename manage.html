@@ -118,6 +118,11 @@
     font-size: 16px;
   }
 
+  /* Grass Bank name line (2026-12-08) */
+  .tgb-name { margin: -26px 0 32px; font-size: 16px; }
+  .tgb-name strong { color: var(--crimson, #8b1a1a); }
+  .tgb-name a { font-size: 14px; color: var(--ink-muted); }
+
   /* ── State containers (loading / signed out / loaded) ─────────────── */
   .state { display: none; }
   .state.active { display: block; }
@@ -504,6 +509,9 @@
 <main class="container">
   <h1 class="page-title">Manage your subscription</h1>
   <p class="page-sub" id="page-sub">Your cap number, your season, next season&rsquo;s price, and whether you renew.</p>
+  <!-- Grass Bank name (2026-12-08, IJ, after a support request). Filled from
+       users/{uid} once signed in; changing it lives on My subscription. -->
+  <p class="tgb-name" id="tgb-name" hidden>Your Grass Bank name: <strong id="tgb-name-value"></strong> &middot; <a href="/subscribed.html#displayNamePanel">Change</a></p>
 
   <!-- ─── Loading state ─── -->
   <div id="state-loading" class="state active">
@@ -1687,14 +1695,29 @@
     if (!user) {
       currentUser = null;
       currentSub = null;
+      document.getElementById("tgb-name").hidden = true;
       showState("state-signedout");
       return;
     }
     currentUser = user;
+    showTgbName(user);               // runs alongside; never holds up the page
     loadSetterScores(user);          // runs alongside; never holds up the page
     showState("state-loading");
     await loadSubscription(user);
   });
+
+  // The reader's Grass Bank name under the page title. Owner-read on
+  // users/{uid} is permitted; no name (an account from before the
+  // generator) just leaves the line hidden.
+  async function showTgbName(user) {
+    const line = document.getElementById("tgb-name");
+    try {
+      const u = await getDoc(doc(db, "users", user.uid));
+      const name = u.exists() ? (u.data().displayName || "") : "";
+      document.getElementById("tgb-name-value").textContent = name;
+      line.hidden = !name;
+    } catch (e) { line.hidden = true; }
+  }
 
   // Your Yorker scores, for quiz setters only (see the card's comment).
   async function loadSetterScores(user) {

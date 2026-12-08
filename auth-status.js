@@ -103,6 +103,8 @@
       'letter-spacing:0.15em;text-transform:uppercase;padding:5px 12px;border-radius:2px;' +
       'border:1px solid #c9bda5;color:#1a1612;background:none;cursor:pointer;text-decoration:none}' +
       '#ct-auth-status a:hover,#ct-auth-status button:hover{background:#1a1612;color:#faf5e9;border-color:#1a1612}' +
+      // [2026-12-08] The label switches between email and Grass Bank name.
+      '#ct-auth-status .ct-name-toggle{cursor:pointer;border-bottom:1px dotted #c9bda5}' +
       // [2026-11-26, IJ] On phones the fixed pill sat over the content as the
       // reader scrolled (over table rows on the stats pages). Below 760px it
       // becomes a small line at the very top of the page that scrolls away
@@ -132,12 +134,63 @@
     return el;
   }
 
+  /* ----------------------------------------------------------------------
+   * EMAIL / GRASS BANK NAME SWITCH  (2026-12-08, IJ, after a support request)
+   *
+   * Tapping the pill's label switches it between the reader's email and their
+   * Grass Bank name (users/{uid}.displayName, owner-read). The email stays the
+   * default. Only the CHOICE is remembered, per browser, in localStorage
+   * ('ct_pill_label' = 'name'); the name itself is never stored, so a rename
+   * shows on the next page and a different account on the same browser never
+   * sees the last one's name. No name (older account) = no switch.
+   * Set with textContent only, like the email; never innerHTML.
+   * -------------------------------------------------------------------- */
+  var PILL_PREF_KEY = 'ct_pill_label';
+  function pillPrefIsName() {
+    try { return localStorage.getItem(PILL_PREF_KEY) === 'name'; } catch (e) { return false; }
+  }
+  function setPillPref(isName) {
+    try {
+      if (isName) localStorage.setItem(PILL_PREF_KEY, 'name');
+      else localStorage.removeItem(PILL_PREF_KEY);
+    } catch (e) { /* private mode etc.: the switch still works on this page */ }
+  }
+  function wireNameToggle(span, user) {
+    var email = user.email || '(signed in)';
+    resolveApp().then(function (app) {
+      return loadFirestore().then(function (fs) {
+        return fs.getDoc(fs.doc(fs.getFirestore(app), 'users', user.uid));
+      });
+    }).then(function (snap) {
+      var name = snap && snap.exists() ? String(snap.data().displayName || '') : '';
+      if (!name || !span.isConnected) return;
+      var showName = pillPrefIsName();
+      function paint() {
+        span.textContent = showName ? name : email;
+        span.title = showName ? 'Your Grass Bank name. Tap to show your email.'
+                              : 'Tap to show your Grass Bank name.';
+      }
+      span.className = 'ct-name-toggle';
+      span.setAttribute('role', 'button');
+      span.tabIndex = 0;
+      function flip() { showName = !showName; setPillPref(showName); paint(); }
+      span.addEventListener('click', flip);
+      span.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); }
+      });
+      paint();
+    }).catch(function (e) {
+      console.debug('[auth-status] name switch unavailable:', (e && e.code) || e);
+    });
+  }
+
   function render(user, auth, signOut) {
     var el = mount();
     el.textContent = '';                                  // clear; never innerHTML w/ user data
     if (user) {
       var span = document.createElement('span');
       span.textContent = user.email || '(signed in)';
+      wireNameToggle(span, user);
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.textContent = 'Sign out';
