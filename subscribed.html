@@ -420,6 +420,12 @@
     }
 
     .hidden { display: none !important; }
+    /* Grass Bank name line (2026-12-08, IJ): readers asked where to find their
+       name, so it sits above the card, the first thing under the lede. */
+    .tgb-name { font-family: 'Source Serif 4', Georgia, serif; text-align: center;
+      font-size: 1rem; color: var(--ink); margin: 0 auto 1.2rem; }
+    .tgb-name strong { color: var(--crimson); }
+    .tgb-name a { color: var(--ink-light); font-size: 0.9rem; }
   </style>
 <!-- The Grass Bank masthead lines (rebrand 2026-10-16) -->
 <style>
@@ -481,6 +487,11 @@
          The default visible state on first paint is (a). The JS
          handler swaps panels once auth + subscription resolve.
          ────────────────────────────────────────────────────────── -->
+    <!-- Grass Bank name (2026-12-08, IJ, after a support request): shown
+         to every signed-in reader, subscriber or not. Filled from users/{uid}
+         by initDisplayNamePanel; kept in step when the reader changes it. -->
+    <p class="tgb-name hidden" id="tgbName">Your Grass Bank name: <strong id="tgbNameValue"></strong> &middot; <a href="#displayNamePanel">Change</a></p>
+
     <div class="signin-card" id="signinCard">
 
       <!-- (a) Anonymous reader (default visible state). Item (b),
@@ -934,6 +945,16 @@
       el.style.color = isError ? '#8b1a1a' : 'inherit';
     }
 
+    // The name line above the card. Hidden when there is no name yet
+    // (an account from before the generator), rather than showing a dash.
+    function showTgbName(name) {
+      const line = document.getElementById('tgbName');
+      const val = document.getElementById('tgbNameValue');
+      if (!line || !val) return;
+      val.textContent = name || '';
+      line.classList.toggle('hidden', !name);
+    }
+
     function initDisplayNamePanel(user) {
       dnUser = user;
       const panel = document.getElementById('displayNamePanel');
@@ -947,6 +968,7 @@
         dnCurrentName = (snap.exists && snap.data().displayName) || '';
         const el = document.getElementById('dnCurrent');
         if (el) el.textContent = dnCurrentName || '\u2014';
+        showTgbName(dnCurrentName);
       }).catch(function () { /* leave the dash */ });
 
       const drawBtn = document.getElementById('dnDrawBtn');
@@ -1006,6 +1028,7 @@
         dnCurrentName = name;
         const cur = document.getElementById('dnCurrent');
         if (cur) cur.textContent = name;
+        showTgbName(name);
         wrap.classList.add('hidden');
         dnSay('Done. You now appear as ' + name + ' everywhere you have posted.');
       } catch (e) {
