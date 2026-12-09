@@ -562,7 +562,7 @@
   ];
 
   // The small print at the foot of the guide: [href, title, description].
-  var SITE = [["/about.html", "About", "who writes The Grass Bank, and why"], ["/subscribe.html", "Subscribe", "what’s free, what subscribing gets you, and the newsletter"], ["/servicearea.html", "Service area", "where paid subscriptions are available"], ["/terms.html", "Terms of Service", ""], ["/privacy.html", "Privacy Policy", ""]];
+  var SITE = [["/about.html", "About", "who writes The Grass Bank, and why"], ["/contributors/", "Contributors", "the people who write for us"], ["/submit.html", "Write for us", "pitch a story, or send a set of Googlies (free account)"], ["/subscribe.html", "Subscribe", "what’s free, what subscribing gets you, and the newsletter"], ["/servicearea.html", "Service area", "where paid subscriptions are available"], ["/terms.html", "Terms of Service", ""], ["/privacy.html", "Privacy Policy", ""]];
 
   // ════════════════════════════════════════════════════════════════════
   // Rendering. Nothing below needs touching to change what a card says.
