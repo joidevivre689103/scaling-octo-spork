@@ -13,6 +13,10 @@
 <!-- CT_7G_INJECT:END -->
 <script src="/feature-flags.js"></script>
 <script src="/article-window-filter.js"></script>
+<!-- [2026-12-09] DOMPurify (vendored, 3.5.1) cleans article HTML before it is
+     shown. Contributors' articles arrive from author-cms.html, and anything
+     stored in Firestore could have been written outside the editor. -->
+<script src="/purify.min.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -2006,11 +2010,23 @@ function layoutPictures(body) {
   window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(place, 120); });
 }
 
+/* [2026-12-09] Article HTML is CLEANED before it is shown: no scripts, no
+ * event handlers (onerror=…), no javascript: links, no iframes or forms.
+ * Contributors write through author-cms.html, but a document in Firestore can
+ * be written without the editor, so the page never trusts stored HTML.
+ * DOMPurify does the work; if it failed to load, the page shows the plain
+ * text version instead of unchecked HTML. */
+function cleanArticleHtml(html) {
+  if (!window.DOMPurify || !DOMPurify.isSupported) return null;
+  return DOMPurify.sanitize(html, { FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select'] });
+}
+
 function renderArticleBody(article) {
   // Prefer rich HTML (preserves images from docx import)
-  if (article.contentHtml && article.contentHtml.trim()) {
+  const safeHtml = article.contentHtml && article.contentHtml.trim() ? cleanArticleHtml(article.contentHtml) : null;
+  if (safeHtml && safeHtml.trim()) {
     const div = document.createElement('div');
-    div.innerHTML = article.contentHtml;
+    div.innerHTML = safeHtml;
     // Give first paragraph the drop-cap class
     const firstP = div.querySelector('p');
     if (firstP) firstP.classList.add('first-paragraph');
