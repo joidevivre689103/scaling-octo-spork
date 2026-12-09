@@ -1,0 +1,54 @@
+name: Site checks
+
+# Browser checks of the live site (added 2026-12-09). See e2e/README.md.
+# Runs after each site deploy, nightly, by hand, and on PRs that change the checks.
+
+on:
+  workflow_run:
+    workflows: [ 'pages build and deployment' ]
+    types: [ completed ]
+  schedule:
+    - cron: '23 11 * * *'        # 03:23 Pacific (04:23 in summer)
+  workflow_dispatch:
+  pull_request:
+    paths: [ 'e2e/**', '.github/workflows/site-checks.yml' ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-checks
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    # After a deploy, only when the deploy itself succeeded.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: e2e
+    env:
+      BASE_URL: https://thegrassbank.com
+      TGB_TEST_EMAIL: ${{ secrets.TGB_TEST_EMAIL }}
+      TGB_TEST_PASSWORD: ${{ secrets.TGB_TEST_PASSWORD }}
+      TGB_APPCHECK_DEBUG_TOKEN: ${{ secrets.TGB_APPCHECK_DEBUG_TOKEN }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Give the new deploy a minute to reach the CDN
+        if: github.event_name == 'workflow_run'
+        run: sleep 60
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+      - name: Keep screenshots and traces of a failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-checks-report
+          path: e2e/report
+          retention-days: 14

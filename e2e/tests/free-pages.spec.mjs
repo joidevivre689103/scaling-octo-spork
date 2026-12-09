@@ -1,0 +1,36 @@
+// Free pages: no account needed.
+import { test, expect } from '@playwright/test';
+
+test('homepage: Most Read lists four articles', async ({ page }) => {
+  await page.goto('/');
+  const box = page.locator('.sidebar-section').filter({ hasText: 'Most Read' });
+  await expect(box.locator('.sidebar-item')).toHaveCount(4);
+  const links = await box.locator('.sidebar-item a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+  links.forEach((h) => expect(h).toMatch(/^\/a\/[^/]+\/$/));
+});
+
+test('scorecard: innings named per side, batters in batting order (Christchurch 2026)', async ({ page }) => {
+  await page.goto('/scorecard/2649-2026-new-zealand-v-india-christchurch/');
+  // textContent, not innerText: the card may be styled in capitals or kept
+  // hidden until the reader's access is checked; the words are what matter.
+  const text = (await page.locator('body').textContent()).replace(/\s+/g, ' ');
+  const heads = [...text.matchAll(/(New Zealand|India) · (\d\w\w) innings/g)].map((m) => `${m[1]} ${m[2]}`);
+  expect(heads.slice(0, 4)).toEqual(['New Zealand 1st', 'India 1st', 'New Zealand 2nd', 'India 2nd']);
+  // India's 1st innings opens with Jaiswal, not Bumrah (the 3 Dec bug).
+  const india = text.slice(text.search(/India · 1st innings/));
+  const block = india.slice(0, india.search(/Extras/i));
+  expect(block.indexOf('Jaiswal')).toBeGreaterThan(-1);
+  expect(block.indexOf('Jaiswal')).toBeLessThan(block.indexOf('Bumrah'));
+});
+
+test('subscribe, signed out: the account prompt appears right under the Subscribe button', async ({ page }) => {
+  await page.goto('/subscribe.html');
+  const btn = page.locator('#subscribe-btn');
+  await expect(btn).toBeEnabled({ timeout: 30_000 });   // waits for the prices to load
+  await btn.click();
+  const prompt = page.locator('#signin-prompt');
+  await expect(prompt).toBeVisible();
+  const b = await btn.boundingBox(), p = await prompt.boundingBox();
+  expect(p.y).toBeGreaterThanOrEqual(b.y + b.height - 1);
+  expect(p.y - (b.y + b.height)).toBeLessThan(60);
+});
