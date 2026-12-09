@@ -542,9 +542,7 @@ body{background:var(--bg);color:var(--text);font-family:'Source Serif 4',Georgia
         <div class="setting">
           <label>Venue</label>
           <select id="venueSelect2">
-            <option value="1">Side 1 home</option>
-            <option value="0" selected>Neutral</option>
-            <option value="-1">Side 2 home</option>
+            <option value="" selected>Neutral</option>
           </select>
         </div>
         <div class="setting">
@@ -1218,7 +1216,35 @@ body{background:var(--bg);color:var(--text);font-family:'Source Serif 4',Georgia
     return p.first_year+"–"+String(p.last_year).slice(-2);
   }
 
+  // ── CROSS-ERA VENUE = A COUNTRY (IJ, 2026-12-09) ─────────────────────────
+  // Custom XIs have no country of their own, so "Side 1 home" had meant the
+  // country most of Side 1's players come from. The venue is now picked from
+  // the countries of the players on either side (Neutral first). The server
+  // plays the match in that country's conditions (seam, spin or neither) and
+  // gives the home advantage to the side with more players from it, or to
+  // neither when they have the same number.
+  function xiCountryCounts(side){
+    const c={}; (MS.xi[side]||[]).forEach(p=>{ if(p&&p.country) c[p.country]=(c[p.country]||0)+1; }); return c;
+  }
+  function venueHome(host){
+    if(!host) return 0;
+    const a=xiCountryCounts("X")[host]||0, b=xiCountryCounts("Y")[host]||0;
+    return a>b?1:b>a?-1:0;
+  }
+  function updateVenue2(){
+    const sel=document.getElementById("venueSelect2"); if(!sel) return;
+    const want=sel.dataset.want!=null?sel.dataset.want:sel.value;
+    const a=xiCountryCounts("X"), b=xiCountryCounts("Y");
+    const all=[...new Set([...Object.keys(a),...Object.keys(b)])]
+      .sort((x,y)=>((b[y]||0)+(a[y]||0))-((b[x]||0)+(a[x]||0))||x.localeCompare(y));
+    sel.innerHTML="";
+    sel.add(new Option("Neutral",""));
+    all.forEach(c=>sel.add(new Option("In "+c,c)));
+    sel.value=all.includes(want)?want:"";
+    delete sel.dataset.want;
+  }
   function renderXI(side){
+    if(side==="X"||side==="Y") updateVenue2();   // sync: a restored link clicks Run right after
     const container=document.querySelector(`.xi-list[data-xi="${side}"]`);
     if(!container) return;
     const xi=MS.xi[side];
@@ -1595,6 +1621,7 @@ body{background:var(--bg);color:var(--text);font-family:'Source Serif 4',Georgia
       home:opts.home, bat_first:opts.bat_first, N:opts.N, iters:opts.iters||10000,
       tid:opts.tid
     };
+    if(opts.host) req.host=opts.host;     // cross-era venue country (2026-12-09)
     const reqKey=JSON.stringify(req);
     // Read before any await: restoreFromLink clicks Run and moves on.
     const restoring=!!MS.restoringSaved;
@@ -1700,7 +1727,8 @@ body{background:var(--bg);color:var(--text);font-family:'Source Serif 4',Georgia
       fitLabel("barD",probs.pDraw,pctD);
       fitLabel("barB",probs.pB,pctB);
       setEdges("edge");
-      document.getElementById("diffHome").textContent=probs.home===0?"neutral":(probs.home>0?labels.A+" home":labels.B+" home");
+      const homeTxt=probs.home===0?"neutral":(probs.home>0?labels.A+" home":labels.B+" home");
+      document.getElementById("diffHome").textContent=opts.host?"in "+opts.host+(probs.home===0?" (neither side at home)":" ("+homeTxt+")"):homeTxt;
       document.getElementById("diffBatFirst").textContent=probs.bat_first===0?"model chooses":(probs.bat_first>0?labels.A:labels.B);
 
       if(r.series){
@@ -1817,6 +1845,7 @@ body{background:var(--bg);color:var(--text);font-family:'Source Serif 4',Georgia
       if(!el || !q.has(k)) return;
       const v=q.get(k);
       if(el.tagName!=="SELECT" || Array.prototype.some.call(el.options,o=>o.value===v)) el.value=v;
+      else if(el.id==="venueSelect2") el.dataset.want=v;   // its countries arrive with the XIs
     });
     setAll();
     if(f==="t") MS.eraUserTouched={A:true,B:true};   // keep the linked eras apart
@@ -1893,10 +1922,11 @@ body{background:var(--bg);color:var(--text);font-family:'Source Serif 4',Georgia
 
   // ── Flow 2 run
   document.getElementById("runBtn2").addEventListener("click",()=>{
-    const home=parseInt(document.getElementById("venueSelect2").value,10);
+    const host=document.getElementById("venueSelect2").value||null;
+    const home=venueHome(host);
     const bat_first=parseInt(document.getElementById("batFirstSelect2").value,10);
     const N=parseInt(document.getElementById("seriesLen2").value,10);
-    runSim("X","Y",{home,bat_first,N,iters:10000},{A:"Side 1",B:"Side 2"});
+    runSim("X","Y",{home,bat_first,N,iters:10000,host},{A:"Side 1",B:"Side 2"});
   });
 
   // ── Flow 3: What-If Replay
