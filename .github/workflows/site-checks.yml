@@ -4,9 +4,12 @@ name: Site checks
 # Runs after each site deploy, nightly, by hand, and on PRs that change the checks.
 
 on:
-  workflow_run:
-    workflows: [ 'pages build and deployment' ]
-    types: [ completed ]
+  # [2026-12-09] Was `workflow_run` on 'pages build and deployment'. That never
+  # fired: GitHub's Pages deployment is a dynamic workflow, and workflow_run
+  # does not trigger on those, so no check ran after any deploy (four deploys
+  # on 9 Dec, zero runs). page_build is the event GitHub sends for a Pages
+  # build instead.
+  page_build:
   schedule:
     - cron: '23 11 * * *'        # 03:23 Pacific (04:23 in summer)
   workflow_dispatch:
@@ -23,7 +26,7 @@ concurrency:
 jobs:
   checks:
     # After a deploy, only when the deploy itself succeeded.
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name != 'page_build' || github.event.build.status == 'built'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -40,7 +43,7 @@ jobs:
         with:
           node-version: '24'
       - name: Give the new deploy a minute to reach the CDN
-        if: github.event_name == 'workflow_run'
+        if: github.event_name == 'page_build'
         run: sleep 60
       - run: npm install --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
