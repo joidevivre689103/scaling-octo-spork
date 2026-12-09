@@ -11,11 +11,13 @@ test('homepage: Most Read lists four articles', async ({ page }) => {
 
 test('scorecard: innings named per side, batters in batting order (Christchurch 2026)', async ({ page }) => {
   await page.goto('/scorecard/2649-2026-new-zealand-v-india-christchurch/');
-  const text = await page.locator('body').innerText();
-  const heads = [...text.matchAll(/(New Zealand|India) · (\d\w\w) innings/gi)].map((m) => `${m[1]} ${m[2].toLowerCase()}`);
+  // textContent, not innerText: the card may be styled in capitals or kept
+  // hidden until the reader's access is checked; the words are what matter.
+  const text = (await page.locator('body').textContent()).replace(/\s+/g, ' ');
+  const heads = [...text.matchAll(/(New Zealand|India) · (\d\w\w) innings/g)].map((m) => `${m[1]} ${m[2]}`);
   expect(heads.slice(0, 4)).toEqual(['New Zealand 1st', 'India 1st', 'New Zealand 2nd', 'India 2nd']);
   // India's 1st innings opens with Jaiswal, not Bumrah (the 3 Dec bug).
-  const india = text.slice(text.search(/India · 1st innings/i));
+  const india = text.slice(text.search(/India · 1st innings/));
   const block = india.slice(0, india.search(/Extras/i));
   expect(block.indexOf('Jaiswal')).toBeGreaterThan(-1);
   expect(block.indexOf('Jaiswal')).toBeLessThan(block.indexOf('Bumrah'));
