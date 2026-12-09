@@ -768,9 +768,16 @@
         // Load author data
         await loadAuthorData(user.uid);
 
-        // Check if agreement is signed
-        if (!authorData || !authorData.agreementSigned) {
-          showToast('error', 'Agreement Required', 'Please sign the contributor agreement first.');
+        // Check if agreement is signed — the CURRENT version. [2026-12-09]
+        // 2026-12 replaced the paid 2026-04 terms with unpaid ones, so a writer
+        // who only accepted 2026-04 is sent to accept the new version before
+        // writing anything more; otherwise new pieces would be written under
+        // the old payment terms. Keep in step with AGREEMENT_VERSION in
+        // contributor-agreement.html.
+        if (!authorData || !authorData.agreementSigned || authorData.agreementVersion !== '2026-12') {
+          showToast('error', 'Agreement Required', authorData && authorData.agreementSigned
+            ? 'Our Contributor Agreement has changed. Please read and accept the new version.'
+            : 'Please sign the contributor agreement first.');
           setTimeout(() => window.location.href = 'contributor-agreement.html', 2000);
           return;
         }
