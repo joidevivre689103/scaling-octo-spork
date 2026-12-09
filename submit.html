@@ -1448,7 +1448,9 @@ document.getElementById('submitQuizBtn').addEventListener('click', async () => {
     description: '',
     author: author,
     // 'gb' = credited under the generated Grass Bank name, 'name' = real name.
-    // The name is copied at sending, like any byline.
+    // For 'gb' the homepage and Contributors page show the setter's CURRENT
+    // name from publicProfiles (authorUid), like comments and BTS; `author`
+    // is the name as sent, kept as the fallback.
     creditAs: creditChoice(),
     // From the account, not the field. The field is read-only and pre-filled,
     // but reading the ACCOUNT here means a tampered input cannot produce a

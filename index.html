@@ -3365,8 +3365,13 @@ function toggleArticleAudio(btn) {
       getDoc(doc(window._fsDb, 'liveScores', 'home')).catch(() => null)
     ]);
     const manual = cfg && cfg.exists() ? cfg.data().today : null;
+    // [2026-12-09] Reader Googlies accepted in the CMS sit in config/quiz.queue,
+    // one per date. Precedence: IJ's own question for today, then a reader's
+    // Googly dated today, then the generated one.
+    const queue = cfg && cfg.exists() && Array.isArray(cfg.data().queue) ? cfg.data().queue : [];
+    const queued = queue.find(q => valid(q) && (q.date === local || q.date === utc)) || null;
     const gen = feed && feed.exists() ? ((feed.data().googlies || {})[local] || (feed.data().googlies || {})[utc]) : null;
-    const quiz = valid(manual) && (manual.date === local || manual.date === utc) ? manual : valid(gen) ? gen : null;
+    const quiz = valid(manual) && (manual.date === local || manual.date === utc) ? manual : queued ? queued : valid(gen) ? gen : null;
     if (!quiz) return;
     document.getElementById('quizQuestionText').textContent = quiz.question;
     const options = [{ label:'A', text:quiz.optionA },{ label:'B', text:quiz.optionB },{ label:'C', text:quiz.optionC }];
@@ -3423,7 +3428,18 @@ function toggleArticleAudio(btn) {
       });
       container.appendChild(label);
     });
-    if (quiz.contributedBy) document.getElementById('quizContributedBy').textContent = `Contributed by: ${quiz.contributedBy}`;
+    // A setter credited by Grass Bank name is shown under their CURRENT name,
+    // read from publicProfiles/{uid} at render like comments and BTS, so a
+    // name they redraw later updates here too. contributedBy (the name as
+    // sent) is the fallback, and the only credit for a real name.
+    let credit = quiz.contributedBy || '';
+    if (quiz.creditAs === 'gb' && quiz.contributorUid) {
+      try {
+        const prof = await getDoc(doc(window._fsDb, 'publicProfiles', quiz.contributorUid));
+        if (prof.exists() && prof.data().displayName) credit = prof.data().displayName;
+      } catch (e) { /* keep the name as sent */ }
+    }
+    if (credit) document.getElementById('quizContributedBy').textContent = `Contributed by: ${credit}`;
     document.getElementById('quizWidget').style.display = 'block';
   } catch(e) { /* quiz widget stays hidden */ }
 })();
