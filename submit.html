@@ -865,7 +865,7 @@
       </div>
     </div>
     <div class="module-body">
-      <p class="module-desc">Send at least 30 Googlies in one go. Each has three options and one right answer. The ones we pick run on the homepage with your name on them.</p>
+      <p class="module-desc">Send at least 30 Googlies in one go. Each has three options and one right answer. The ones we pick run on the homepage with your name on them, and you'll be listed on our Contributors page.</p>
 
       <div class="quiz-meta">
         <div class="field-row">
@@ -894,9 +894,14 @@
         </div>
         <div class="field-row">
           <div class="field-group">
-            <label>Your name <span class="req">*</span></label>
-            <input type="text" id="quizAuthor" maxlength="120" placeholder="As you'd like it credited" />
-            <div class="field-error" id="quizAuthorErr">Please enter your name.</div>
+            <!-- [2026-12-09, IJ] Setters may be credited under a pen name. The
+                 account stays the real identity behind it (authorUid, email);
+                 editors see both and can refuse a credit that impersonates
+                 someone or is unsuitable. -->
+            <label>Credit as <span class="req">*</span></label>
+            <input type="text" id="quizAuthor" maxlength="120" placeholder="Your name, or a pen name" />
+            <div class="field-hint">This is how your name appears on the homepage and the Contributors page.</div>
+            <div class="field-error" id="quizAuthorErr">Please enter a name to credit.</div>
           </div>
           <div class="field-group">
             <label>Your email <span class="req">*</span></label>
