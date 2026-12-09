@@ -791,7 +791,7 @@
       <div class="field-group">
         <label>Working title <span class="req">*</span></label>
         <input type="text" id="pitchTitle" maxlength="200" placeholder="e.g. The summer Kumble bowled on one leg" />
-        <div class="field-error" id="pitchTitleErr">Please give your story a working title.</div>
+        <div class="field-error" id="pitchTitleErr">Please give your story a working title, without &lt; or &gt;.</div>
       </div>
       <div class="field-group">
         <label>The pitch <span class="req">*</span></label>
@@ -825,7 +825,7 @@
         <div class="field-group">
           <label>Your name <span class="req">*</span></label>
           <input type="text" id="pitchAuthor" maxlength="120" placeholder="Your full name, as it will appear on the byline" />
-          <div class="field-error" id="pitchAuthorErr">Please enter your name.</div>
+          <div class="field-error" id="pitchAuthorErr">Please enter your name, without &lt; or &gt;.</div>
         </div>
         <div class="field-group">
           <label>Your email <span class="req">*</span></label>
@@ -921,7 +921,7 @@
             </div>
             <input type="text" id="quizAuthor" maxlength="120" placeholder="Your full name" style="display:none" />
             <div class="field-hint">This is how you appear on the homepage and the Contributors page.</div>
-            <div class="field-error" id="quizAuthorErr">Please enter your name.</div>
+            <div class="field-error" id="quizAuthorErr">Please enter your name, without &lt; or &gt;.</div>
           </div>
           <div class="field-group">
             <label>Your email <span class="req">*</span></label>
@@ -1116,6 +1116,11 @@ function updatePitchDeclState(idx) {
   if (err && pitchDeclChecked.every(Boolean)) err.style.display = 'none';
 }
 
+// [2026-12-09] firestore.rules refuses < and > in titles and credit names
+// (plainText). Checked here first so the writer is told what to change,
+// instead of a generic "not saved" after the rules reject it.
+function hasAngle(s) { return /[<>]/.test(s || ''); }
+
 function wordCount(s) {
   return (s.trim().match(/\S+/g) || []).length;
 }
@@ -1133,13 +1138,13 @@ function validatePitch() {
   const email  = document.getElementById('pitchEmail').value.trim();
   const bodyShort = wordCount(body) < 50;
 
-  toggleErr('pitchTitle', 'pitchTitleErr', !title);
+  toggleErr('pitchTitle', 'pitchTitleErr', !title || hasAngle(title));
   toggleErr('pitchBody', 'pitchBodyErr', bodyShort);
   toggleErr('pitchBio', 'pitchBioErr', !bio);
-  toggleErr('pitchAuthor', 'pitchAuthorErr', !author);
+  toggleErr('pitchAuthor', 'pitchAuthorErr', !author || hasAngle(author));
   toggleErr('pitchEmail', 'pitchEmailErr', !email || !email.includes('@'));
 
-  let ok = !!(title && !bodyShort && bio && author && email && email.includes('@'));
+  let ok = !!(title && !hasAngle(title) && !bodyShort && bio && author && !hasAngle(author) && email && email.includes('@'));
   const declErr = document.getElementById('pitchDeclErr');
   if (!pitchDeclChecked.every(Boolean)) {
     if (declErr) declErr.style.display = 'block';
@@ -1151,7 +1156,7 @@ function validatePitch() {
 }
 
 document.getElementById('submitPitchBtn').addEventListener('click', async () => {
-  if (!validatePitch()) { showToast('Missing Information', 'Please fill in the required fields and tick both boxes.', true); return; }
+  if (!validatePitch()) { showToast('Please check the form', 'Fill in the required fields, leave out < and >, and tick both boxes.', true); return; }
   if (!ctUser) { showToast('Sign In Required', 'Please sign in to send a pitch.', true); return; }
   if (isHoneypotFilled('pitchHp')) return; // silent bot rejection
 
@@ -1183,7 +1188,9 @@ document.getElementById('submitPitchBtn').addEventListener('click', async () => 
     resetPitchForm();
   } catch (err) {
     console.error('Firestore error:', err);
-    showToast('Could not send', 'Your pitch was not saved. Please try again.', true);
+    showToast('Could not send', err && err.code === 'permission-denied'
+      ? 'Something in your pitch was not accepted. Check the title and name for < or >, then send again.'
+      : 'Your pitch was not saved. Please try again.', true);
   } finally {
     btn.disabled = false;
     btn.innerHTML = `<svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg> Send pitch`;
@@ -1399,9 +1406,9 @@ function validateQuiz() {
   const author = creditName();
   const email = document.getElementById('quizEmail').value.trim();
 
-  toggleErr('quizAuthor', 'quizAuthorErr', creditChoice() === 'name' && !author);
+  toggleErr('quizAuthor', 'quizAuthorErr', creditChoice() === 'name' && (!author || hasAngle(author)));
   toggleErr('quizEmail', 'quizEmailErr', !email || !email.includes('@'));
-  if (!author || !email || !email.includes('@')) ok = false;
+  if (!author || hasAngle(author) || !email || !email.includes('@')) ok = false;
 
   const declErr = document.getElementById('quizDeclErr');
   if (!allQuizDeclChecked()) {
