@@ -1554,20 +1554,59 @@ body{background:var(--bg);color:var(--text);font-family:'Source Serif 4',Georgia
     }
   }
   let simBusy=false;
+  // ── RESULTS STAY UNTIL THE NEXT RUN (IJ, 2026-12-09) ─────────────────────
+  // The last simulation on screen comes back when the reader returns to the
+  // page (reload, another page and back, a new visit), until they run a new
+  // one. Kept in this browser only (localStorage), nothing on our servers:
+  //   ct_sim_last_v1   the address of the last simulation (the share link,
+  //                    which already carries both XIs and every setting)
+  //   ct_sim_cache_v1  the server's answers for the last few runs, keyed by
+  //                    the exact request
+  // On return the link is rebuilt as if opened, and each run is answered from
+  // the saved copy, so it never calls the server and never counts toward the
+  // run limit. If a saved answer is missing, that run is simply not shown.
+  // Removing every what-if card clears it. A run the reader starts always goes
+  // to the server.
+  const SIM_CACHE_KEY="ct_sim_cache_v1", SIM_LAST_KEY="ct_sim_last_v1", SIM_CACHE_MAX=12;
+  function simCacheGet(k){
+    try{ const c=JSON.parse(localStorage.getItem(SIM_CACHE_KEY)||"[]"); const e=c.find(x=>x.k===k); return e?e.r:null; }
+    catch(e){ return null; }
+  }
+  function simCachePut(k,r){
+    try{
+      const c=JSON.parse(localStorage.getItem(SIM_CACHE_KEY)||"[]").filter(x=>x.k!==k);
+      c.unshift({k,r});
+      localStorage.setItem(SIM_CACHE_KEY,JSON.stringify(c.slice(0,SIM_CACHE_MAX)));
+    }catch(e){ /* storage full or blocked: results just won't persist */ }
+  }
+  function rememberSimLink(){
+    try{
+      if(location.search) localStorage.setItem(SIM_LAST_KEY,location.search);
+      else localStorage.removeItem(SIM_LAST_KEY);
+    }catch(e){}
+  }
+
   async function runSim(sideA,sideB,opts,labels){
     if(simBusy) return;
+    const req={
+      flow:FLOW_OF[sideA],
+      A:MS.xi[sideA].map(p=>p?p.id:null),
+      B:MS.xi[sideB].map(p=>p?p.id:null),
+      home:opts.home, bat_first:opts.bat_first, N:opts.N, iters:opts.iters||10000,
+      tid:opts.tid
+    };
+    const reqKey=JSON.stringify(req);
+    // Read before any await: restoreFromLink clicks Run and moves on.
+    const restoring=!!MS.restoringSaved;
+    const saved=restoring?simCacheGet(reqKey):null;
+    if(restoring && !saved) return;          // never spend a run on a restore
     simBusy=true;
     const btns=["runBtn","runBtn2","runBtn3"].map(id=>document.getElementById(id));
     btns.forEach(b=>{ if(b){ b.dataset.wasDisabled=b.disabled?"1":""; b.disabled=true; } });
     let r;
     try{
-      r=await CTData.simulate({
-        flow:FLOW_OF[sideA],
-        A:MS.xi[sideA].map(p=>p?p.id:null),
-        B:MS.xi[sideB].map(p=>p?p.id:null),
-        home:opts.home, bat_first:opts.bat_first, N:opts.N, iters:opts.iters||10000,
-        tid:opts.tid
-      });
+      r=saved || await CTData.simulate(req);
+      if(!saved) simCachePut(reqKey,r);
     }catch(e){
       console.error(e);
       if(e && e.code==="rate-limited"){ showRunLimit(e.limits,true); toast("You\u2019ve reached the run limit for now.",true); }
@@ -1698,8 +1737,8 @@ body{background:var(--bg);color:var(--text);font-family:'Source Serif 4',Georgia
 
     document.getElementById("resultsTitle").textContent=labels.A+" vs "+labels.B;
     document.getElementById("resultsSection").classList.add("visible");
-    document.getElementById("resultsSection").scrollIntoView({behavior:"smooth",block:"start"});
-    try{ history.replaceState(null,"",simLink(sideA,opts)); mountSimShare(); }
+    if(!restoring) document.getElementById("resultsSection").scrollIntoView({behavior:"smooth",block:"start"});
+    try{ history.replaceState(null,"",simLink(sideA,opts)); mountSimShare(); rememberSimLink(); }
     catch(e){ console.warn("[sim-link] not written:",e&&e.message); }
   }
 
@@ -1747,8 +1786,9 @@ body{background:var(--bg);color:var(--text);font-family:'Source Serif 4',Georgia
   function writeWhatIfLink(){
     const h=MS.currentHistMatch;
     try{
-      if(!h || !(MS.whatIfs||[]).length){ history.replaceState(null,"",location.pathname+location.hash); return; }
+      if(!h || !(MS.whatIfs||[]).length){ history.replaceState(null,"",location.pathname+location.hash); rememberSimLink(); return; }
       history.replaceState(null,"",simLink("H",{tid:h.tid}));
+      rememberSimLink();
       mountSimShare(document.querySelector("#whatIfCompare .results-head"),
         ()=>h.t1Name+" vs "+h.t2Name+(h.year?", "+h.year:"")+": what if? \u00b7 The Grass Bank\u2122",
         "Share these what-ifs");
@@ -2213,7 +2253,20 @@ body{background:var(--bg);color:var(--text);font-family:'Source Serif 4',Georgia
       }catch(e){/* non-fatal */}
       document.getElementById("dataLoadingOverlay").style.display="none";
       // A shared simulation in the address: rebuild it and run it (2026-11-02).
-      restoreFromLink().catch(e=>console.warn("[sim-link] could not restore:",e&&e.message));
+      // No address of its own: bring back this reader's last simulation from
+      // the saved copy, without running anything (2026-12-09).
+      if(!location.search){
+        try{
+          const last=localStorage.getItem(SIM_LAST_KEY);
+          if(last && last.indexOf("sim=")>=0){
+            history.replaceState(null,"",location.pathname+last+location.hash);
+            MS.restoringSaved=true;
+          }
+        }catch(e){}
+      }
+      restoreFromLink()
+        .catch(e=>console.warn("[sim-link] could not restore:",e&&e.message))
+        .finally(()=>{ MS.restoringSaved=false; });
     }catch(e){
       console.error(e);
       // (1c): one message for every data failure across the site. Rendered INTO
