@@ -1,0 +1,7 @@
+{
+  "name": "grassbank-site-checks",
+  "private": true,
+  "description": "Browser checks of the live site (functional / end-to-end). See e2e/README.md.",
+  "scripts": { "test": "playwright test" },
+  "devDependencies": { "@playwright/test": "1.65.2" }
+}

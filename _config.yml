@@ -34,6 +34,7 @@ exclude:
   # --- Backend / non-page content: THE ACTUAL FIX ---
   - functions/            # Cloud Functions source — must never be web-served
   - scripts/              # data-pipeline scripts (sync_drive.py, fetch_raw.py, …)
+  - e2e/                  # browser checks of the live site (2026-12-09), not pages
 
   # --- Defensive: raw/intermediate data by extension ---
   # (raw files were moved to Firebase Storage in §1; these catch any stragglers.
