@@ -639,7 +639,7 @@ h1.title em {
   border: 1px dashed var(--gold);
   border-radius: 2px;
   padding: 16px 18px;
-  margin-bottom: 14px;
+  margin: 12px 0 0;
   font-size: 14px;
   line-height: 1.5;
   color: var(--ink-soft);
@@ -1049,19 +1049,6 @@ h1.title em {
           <li>The warm feeling of keeping a small newspaper alive</li>
         </ul>
 
-        <!-- Account prompt (hidden by default; shown when user clicks Subscribe
-             without auth). Item (b), 2026-06-05: replaces the old email-link
-             form. All authentication now lives on /login.html — this panel
-             just carries the reader there (signup tab pre-selected; existing
-             readers switch to the Sign in tab on arrival) with a returnUrl
-             that brings them back here, selection preserved. -->
-        <div class="signin-prompt" id="signin-prompt" style="display: none;">
-          <strong>You'll need an account to subscribe</strong> &mdash; it takes under a minute, and you'll land right back here.
-          <div class="signin-form">
-            <button type="button" id="signin-submit">Create account or sign in</button>
-          </div>
-        </div>
-
         <!-- Renewal terms + consent (2026-10-09). Automatic-renewal laws want the
              terms clear and conspicuous IMMEDIATELY beside the button, and the
              reader's affirmative consent to them. The figures are filled in by
@@ -1081,6 +1068,22 @@ h1.title em {
         <button type="button" class="tier-cta subscribe-btn" id="subscribe-btn" disabled>
           Subscribe
         </button>
+
+        <!-- Account prompt (hidden by default; shown when user clicks Subscribe
+             without auth). Item (b), 2026-06-05: replaces the old email-link
+             form. All authentication now lives on /login.html — this panel
+             just carries the reader there (signup tab pre-selected; existing
+             readers switch to the Sign in tab on arrival) with a returnUrl
+             that brings them back here, selection preserved.
+             Sits directly under the Subscribe button (IJ, 2026-12-08): above
+             the price box it was often off screen, so a tap seemed to do
+             nothing. It is scrolled into view when shown. -->
+        <div class="signin-prompt" id="signin-prompt" style="display: none;">
+          <strong>You'll need an account to subscribe</strong> &mdash; it takes under a minute, and you'll land right back here.
+          <div class="signin-form">
+            <button type="button" id="signin-submit">Create account or sign in</button>
+          </div>
+        </div>
 
         <div class="subscribe-msg" id="subscribe-msg" role="status" aria-live="polite"></div>
 
@@ -1655,6 +1658,7 @@ async function startCheckout() {
     // current selection in the returnUrl. No in-page auth anymore (item b).
     signinPrompt.style.display = '';
     msgEl.textContent = '';
+    try { signinPrompt.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
     return;
   }
 
