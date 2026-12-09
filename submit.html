@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="/fonts/fonts.css">
   <script type="module">
     import { initializeApp, getApp, getApps } from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js';
-    import { getFirestore, collection, addDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js';
+    import { getFirestore, collection, addDoc, serverTimestamp, doc, getDoc } from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js';
     import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js';
 
     const firebaseConfig = {
@@ -56,6 +56,14 @@
     window._fsCollection = collection;
     window._fsAddDoc = addDoc;
     window._fsTimestamp = serverTimestamp;
+    // [2026-12-09] Reads the signed-in reader's generated Grass Bank name
+    // from publicProfiles/{uid} (public get) for the Googlies credit.
+    window._fsGetGbName = async (uid) => {
+      try {
+        const snap = await getDoc(doc(db, 'publicProfiles', uid));
+        return snap.exists() ? (snap.data().displayName || '') : '';
+      } catch (e) { return ''; }
+    };
     window._auth = auth;
 
     /* Sign-in gate. Submitting content is a privilege of having an account —
@@ -660,6 +668,9 @@
     .googly-count.ok { color: #4f8a2b; }
     .option-row .option-letter { font-size: 12px; font-weight: 700; color: var(--ink-light); width: 14px; flex-shrink: 0; }
     .question-block.incomplete { border-left: 3px solid var(--gold); }
+    .credit-choice { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+    .field-group label.credit-opt { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 400; color: var(--ink); display: flex; align-items: center; gap: 8px; margin: 0; cursor: pointer; }
+    .credit-opt span { font-weight: 600; }
   </style>
 <!-- The Grass Bank masthead lines (rebrand 2026-10-16) -->
 <style>
@@ -809,7 +820,7 @@
       <div class="field-row">
         <div class="field-group">
           <label>Your name <span class="req">*</span></label>
-          <input type="text" id="pitchAuthor" maxlength="120" placeholder="As you'd like it on the byline" />
+          <input type="text" id="pitchAuthor" maxlength="120" placeholder="Your full name, as it will appear on the byline" />
           <div class="field-error" id="pitchAuthorErr">Please enter your name.</div>
         </div>
         <div class="field-group">
@@ -894,14 +905,19 @@
         </div>
         <div class="field-row">
           <div class="field-group">
-            <!-- [2026-12-09, IJ] Setters may be credited under a pen name. The
-                 account stays the real identity behind it (authorUid, email);
-                 editors see both and can refuse a credit that impersonates
-                 someone or is unsuitable. -->
-            <label>Credit as <span class="req">*</span></label>
-            <input type="text" id="quizAuthor" maxlength="120" placeholder="Your name, or a pen name" />
-            <div class="field-hint">This is how your name appears on the homepage and the Contributors page.</div>
-            <div class="field-error" id="quizAuthorErr">Please enter a name to credit.</div>
+            <!-- [2026-12-09, IJ] Setters choose between their generated Grass
+                 Bank name (the one on their comments, from publicProfiles) and
+                 their real name. No free-text pen names: generated names are
+                 unique, so nobody can be credited as somebody else. The account
+                 (authorUid, email) stays the identity behind either. -->
+            <label>Credit me as <span class="req">*</span></label>
+            <div class="credit-choice">
+              <label class="credit-opt" id="creditGbWrap"><input type="radio" name="quizCredit" value="gb" checked onchange="onCreditChange()" /> My Grass Bank name<span id="creditGbName"></span></label>
+              <label class="credit-opt"><input type="radio" name="quizCredit" value="name" onchange="onCreditChange()" /> My real name</label>
+            </div>
+            <input type="text" id="quizAuthor" maxlength="120" placeholder="Your full name" style="display:none" />
+            <div class="field-hint">This is how you appear on the homepage and the Contributors page.</div>
+            <div class="field-error" id="quizAuthorErr">Please enter your name.</div>
           </div>
           <div class="field-group">
             <label>Your email <span class="req">*</span></label>
@@ -1047,7 +1063,25 @@ window._ctOnAuth = function (user) {
   const email = ctUser.email || '';
   const name  = ctUser.displayName || '';
 
-  [['pitchEmail', 'pitchAuthor'], ['quizEmail', 'quizAuthor']].forEach(([emailId, nameId]) => {
+  // The Grass Bank name for the Googlies credit (generated at sign-up).
+  if (window._fsGetGbName) {
+    window._fsGetGbName(ctUser.uid).then(n => {
+      gbName = n;
+      const el = document.getElementById('creditGbName');
+      if (el) el.textContent = n ? '(' + n + ')' : '';
+      // No generated name on this account: only the real-name option works.
+      if (!n) {
+        const real = document.querySelector('input[name="quizCredit"][value="name"]');
+        if (real) { real.checked = true; onCreditChange(); }
+        const wrap = document.getElementById('creditGbWrap');
+        if (wrap) wrap.style.display = 'none';
+      }
+    });
+  }
+
+  // displayName is the generated Grass Bank name on most accounts, so it is
+  // NOT pre-filled into either real-name field.
+  [['pitchEmail', null], ['quizEmail', null]].forEach(([emailId, nameId]) => {
     const emailEl = document.getElementById(emailId);
     if (emailEl) {
       emailEl.value = email;
@@ -1059,8 +1093,10 @@ window._ctOnAuth = function (user) {
                            'with third parties.';
       }
     }
-    const nameEl = document.getElementById(nameId);
-    if (nameEl && name && !nameEl.value) nameEl.value = name;
+    if (nameId) {
+      const nameEl = document.getElementById(nameId);
+      if (nameEl && name && !nameEl.value) nameEl.value = name;
+    }
   });
 };
 
@@ -1172,6 +1208,25 @@ function resetPitchForm() {
    not lose it. Storage can be absent or throw (private modes), so every
    read and write is wrapped and the form works without it.
 ═══════════════════════════════════════ */
+let gbName = '';
+
+function creditChoice() {
+  const el = document.querySelector('input[name="quizCredit"]:checked');
+  return el ? el.value : 'gb';
+}
+
+function onCreditChange() {
+  const real = creditChoice() === 'name';
+  const input = document.getElementById('quizAuthor');
+  input.style.display = real ? '' : 'none';
+  if (!real) toggleErr('quizAuthor', 'quizAuthorErr', false);
+  else input.focus();
+}
+
+function creditName() {
+  return creditChoice() === 'gb' ? gbName : document.getElementById('quizAuthor').value.trim();
+}
+
 const GOOGLY_MIN = 30;
 const GOOGLY_MAX = 100;
 const DRAFT_KEY = 'tgb_googlies_draft_v1';
@@ -1337,10 +1392,10 @@ renderQuestions();
 
 function validateQuiz() {
   let ok = true;
-  const author = document.getElementById('quizAuthor').value.trim();
+  const author = creditName();
   const email = document.getElementById('quizEmail').value.trim();
 
-  toggleErr('quizAuthor', 'quizAuthorErr', !author);
+  toggleErr('quizAuthor', 'quizAuthorErr', creditChoice() === 'name' && !author);
   toggleErr('quizEmail', 'quizEmailErr', !email || !email.includes('@'));
   if (!author || !email || !email.includes('@')) ok = false;
 
@@ -1369,7 +1424,12 @@ document.getElementById('submitQuizBtn').addEventListener('click', async () => {
     showToast('Not quite a set', `We need at least ${GOOGLY_MIN} Googlies. You have ${ready.length}.`, true);
     return;
   }
-  if (!validateQuiz()) { showToast('Missing Information', 'Please add your name and tick all four boxes.', true); return; }
+  if (!validateQuiz()) {
+    showToast('Missing Information', creditChoice() === 'gb' && !gbName
+      ? 'Your Grass Bank name has not loaded. Choose your real name, or try again in a moment.'
+      : 'Please add your name and tick all four boxes.', true);
+    return;
+  }
   if (!ctUser) { showToast('Sign In Required', 'Please sign in to send your Googlies.', true); return; }
   if (isHoneypotFilled('quizHp')) return; // silent bot rejection
 
@@ -1377,7 +1437,7 @@ document.getElementById('submitQuizBtn').addEventListener('click', async () => {
   btn.disabled = true;
   btn.textContent = 'Sending…';
 
-  const author = document.getElementById('quizAuthor').value.trim();
+  const author = creditName();
   const data = {
     type: 'quiz',
     // cms.html shows `title` on the review card and stores it as the queue
@@ -1387,6 +1447,9 @@ document.getElementById('submitQuizBtn').addEventListener('click', async () => {
     difficulty: document.getElementById('quizDifficulty').value,
     description: '',
     author: author,
+    // 'gb' = credited under the generated Grass Bank name, 'name' = real name.
+    // The name is copied at sending, like any byline.
+    creditAs: creditChoice(),
     // From the account, not the field. The field is read-only and pre-filled,
     // but reading the ACCOUNT here means a tampered input cannot produce a
     // document the security rule then rejects with a confusing error.
@@ -1435,6 +1498,10 @@ function resetQuizForm() {
   }
   const declErr = document.getElementById('quizDeclErr');
   if (declErr) declErr.style.display = 'none';
+  if (gbName) {
+    const gb = document.querySelector('input[name="quizCredit"][value="gb"]');
+    if (gb) { gb.checked = true; onCreditChange(); }
+  }
   const note = document.getElementById('draftNote');
   if (note) note.textContent = 'Your set is saved on this device as you go, so you can come back to it.';
   questions = [blankGoogly(), blankGoogly(), blankGoogly()];
