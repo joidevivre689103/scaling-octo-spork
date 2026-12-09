@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="/fonts/fonts.css">
   <script type="module">
     import { initializeApp, getApp, getApps } from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js';
-    import { getFirestore, collection, addDoc, serverTimestamp, doc, getDoc } from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js';
+    import { getFirestore, collection, addDoc, serverTimestamp, doc, getDoc, writeBatch } from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js';
     import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js';
 
     const firebaseConfig = {
@@ -56,6 +56,42 @@
     window._fsCollection = collection;
     window._fsAddDoc = addDoc;
     window._fsTimestamp = serverTimestamp;
+
+    /* [2026-12-09] RATE LIMIT. Each submission is written in one batch with
+     * submissionLimits/{uid}, which firestore.rules requires. The rules allow
+     * 5 in any 24-hour window, at least 2 minutes apart, judged on the
+     * server's clock. The window decision here uses the reader's clock, which
+     * can be wrong, so if the rules refuse it the other choice is tried once.
+     * Errors thrown: 'tgb/too-soon', 'tgb/too-many', or Firestore's own. */
+    window._fsSubmitLimited = async (uid, data) => {
+      const limRef = doc(db, 'submissionLimits', uid);
+      const snap = await getDoc(limRef);
+      const cur = snap.exists() ? snap.data() : null;
+      const now = Date.now();
+      const ms = (t) => (t && t.toMillis ? t.toMillis() : 0);
+      if (cur && now - ms(cur.lastAt) < 2 * 60 * 1000 && now - ms(cur.lastAt) >= 0) {
+        const e = new Error('too soon'); e.code = 'tgb/too-soon'; throw e;
+      }
+      const sameWindowByClock = !!(cur && now - ms(cur.windowStart) < 24 * 3600 * 1000);
+      if (sameWindowByClock && cur.count >= 5) {
+        const e = new Error('too many'); e.code = 'tgb/too-many';
+        e.resumeAt = new Date(ms(cur.windowStart) + 24 * 3600 * 1000); throw e;
+      }
+      const attempt = async (same) => {
+        const batch = writeBatch(db);
+        batch.set(doc(collection(db, 'submissions')), data);
+        batch.set(limRef, same
+          ? { windowStart: cur.windowStart, count: (cur.count || 0) + 1, lastAt: serverTimestamp() }
+          : { windowStart: serverTimestamp(), count: 1, lastAt: serverTimestamp() });
+        await batch.commit();
+      };
+      try {
+        await attempt(sameWindowByClock);
+      } catch (err) {
+        if (!cur || !err || err.code !== 'permission-denied') throw err;
+        await attempt(!sameWindowByClock);   // the reader's clock was off; try the other window
+      }
+    };
     // [2026-12-09] Reads the signed-in reader's generated Grass Bank name
     // from publicProfiles/{uid} (public get) for the Googlies credit.
     window._fsGetGbName = async (uid) => {
@@ -1121,6 +1157,17 @@ function updatePitchDeclState(idx) {
 // instead of a generic "not saved" after the rules reject it.
 function hasAngle(s) { return /[<>]/.test(s || ''); }
 
+// [2026-12-09] Messages for the submission rate limit (5 a day, 2 minutes apart).
+function limitMessage(err) {
+  if (!err) return '';
+  if (err.code === 'tgb/too-soon') return 'Please wait a couple of minutes before sending again.';
+  if (err.code === 'tgb/too-many') {
+    const t = err.resumeAt ? err.resumeAt.toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : 'tomorrow';
+    return `You can send up to 5 submissions a day. You can send again after ${t}.`;
+  }
+  return '';
+}
+
 function wordCount(s) {
   return (s.trim().match(/\S+/g) || []).length;
 }
@@ -1183,14 +1230,14 @@ document.getElementById('submitPitchBtn').addEventListener('click', async () => 
   };
 
   try {
-    await window._fsAddDoc(window._fsCollection(window._db, 'submissions'), data);
+    await window._fsSubmitLimited(ctUser.uid, data);
     showToast('Pitch sent', `Thank you, ${data.author}. We'll read "${data.title}" and reply by email.`);
     resetPitchForm();
   } catch (err) {
     console.error('Firestore error:', err);
-    showToast('Could not send', err && err.code === 'permission-denied'
-      ? 'Something in your pitch was not accepted. Check the title and name for < or >, then send again.'
-      : 'Your pitch was not saved. Please try again.', true);
+    showToast('Could not send', limitMessage(err) || (err && err.code === 'permission-denied'
+      ? 'Something in your pitch was not accepted. Check the title and name for < or >. You can also send up to 5 submissions a day, at least 2 minutes apart.'
+      : 'Your pitch was not saved. Please try again.'), true);
   } finally {
     btn.disabled = false;
     btn.innerHTML = `<svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg> Send pitch`;
@@ -1484,13 +1531,13 @@ document.getElementById('submitQuizBtn').addEventListener('click', async () => {
   };
 
   try {
-    await window._fsAddDoc(window._fsCollection(window._db, 'submissions'), data);
+    await window._fsSubmitLimited(ctUser.uid, data);
     showToast('Googlies sent', `Thank you, ${author}. Your ${ready.length} Googlies are with our editors.`);
     clearDraft();
     resetQuizForm();
   } catch (err) {
     console.error('Firestore error:', err);
-    showToast('Could not send', 'Your Googlies were not sent, but they are still saved here. Please try again.', true);
+    showToast('Could not send', (limitMessage(err) || 'Your Googlies were not sent.') + ' They are still saved here.', true);
   } finally {
     btn.disabled = false;
     btn.innerHTML = `<svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg> Send my Googlies`;
