@@ -403,7 +403,7 @@
       <!-- Welcome -->
       <div class="welcome-section">
         <h1>Welcome, <span id="author-name">Author</span></h1>
-        <p>Manage your contributions, view earnings, and submit new articles.</p>
+        <p>Manage your contributions and submit new articles.</p>
       </div>
 
       <!-- Status Cards -->
@@ -412,18 +412,20 @@
           <div class="label">Contributor Agreement</div>
           <div class="value" id="agreement-value">Checking...</div>
         </div>
-        <div class="status-card" id="tax-status">
+        <!-- [2026-12-09] Tax, payment and earnings hidden: contributions are
+             unpaid. Elements kept so the loader's lookups still resolve. -->
+        <div class="status-card" id="tax-status" style="display:none">
           <div class="label">Tax Form</div>
           <div class="value" id="tax-value">Checking...</div>
         </div>
-        <div class="status-card" id="payment-status">
+        <div class="status-card" id="payment-status" style="display:none">
           <div class="label">Payment Method</div>
           <div class="value" id="payment-value">Checking...</div>
         </div>
       </div>
 
       <!-- Earnings -->
-      <div class="earnings-summary">
+      <div class="earnings-summary" style="display:none">
         <h3>Earnings Summary</h3>
         <div class="earnings-row">
           <span class="label">Total Earned (All Time)</span>
@@ -455,16 +457,21 @@
         </a>
 
         <a href="author-profile.html" class="tool-card">
-          <h3>Profile & Payment</h3>
-          <p>Update your payment method, tax information, and author bio.</p>
+          <h3>Your Profile</h3>
+          <p>Your name and the bio shown on our Contributors page.</p>
         </a>
 
-        <a href="payouts.html" class="tool-card">
+        <a href="/contributors/" class="tool-card">
+          <h3>Contributors</h3>
+          <p>See yourself among The Grass Bank™'s writers.</p>
+        </a>
+
+        <a href="payouts.html" class="tool-card" style="display:none">
           <h3>Payout Ledger</h3>
           <p>View the transparent record of all contributions and payouts.</p>
         </a>
 
-        <a href="stories.html" class="tool-card">
+        <a href="/all-stories/" class="tool-card">
           <h3>View Site</h3>
           <p>See your published articles on the live Grass Bank™ site.</p>
         </a>
@@ -554,7 +561,12 @@
           authorNameSpan.textContent = data.name || 'Author';  // [2026-10-30] never derive a name from the email address
 
           // Agreement status
-          if (data.agreementSigned) {
+          if (data.agreementSigned && data.agreementVersion !== '2026-12') {
+            // Signed the old (paid) terms: ask them to accept the new ones.
+            agreementStatus.classList.add('warning');
+            agreementValue.innerHTML = '<a href="contributor-agreement.html">Updated, please accept →</a>';
+            agreementBadge.style.display = 'inline-block';
+          } else if (data.agreementSigned) {
             agreementStatus.classList.add('success');
             agreementValue.textContent = '✓ Signed';
           } else {

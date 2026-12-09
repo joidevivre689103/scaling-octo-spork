@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Profile & Payment — The Grass Bank™</title>
+  <title>Your Profile — The Grass Bank™</title>
   <link rel="stylesheet" href="/fonts/fonts.css">
   <style>
     :root {
@@ -565,8 +565,8 @@
     </header>
 
     <main class="container">
-      <h1 class="page-title">Profile & Payment</h1>
-      <p class="page-subtitle">Update your author information, payment method, and tax documentation.</p>
+      <h1 class="page-title">Your Profile</h1>
+      <p class="page-subtitle">Your name and bio appear on our Contributors page.</p>
 
       <!-- Basic Info -->
       <div class="section-card">
@@ -579,7 +579,7 @@
         <div class="form-row">
           <label for="bio">Short Bio</label>
           <textarea id="bio" placeholder="A brief bio about yourself (2-3 sentences)"></textarea>
-          <p class="hint">Optional. May be displayed on your author profile page.</p>
+          <p class="hint">Shown on our Contributors page. Two or three sentences, in your own words.</p>
         </div>
         <div class="form-grid">
           <div class="form-row">
@@ -593,8 +593,12 @@
         </div>
       </div>
 
+      <!-- [2026-12-09, IJ] Contributions are unpaid (Contributor Agreement
+           2026-12), so the Tax Information and Payment Method cards are hidden.
+           Kept in the page, not deleted, so saveProfile() still finds every
+           element it reads; nothing new is collected through them. -->
       <!-- Tax Information -->
-      <div class="section-card">
+      <div class="section-card" style="display:none">
         <h2 class="section-title">
           Tax Information
           <span class="status-badge pending" id="tax-status-badge">Required</span>
@@ -625,7 +629,7 @@
       </div>
 
       <!-- Payment Method -->
-      <div class="section-card">
+      <div class="section-card" style="display:none">
         <h2 class="section-title">
           Payment Method
           <span class="status-badge pending" id="payment-status-badge">Required</span>

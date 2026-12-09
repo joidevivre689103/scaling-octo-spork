@@ -11,20 +11,20 @@
 <script src="/ct-tracker.js" async></script>
 <!-- CT_7G_INJECT:END -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Submit Content – The Grass Bank™</title>
+  <title>Write for us – The Grass Bank™</title>
 <!-- Link previews and search snippet (rename item 4 / (9), 2026-10-21) -->
-<meta name="description" content="Write for The Grass Bank — every submission is read by our editors.">
+<meta name="description" content="Pitch us a story or send a set of Googlies. Every submission is read by our editors.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="The Grass Bank">
-<meta property="og:title" content="Submit Content – The Grass Bank">
-<meta property="og:description" content="Write for The Grass Bank — every submission is read by our editors.">
+<meta property="og:title" content="Write for us – The Grass Bank">
+<meta property="og:description" content="Pitch us a story or send a set of Googlies. Every submission is read by our editors.">
 <meta property="og:url" content="https://thegrassbank.com/submit.html">
 <meta property="og:image" content="https://thegrassbank.com/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Submit Content – The Grass Bank">
-<meta name="twitter:description" content="Write for The Grass Bank — every submission is read by our editors.">
+<meta name="twitter:title" content="Write for us – The Grass Bank">
+<meta name="twitter:description" content="Pitch us a story or send a set of Googlies. Every submission is read by our editors.">
 <meta name="twitter:image" content="https://thegrassbank.com/og-image.png">
 <link rel="canonical" href="https://thegrassbank.com/submit.html">
   <link rel="stylesheet" href="/fonts/fonts.css">
@@ -644,6 +644,22 @@
       font-style: normal;
       font-size: 10px;
     }
+    /* ── WRITE FOR US (2026-12-09) ── */
+    .pitch-guide { list-style: none; margin: 0 0 10px; padding: 0; font-size: 14px; line-height: 1.55; color: var(--ink-mid); }
+    .pitch-guide li { padding: 4px 0 4px 16px; position: relative; }
+    .pitch-guide li::before { content: '\2022'; color: var(--red); position: absolute; left: 2px; }
+    .pitch-perks { background: var(--cream); border: 1px solid var(--border-light); padding: 12px 16px; margin: 6px 0 12px; }
+    .pitch-perks-title { font-size: 11.5px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-mid); margin-bottom: 6px; }
+    .pitch-perks ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.55; color: var(--ink-mid); }
+    .pitch-perks li { padding: 2px 0; }
+    .pitch-perks a { color: var(--red); }
+    .pitch-small { font-size: 12.5px; color: var(--ink-light); margin: 0 0 18px; font-style: italic; }
+    .pitch-small a { color: var(--red); }
+    .field-hint { font-size: 11.5px; color: var(--ink-light); margin-top: 4px; }
+    .googly-count { font-family: 'Playfair Display', serif; font-weight: 700; font-size: 17px; color: var(--ink); margin-bottom: 4px; }
+    .googly-count.ok { color: #4f8a2b; }
+    .option-row .option-letter { font-size: 12px; font-weight: 700; color: var(--ink-light); width: 14px; flex-shrink: 0; }
+    .question-block.incomplete { border-left: 3px solid var(--gold); }
   </style>
 <!-- The Grass Bank masthead lines (rebrand 2026-10-16) -->
 <style>
@@ -666,8 +682,8 @@
 <!-- MASTHEAD -->
 <header class="masthead">
   <div class="masthead-top">
-    <a href="news.html">← Back to Home</a>
-    <a href="batting-records.html">Statistics</a>
+    <a href="/">← Back to Home</a>
+    <a href="/pages.html">Pages</a>
   </div>
   <div class="masthead-brand">
     <h1>The <span class="gb-grass" style="color:#4f8a2b">Grass</span> <span class="gb-accent">Bank</span><sup class="gb-tm" style="font-size:.4em;font-weight:400;line-height:0;letter-spacing:0;margin-left:.06em">&trade;</sup></h1>
@@ -678,10 +694,13 @@
 </header>
 
 <!-- PAGE HEADER -->
+<!-- [2026-12-09, IJ] "Submit Your Content" became "Write for us" when the page
+     went public. The address stays submit.html: featureGates, pageRegistry and
+     CT_PAGE_ID all key on "submit", and nothing links the old title. -->
 <div class="page-header">
   <div class="kicker">Contribute to The Grass Bank™</div>
-  <h2>Submit Your Content</h2>
-  <p class="deck">Write a quiz for our readers. Every submission is read by our editors.</p>
+  <h2>Write for us</h2>
+  <p class="deck">Pitch us a story, or send a set of Googlies. Every submission is read by our editors.</p>
 </div>
 
 <!-- MAIN LAYOUT -->
@@ -689,7 +708,8 @@
 
   <!-- SIGN-IN GATE (added 2026-08-07).
        Submitting content is a privilege of holding an account, so neither
-       module is offered to a signed-out visitor.
+       module is offered to a signed-out visitor. A FREE account is enough —
+       decided 2026-12-09: writers are not asked to subscribe to pitch.
 
        THREE states, and all three must be handled or one strands the visitor:
        CHECKING (auth has not resolved — the forms must not flash into view and
@@ -698,7 +718,7 @@
        is in before any script runs.
 
        This gate is CONVENIENCE. firestore.rules is the enforcement: a
-       submissions create now requires request.auth and pins authorUid and email
+       submissions create requires request.auth and pins authorUid and email
        to the caller's own token. Hiding the form only stops honest people
        filling one in for nothing. -->
   <div class="auth-gate" id="authGate">
@@ -706,45 +726,154 @@
       <div class="auth-gate-title">Checking your account&hellip;</div>
     </div>
     <div id="authSignedOut" style="display:none">
-      <div class="auth-gate-title">Sign in to submit</div>
+      <div class="auth-gate-title">Sign in to write for us</div>
       <p class="auth-gate-text">
-        Quizzes are published under your name, so they come from an account
-        rather than an email address.
+        A free account is all you need. It tells us who to reply to, and whose
+        name goes on the work.
       </p>
-      <a class="auth-gate-btn" id="authSignInBtn" href="/login.html">Sign in or create an account</a>
+      <a class="auth-gate-btn" id="authSignInBtn" href="/login.html">Sign in or create a free account</a>
     </div>
   </div>
 
   <!-- Revealed only once a signed-in user is confirmed. -->
   <div id="submitModules" style="display:none">
 
-  <!-- ── MODULE 1: QUIZ BUILDER ── -->
-  <div class="module-card">
+  <!-- ── MODULE 1: PITCH A STORY (added 2026-12-09) ──
+       A pitch, not a manuscript. Finished pieces go through author-cms.html
+       like any contributor article. Stored as submissions type 'pitch'.
+       [2026-12-09, IJ] Writing earns recognition (the Contributors page);
+       data access comes only with a subscription. Contributing grants no
+       access, so none is offered here. -->
+  <div class="module-card" id="pitchCard">
+    <div class="module-header">
+      <div class="module-icon">
+        <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 000-1.41l-2.34-2.34a1 1 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+      </div>
+      <div class="module-title-wrap">
+        <div class="module-title">Pitch a story</div>
+      </div>
+    </div>
+    <div class="module-body">
+      <p class="module-desc">Tell us the story you want to write, and why it matters.</p>
+
+      <ul class="pitch-guide">
+        <li><strong>Test cricket first.</strong> Other sport only now and then.</li>
+        <li><strong>One clear idea.</strong> What happened, why it matters, and what you will show.</li>
+        <li><strong>Numbers where they help.</strong> Tell us which of our stats you would use.</li>
+        <li><strong>Your own words.</strong> We don't publish AI-written pieces.</li>
+      </ul>
+      <!-- [2026-12-09, IJ] Recognition only. No photos promised (privacy),
+           no access promised (that comes with a subscription). -->
+      <div class="pitch-perks">
+        <div class="pitch-perks-title">What you get</div>
+        <ul>
+          <li>Your name, bio and pieces on our <a href="/contributors/">Contributors page</a>.</li>
+          <li>Publish 12 pieces with us within a year, about one a month, and you earn your own byline. Keep it by publishing at least 6 a year after that.</li>
+        </ul>
+      </div>
+      <p class="pitch-small">Writers whose pitch is accepted sign our <a href="/contributor-agreement.html">Contributor Agreement</a>.</p>
+
+      <div class="field-group">
+        <label>Working title <span class="req">*</span></label>
+        <input type="text" id="pitchTitle" maxlength="200" placeholder="e.g. The summer Kumble bowled on one leg" />
+        <div class="field-error" id="pitchTitleErr">Please give your story a working title.</div>
+      </div>
+      <div class="field-group">
+        <label>The pitch <span class="req">*</span></label>
+        <textarea id="pitchBody" rows="7" maxlength="5000" placeholder="What is the story, and why now? A few short paragraphs is plenty."></textarea>
+        <div class="field-hint" id="pitchBodyCount">0 words</div>
+        <div class="field-error" id="pitchBodyErr">Please write at least 50 words.</div>
+      </div>
+      <div class="field-group">
+        <label>The data you'd use</label>
+        <textarea id="pitchData" rows="2" maxlength="1500" placeholder="e.g. Head-to-head records since 2000, bowling averages by era"></textarea>
+      </div>
+      <div class="field-group">
+        <label>Rough length</label>
+        <select id="pitchLength">
+          <option value="">Select length</option>
+          <option>Under 1,000 words</option>
+          <option>1,000 to 2,000 words</option>
+          <option>Over 2,000 words</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label>About you <span class="req">*</span></label>
+        <textarea id="pitchBio" rows="2" maxlength="1000" placeholder="Two or three lines: who you are and your connection to the game."></textarea>
+        <div class="field-error" id="pitchBioErr">Please tell us a little about yourself.</div>
+      </div>
+      <div class="field-group">
+        <label>Links to your writing</label>
+        <textarea id="pitchLinks" rows="2" maxlength="1000" placeholder="Optional. One link per line."></textarea>
+      </div>
+      <div class="field-row">
+        <div class="field-group">
+          <label>Your name <span class="req">*</span></label>
+          <input type="text" id="pitchAuthor" maxlength="120" placeholder="As you'd like it on the byline" />
+          <div class="field-error" id="pitchAuthorErr">Please enter your name.</div>
+        </div>
+        <div class="field-group">
+          <label>Your email <span class="req">*</span></label>
+          <input type="email" id="pitchEmail" placeholder="email@example.com" />
+          <div class="field-error" id="pitchEmailErr">Please enter a valid email.</div>
+          <div class="privacy-note">Your email is used solely for editorial correspondence and is not shared with third parties.</div>
+        </div>
+      </div>
+
+      <div class="section-divider"><span>Declarations</span></div>
+      <div class="declarations" id="pitchDeclarationsList">
+        <label class="declaration-item" id="pdecl0">
+          <input type="checkbox" class="pdecl-check" data-idx="0" onchange="updatePitchDeclState(0)" />
+          <div class="declaration-text">
+            <strong>My own work</strong>
+            This idea is mine, and the finished piece will be my own writing, not written by AI.
+          </div>
+        </label>
+        <label class="declaration-item" id="pdecl1">
+          <input type="checkbox" class="pdecl-check" data-idx="1" onchange="updatePitchDeclState(1)" />
+          <div class="declaration-text">
+            <strong>No promise yet</strong>
+            I understand that an accepted pitch is not a promise to publish.
+          </div>
+        </label>
+      </div>
+      <div class="field-error" id="pitchDeclErr" style="display:none;color:var(--red);">Please tick both boxes before sending.</div>
+
+      <button class="submit-btn" id="submitPitchBtn" type="button">
+        <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+        Send pitch
+      </button>
+      <div class="hp-field" aria-hidden="true"><input type="text" id="pitchHp" name="pitch_website" tabindex="-1" autocomplete="off"></div>
+    </div>
+  </div>
+
+  <!-- ── MODULE 2: A SET OF GOOGLIES ──
+       [2026-12-09, IJ] The daily Googly is generated automatically now, so
+       reader questions are a community thing, not a supply line — and they
+       only come in sets of at least 30. Each Googly has exactly THREE options
+       to match the homepage widget (optionA/B/C); the old form offered up to
+       six, and cms.html's approveQuizSubmission silently dropped everything
+       after the third. Stored as submissions type 'quiz', the shape cms.html
+       already reads. The minimum is also enforced in firestore.rules. -->
+  <div class="module-card" id="googliesCard">
     <div class="module-header">
       <div class="module-icon">
         <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z"/></svg>
       </div>
       <div class="module-title-wrap">
-        <div class="module-title">Cricket Quiz Submission</div>
+        <div class="module-title">Send a set of Googlies</div>
       </div>
     </div>
     <div class="module-body">
-      <p class="module-desc">Create a cricket trivia quiz for our readers. Add multiple-choice questions and mark the correct answer for each.</p>
+      <p class="module-desc">Send at least 30 Googlies in one go. Each has three options and one right answer. The ones we pick run on the homepage with your name on them.</p>
 
       <div class="quiz-meta">
-        <div class="field-group">
-          <label>Quiz Title <span class="req">*</span></label>
-          <input type="text" id="quizTitle" placeholder="e.g. The 2005 Ashes — A Summer to Remember" />
-          <div class="field-error" id="quizTitleErr">Please enter a quiz title.</div>
-        </div>
         <div class="field-row">
           <div class="field-group">
-            <label>Category</label>
+            <label>Theme</label>
             <select id="quizCategory">
-              <option value="">Select category</option>
+              <option value="">Mixed</option>
               <option>Test Cricket</option>
-              <option>One Day Internationals</option>
-              <option>T20 / IPL</option>
               <option>Historic Ashes</option>
               <option>Player Records</option>
               <option>Venues &amp; Grounds</option>
@@ -755,7 +884,7 @@
           <div class="field-group">
             <label>Difficulty</label>
             <select id="quizDifficulty">
-              <option value="">Select level</option>
+              <option value="">Mixed</option>
               <option>Casual Fan</option>
               <option>Club Cricketer</option>
               <option>Statistician</option>
@@ -763,18 +892,14 @@
             </select>
           </div>
         </div>
-        <div class="field-group">
-          <label>Brief Description</label>
-          <textarea id="quizDesc" placeholder="Describe what your quiz covers…" rows="2"></textarea>
-        </div>
         <div class="field-row">
           <div class="field-group">
-            <label>Your Name <span class="req">*</span></label>
-            <input type="text" id="quizAuthor" placeholder="Full name" />
+            <label>Your name <span class="req">*</span></label>
+            <input type="text" id="quizAuthor" maxlength="120" placeholder="As you'd like it credited" />
             <div class="field-error" id="quizAuthorErr">Please enter your name.</div>
           </div>
           <div class="field-group">
-            <label>Your Email <span class="req">*</span></label>
+            <label>Your email <span class="req">*</span></label>
             <input type="email" id="quizEmail" placeholder="email@example.com" />
             <div class="field-error" id="quizEmailErr">Please enter a valid email.</div>
             <div class="privacy-note">Your email is used solely for editorial correspondence and is not shared with third parties.</div>
@@ -782,25 +907,26 @@
         </div>
       </div>
 
-      <div class="section-divider"><span>Questions</span></div>
+      <div class="section-divider"><span>Your Googlies</span></div>
+
+      <div class="googly-count" id="googlyCount" aria-live="polite">0 of 30 ready</div>
+      <p class="pitch-small" id="draftNote">Your set is saved on this device as you go, so you can come back to it.</p>
 
       <div class="questions-list" id="questionsList">
-        <!-- Questions injected here -->
+        <!-- Googlies injected here -->
       </div>
 
       <button class="add-question-btn" id="addQuestionBtn" type="button">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-        Add Question
+        Add a Googly
       </button>
 
-      <!-- Declarations — ADDED 2026-08-07. The (now removed) article module had
-           required these four since it was built; the quiz module did not, so submitted quiz
-           questions could be approved and published to the site with no consent
-           to publish, no originality warranty and no plagiarism check. Same four
-           declarations, worded for questions rather than a document. -->
+      <!-- Declarations — ADDED 2026-08-07 so submitted questions are never
+           published without consent, an originality warranty and a
+           plagiarism check. -->
       <div class="section-divider"><span>Declarations</span></div>
 
-      <p style="font-size:13px;color:var(--ink-light);margin-bottom:12px;font-style:italic;">All boxes must be checked before submitting your quiz.</p>
+      <p style="font-size:13px;color:var(--ink-light);margin-bottom:12px;font-style:italic;">All boxes must be ticked before sending.</p>
 
       <div class="declarations" id="quizDeclarationsList">
         <label class="declaration-item" id="qdecl0">
@@ -814,7 +940,7 @@
           <input type="checkbox" class="qdecl-check" data-idx="1" onchange="updateQuizDeclState(1)" />
           <div class="declaration-text">
             <strong>Not AI-Generated</strong>
-            This quiz has not been generated by artificial intelligence tools, in whole or in part.
+            These questions have not been generated by artificial intelligence tools, in whole or in part.
           </div>
         </label>
         <label class="declaration-item" id="qdecl2">
@@ -828,24 +954,24 @@
           <input type="checkbox" class="qdecl-check" data-idx="3" onchange="updateQuizDeclState(3)" />
           <div class="declaration-text">
             <strong>Publication Consent</strong>
-            I permit The Grass Bank™ to publish this quiz on their platform with appropriate editorial edits, while retaining attribution to me as the author.
+            I permit The Grass Bank™ to publish these questions with appropriate editorial edits, while retaining attribution to me as the author.
           </div>
         </label>
       </div>
 
-      <div class="field-error" id="quizDeclErr" style="display:none;color:var(--red);">Please check all four declaration boxes before submitting.</div>
+      <div class="field-error" id="quizDeclErr" style="display:none;color:var(--red);">Please tick all four boxes before sending.</div>
 
       <div class="progress-wrap"><div class="progress-bar" id="quizProgress"></div></div>
 
       <button class="submit-btn" id="submitQuizBtn" type="button">
         <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
-        Submit Quiz for Review
+        Send my Googlies
       </button>
       <div class="hp-field" aria-hidden="true"><input type="text" id="quizHp" name="quiz_website" tabindex="-1" autocomplete="off"></div>
     </div>
   </div>
 
-  <!-- MODULE 2 (article upload) REMOVED 2026-10-21. It was never used:
+  <!-- The old article upload module was REMOVED 2026-10-21. It was never used:
        contributor articles arrive through author-cms.html into `articles`.
        Its Storage path (submissions/{id}/{file}) is closed in storage.rules and
        `article` is no longer an allowed submission type in firestore.rules. -->
@@ -916,7 +1042,7 @@ window._ctOnAuth = function (user) {
   const email = ctUser.email || '';
   const name  = ctUser.displayName || '';
 
-  [['quizEmail', 'quizAuthor']].forEach(([emailId, nameId]) => {
+  [['pitchEmail', 'pitchAuthor'], ['quizEmail', 'quizAuthor']].forEach(([emailId, nameId]) => {
     const emailEl = document.getElementById(emailId);
     if (emailEl) {
       emailEl.value = email;
@@ -934,35 +1060,192 @@ window._ctOnAuth = function (user) {
 };
 
 /* ═══════════════════════════════════════
-   QUIZ BUILDER
+   PITCH A STORY (added 2026-12-09)
 ═══════════════════════════════════════ */
+const pitchDeclChecked = [false, false];
+
+function updatePitchDeclState(idx) {
+  pitchDeclChecked[idx] = document.querySelector(`.pdecl-check[data-idx="${idx}"]`).checked;
+  document.getElementById(`pdecl${idx}`).classList.toggle('checked', pitchDeclChecked[idx]);
+  const err = document.getElementById('pitchDeclErr');
+  if (err && pitchDeclChecked.every(Boolean)) err.style.display = 'none';
+}
+
+function wordCount(s) {
+  return (s.trim().match(/\S+/g) || []).length;
+}
+
+document.getElementById('pitchBody').addEventListener('input', function () {
+  const n = wordCount(this.value);
+  document.getElementById('pitchBodyCount').textContent = n + (n === 1 ? ' word' : ' words');
+});
+
+function validatePitch() {
+  const title  = document.getElementById('pitchTitle').value.trim();
+  const body   = document.getElementById('pitchBody').value.trim();
+  const bio    = document.getElementById('pitchBio').value.trim();
+  const author = document.getElementById('pitchAuthor').value.trim();
+  const email  = document.getElementById('pitchEmail').value.trim();
+  const bodyShort = wordCount(body) < 50;
+
+  toggleErr('pitchTitle', 'pitchTitleErr', !title);
+  toggleErr('pitchBody', 'pitchBodyErr', bodyShort);
+  toggleErr('pitchBio', 'pitchBioErr', !bio);
+  toggleErr('pitchAuthor', 'pitchAuthorErr', !author);
+  toggleErr('pitchEmail', 'pitchEmailErr', !email || !email.includes('@'));
+
+  let ok = !!(title && !bodyShort && bio && author && email && email.includes('@'));
+  const declErr = document.getElementById('pitchDeclErr');
+  if (!pitchDeclChecked.every(Boolean)) {
+    if (declErr) declErr.style.display = 'block';
+    ok = false;
+  } else if (declErr) {
+    declErr.style.display = 'none';
+  }
+  return ok;
+}
+
+document.getElementById('submitPitchBtn').addEventListener('click', async () => {
+  if (!validatePitch()) { showToast('Missing Information', 'Please fill in the required fields and tick both boxes.', true); return; }
+  if (!ctUser) { showToast('Sign In Required', 'Please sign in to send a pitch.', true); return; }
+  if (isHoneypotFilled('pitchHp')) return; // silent bot rejection
+
+  const btn = document.getElementById('submitPitchBtn');
+  btn.disabled = true;
+  btn.textContent = 'Sending…';
+
+  // 13 top-level fields. firestore.rules bounds the shape and the text sizes.
+  const data = {
+    type: 'pitch',
+    title: document.getElementById('pitchTitle').value.trim(),
+    pitch: document.getElementById('pitchBody').value.trim(),
+    dataUse: document.getElementById('pitchData').value.trim(),
+    length: document.getElementById('pitchLength').value,
+    bio: document.getElementById('pitchBio').value.trim(),
+    links: document.getElementById('pitchLinks').value.trim(),
+    author: document.getElementById('pitchAuthor').value.trim(),
+    // From the account, not the field (see the quiz handler below).
+    email: (ctUser && ctUser.email) || '',
+    authorUid: ctUser ? ctUser.uid : null,
+    declarations: { ownWork: true, notAI: true, noPromise: true },
+    status: 'pending',
+    submittedAt: window._fsTimestamp ? window._fsTimestamp() : new Date().toISOString()
+  };
+
+  try {
+    await window._fsAddDoc(window._fsCollection(window._db, 'submissions'), data);
+    showToast('Pitch sent', `Thank you, ${data.author}. We'll read "${data.title}" and reply by email.`);
+    resetPitchForm();
+  } catch (err) {
+    console.error('Firestore error:', err);
+    showToast('Could not send', 'Your pitch was not saved. Please try again.', true);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg> Send pitch`;
+  }
+});
+
+function resetPitchForm() {
+  ['pitchTitle','pitchBody','pitchData','pitchBio','pitchLinks'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('pitchLength').value = '';
+  document.getElementById('pitchBodyCount').textContent = '0 words';
+  pitchDeclChecked.fill(false);
+  for (let i = 0; i < 2; i++) {
+    const box = document.querySelector(`.pdecl-check[data-idx="${i}"]`);
+    if (box) box.checked = false;
+    const row = document.getElementById(`pdecl${i}`);
+    if (row) row.classList.remove('checked');
+  }
+}
+
+/* ═══════════════════════════════════════
+   GOOGLIES (reworked 2026-12-09)
+
+   At least GOOGLY_MIN in one submission (IJ). Exactly three options each, to
+   match the homepage widget. The set is kept in localStorage as the writer
+   goes, because thirty questions is an evening's work and a closed tab should
+   not lose it. Storage can be absent or throw (private modes), so every
+   read and write is wrapped and the form works without it.
+═══════════════════════════════════════ */
+const GOOGLY_MIN = 30;
+const GOOGLY_MAX = 100;
+const DRAFT_KEY = 'tgb_googlies_draft_v1';
+
 let questions = [];
 let qId = 0;
 
-function addQuestion() {
+function blankGoogly() {
   qId++;
-  questions.push({ id: qId, text: '', options: ['', '', '', ''], correct: 0 });
+  return { id: qId, text: '', options: ['', '', ''], correct: 0 };
+}
+
+function isComplete(q) {
+  return q.text.trim() && q.options.every(o => o.trim());
+}
+
+function isBlank(q) {
+  return !q.text.trim() && q.options.every(o => !o.trim());
+}
+
+function saveDraft() {
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(questions.map(q => ({ text: q.text, options: q.options, correct: q.correct }))));
+  } catch (e) { /* storage unavailable: the form still works */ }
+}
+
+function loadDraft() {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) return false;
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr) || !arr.length) return false;
+    questions = arr.slice(0, GOOGLY_MAX).map(d => {
+      const q = blankGoogly();
+      q.text = String(d.text || '');
+      const opts = Array.isArray(d.options) ? d.options : [];
+      q.options = [0, 1, 2].map(i => String(opts[i] || ''));
+      q.correct = [0, 1, 2].includes(d.correct) ? d.correct : 0;
+      return q;
+    });
+    return true;
+  } catch (e) { return false; }
+}
+
+function clearDraft() {
+  try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+}
+
+function addQuestion() {
+  if (questions.length >= GOOGLY_MAX) {
+    showToast('That is plenty', `A set can hold up to ${GOOGLY_MAX} Googlies.`, true);
+    return;
+  }
+  questions.push(blankGoogly());
   renderQuestions();
+  saveDraft();
+  const blocks = document.querySelectorAll('#questionsList .question-block');
+  const last = blocks[blocks.length - 1];
+  if (last) { const inp = last.querySelector('input[type="text"]'); if (inp) inp.focus(); }
 }
 
 function removeQuestion(id) {
   questions = questions.filter(q => q.id !== id);
+  if (!questions.length) questions.push(blankGoogly());
   renderQuestions();
+  saveDraft();
 }
 
-function addOption(qIdx) {
-  if (questions[qIdx].options.length >= 6) return;
-  questions[qIdx].options.push('');
-  renderQuestions();
-}
+function setQText(qIdx, v)      { questions[qIdx].text = v; onEdit(qIdx); }
+function setOpt(qIdx, oIdx, v)  { questions[qIdx].options[oIdx] = v; onEdit(qIdx); }
+function setCorrect(qIdx, oIdx) { questions[qIdx].correct = oIdx; saveDraft(); }
 
-function removeOption(qIdx, oIdx) {
-  if (questions[qIdx].options.length <= 2) return;
-  questions[qIdx].options.splice(oIdx, 1);
-  if (questions[qIdx].correct >= questions[qIdx].options.length) {
-    questions[qIdx].correct = 0;
-  }
-  renderQuestions();
+// Typing must not re-render (it would steal focus), so only the block's
+// complete/incomplete mark, the counter and the bar are refreshed.
+function onEdit(qIdx) {
+  const block = document.querySelector(`#questionsList .question-block[data-q="${qIdx}"]`);
+  if (block) block.classList.toggle('incomplete', !isComplete(questions[qIdx]) && !isBlank(questions[qIdx]));
+  updateQuizProgress();
+  saveDraft();
 }
 
 function renderQuestions() {
@@ -970,32 +1253,32 @@ function renderQuestions() {
   list.innerHTML = '';
   questions.forEach((q, qIdx) => {
     const block = document.createElement('div');
-    block.className = 'question-block';
+    block.className = 'question-block' + (!isComplete(q) && !isBlank(q) ? ' incomplete' : '');
+    block.setAttribute('data-q', qIdx);
     block.innerHTML = `
       <div class="question-block-header">
-        <span class="q-label">Question ${qIdx + 1}</span>
-        <button class="q-remove" title="Remove question" onclick="removeQuestion(${q.id})">×</button>
+        <span class="q-label">Googly ${qIdx + 1}</span>
+        <button class="q-remove" type="button" title="Remove this Googly" onclick="removeQuestion(${q.id})">×</button>
       </div>
       <div class="field-group" style="margin-bottom:10px">
-        <input type="text" placeholder="Enter your question…" value="${escHtml(q.text)}"
-          oninput="questions[${qIdx}].text = this.value" />
+        <input type="text" maxlength="300" placeholder="Your question…" value="${escHtml(q.text)}"
+          oninput="setQText(${qIdx}, this.value)" />
       </div>
       <div class="options-list">
         ${q.options.map((opt, oIdx) => `
           <div class="option-row">
             <input type="radio" class="option-radio" name="correct_${q.id}"
               ${q.correct === oIdx ? 'checked' : ''}
-              title="Mark as correct answer"
-              onchange="questions[${qIdx}].correct = ${oIdx}" />
-            <input type="text" class="option-input" placeholder="Option ${String.fromCharCode(65+oIdx)}"
+              title="Mark as the right answer"
+              onchange="setCorrect(${qIdx}, ${oIdx})" />
+            <span class="option-letter">${'ABC'[oIdx]}</span>
+            <input type="text" class="option-input" maxlength="150" placeholder="Option ${'ABC'[oIdx]}"
               value="${escHtml(opt)}"
-              oninput="questions[${qIdx}].options[${oIdx}] = this.value" />
-            <button class="option-remove" title="Remove option" onclick="removeOption(${qIdx}, ${oIdx})">×</button>
+              oninput="setOpt(${qIdx}, ${oIdx}, this.value)" />
           </div>
         `).join('')}
       </div>
-      <button class="add-option-btn" onclick="addOption(${qIdx})">+ Add Option</button>
-      <div class="correct-note">Select the radio button beside the correct answer.</div>
+      <div class="correct-note">Tick the circle beside the right answer.</div>
     `;
     list.appendChild(block);
   });
@@ -1003,12 +1286,10 @@ function renderQuestions() {
 }
 
 function escHtml(s) {
-  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
-/* Quiz declarations — ADDED 2026-08-07, mirroring the article module's
- * declChecked trio. (The article module was removed 2026-10-21; the quiz
- * names keep their q- prefix.) */
+/* Quiz declarations — ADDED 2026-08-07. */
 const quizDeclChecked = [false, false, false, false];
 
 function updateQuizDeclState(idx) {
@@ -1024,34 +1305,40 @@ function allQuizDeclChecked() {
 }
 
 function updateQuizProgress() {
-  const filled = questions.filter(q => q.text.trim() && q.options.filter(o=>o.trim()).length >= 2).length;
-  const qPct = questions.length ? (filled/questions.length) : 0;
-  // Questions are 80% of the bar, declarations the remaining 20%, so the bar
-  // cannot read 100% while the submission is still blocked.
+  const ready = questions.filter(isComplete).length;
+  const countEl = document.getElementById('googlyCount');
+  if (countEl) {
+    countEl.textContent = ready >= GOOGLY_MIN
+      ? `${ready} ready. That's a set.`
+      : `${ready} of ${GOOGLY_MIN} ready`;
+    countEl.classList.toggle('ok', ready >= GOOGLY_MIN);
+  }
+  // Googlies are 80% of the bar (measured against the minimum), declarations
+  // the remaining 20%, so the bar cannot read 100% while sending is blocked.
+  const qPct = Math.min(ready / GOOGLY_MIN, 1);
   const pct = Math.round(qPct * 80) + (allQuizDeclChecked() ? 20 : quizDeclChecked.filter(Boolean).length * 5);
   document.getElementById('quizProgress').style.width = pct + '%';
 }
 
 document.getElementById('addQuestionBtn').addEventListener('click', addQuestion);
 
-// Start with 3 default questions
-addQuestion(); addQuestion(); addQuestion();
+// Pick up a saved set; otherwise start with three empty Googlies.
+if (!loadDraft()) { questions = [blankGoogly(), blankGoogly(), blankGoogly()]; }
+else {
+  const note = document.getElementById('draftNote');
+  if (note) note.textContent = 'We found the set you started on this device. Carry on where you left off.';
+}
+renderQuestions();
 
 function validateQuiz() {
   let ok = true;
-  const title = document.getElementById('quizTitle').value.trim();
   const author = document.getElementById('quizAuthor').value.trim();
   const email = document.getElementById('quizEmail').value.trim();
 
-  toggleErr('quizTitle', 'quizTitleErr', !title);
   toggleErr('quizAuthor', 'quizAuthorErr', !author);
   toggleErr('quizEmail', 'quizEmailErr', !email || !email.includes('@'));
-  if (!title || !author || !email || !email.includes('@')) ok = false;
-  if (questions.length === 0) ok = false;
+  if (!author || !email || !email.includes('@')) ok = false;
 
-  // Declarations. Shown as its own error line rather than folded into the
-  // generic "fill in all required fields" toast, because an unticked box
-  // several screens down is otherwise invisible.
   const declErr = document.getElementById('quizDeclErr');
   if (!allQuizDeclChecked()) {
     if (declErr) declErr.style.display = 'block';
@@ -1059,43 +1346,52 @@ function validateQuiz() {
   } else if (declErr) {
     declErr.style.display = 'none';
   }
-
   return ok;
 }
 
 document.getElementById('submitQuizBtn').addEventListener('click', async () => {
-  if (!validateQuiz()) { showToast('Missing Information', 'Please fill in all required fields and check all four declarations.', true); return; }
-  if (!ctUser) {
-    showToast('Sign In Required', 'Please sign in to submit content.', true);
+  const ready = questions.filter(isComplete);
+  const half  = questions.filter(q => !isComplete(q) && !isBlank(q));
+
+  if (half.length) {
+    renderQuestions();
+    const first = document.querySelector('#questionsList .question-block.incomplete');
+    if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    showToast('Some Googlies are unfinished', `${half.length} ${half.length === 1 ? 'needs' : 'need'} a question and all three options, or remove ${half.length === 1 ? 'it' : 'them'}.`, true);
     return;
   }
+  if (ready.length < GOOGLY_MIN) {
+    showToast('Not quite a set', `We need at least ${GOOGLY_MIN} Googlies. You have ${ready.length}.`, true);
+    return;
+  }
+  if (!validateQuiz()) { showToast('Missing Information', 'Please add your name and tick all four boxes.', true); return; }
+  if (!ctUser) { showToast('Sign In Required', 'Please sign in to send your Googlies.', true); return; }
   if (isHoneypotFilled('quizHp')) return; // silent bot rejection
 
   const btn = document.getElementById('submitQuizBtn');
   btn.disabled = true;
-  btn.textContent = 'Submitting…';
+  btn.textContent = 'Sending…';
 
-
+  const author = document.getElementById('quizAuthor').value.trim();
   const data = {
     type: 'quiz',
-    title: document.getElementById('quizTitle').value,
+    // cms.html shows `title` on the review card and stores it as the queue
+    // entry's source, so a set gets a plain one rather than none.
+    title: `Googlies from ${author}`,
     category: document.getElementById('quizCategory').value,
     difficulty: document.getElementById('quizDifficulty').value,
-    description: document.getElementById('quizDesc').value,
-    author: document.getElementById('quizAuthor').value,
+    description: '',
+    author: author,
     // From the account, not the field. The field is read-only and pre-filled,
     // but reading the ACCOUNT here means a tampered input cannot produce a
     // document the security rule then rejects with a confusing error.
     email: (ctUser && ctUser.email) || '',
     authorUid: ctUser ? ctUser.uid : null,
-    questions: questions.map(q => ({
-      question: q.text,
-      options: q.options.filter(o => o.trim()),
+    questions: ready.map(q => ({
+      question: q.text.trim(),
+      options: q.options.map(o => o.trim()),
       correctIndex: q.correct
     })),
-    // Recorded on the document (as the removed article path also did). The client gate is
-    // what the submitter sees; this is the record that they made the
-    // declaration, which is the part that matters when the quiz is published.
     declarations: {
       originalContent: true,
       notAI: true,
@@ -1108,19 +1404,19 @@ document.getElementById('submitQuizBtn').addEventListener('click', async () => {
 
   try {
     await window._fsAddDoc(window._fsCollection(window._db, 'submissions'), data);
-    showToast('Quiz Submitted!', `Thank you, ${data.author}. Your quiz "${data.title}" has been sent for editorial review.`);
+    showToast('Googlies sent', `Thank you, ${author}. Your ${ready.length} Googlies are with our editors.`);
+    clearDraft();
     resetQuizForm();
   } catch (err) {
     console.error('Firestore error:', err);
-    showToast('Submission Failed', 'Could not save your quiz. Please try again.', true);
+    showToast('Could not send', 'Your Googlies were not sent, but they are still saved here. Please try again.', true);
   } finally {
     btn.disabled = false;
-    btn.innerHTML = `<svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg> Submit Quiz for Review`;
+    btn.innerHTML = `<svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg> Send my Googlies`;
   }
 });
 
 function resetQuizForm() {
-  ['quizTitle','quizAuthor','quizEmail','quizDesc'].forEach(id => document.getElementById(id).value = '');
   document.getElementById('quizCategory').value = '';
   document.getElementById('quizDifficulty').value = '';
   // Declarations must reset too, or the next submitter inherits a ticked form
@@ -1134,8 +1430,10 @@ function resetQuizForm() {
   }
   const declErr = document.getElementById('quizDeclErr');
   if (declErr) declErr.style.display = 'none';
-  questions = []; qId = 0;
-  addQuestion(); addQuestion(); addQuestion();
+  const note = document.getElementById('draftNote');
+  if (note) note.textContent = 'Your set is saved on this device as you go, so you can come back to it.';
+  questions = [blankGoogly(), blankGoogly(), blankGoogly()];
+  renderQuestions();
 }
 
 /* ═══════════════════════════════════════

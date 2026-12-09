@@ -80,6 +80,8 @@
     { href: '/players.html',               label: 'Players' },
     { href: '/bts.html',                   label: 'Behind the Scenes' },
     { href: '/about.html',                 label: 'About' },
+    { href: '/contributors/',              label: 'Contributors' },   // 2026-12-09, IJ: written by super-fortnight scripts/contributors.mjs
+    { href: '/submit.html',                label: 'Write for us' },   // 2026-12-09, IJ: the submit page made public
     { href: 'mailto:contact@thegrassbank.com', label: 'Contact' },
     { href: '/subscribe.html',             label: 'Subscribe' },
     { href: '/manage.html',                label: 'Manage Subscription', gated: 'paidAccess' },
@@ -308,7 +310,7 @@
     { title: 'Stats', hrefs: ['/countries.html', '/batting.html', '/bowling.html', '/keeping.html', '/captaincy.html', '/compare.html', '/simulations.html', '/scores.html', '/fixtures.html', '/wtc.html'] },
     { title: 'Play',  hrefs: ['/yorker.html', '/yorker-archives.html', '/yorker-leaderboard.html'] },
     { title: 'Members', hrefs: ['/archive.html', '/bts.html', '/subscribe.html', '/manage.html'] },
-    { title: 'The Grass Bank', hrefs: ['/about.html', '/pages.html', 'mailto:contact@thegrassbank.com', '/advertise.html', '/servicearea.html', '/terms.html', '/privacy.html'] }
+    { title: 'The Grass Bank', hrefs: ['/about.html', '/contributors/', '/submit.html', '/pages.html', 'mailto:contact@thegrassbank.com', '/advertise.html', '/servicearea.html', '/terms.html', '/privacy.html'] }
   ];
   // Pages a subscription opens (featureGates' Paid bucket). Marked ✦.
   var FOOTER_PAID = ['/countries.html', '/batting.html', '/bowling.html', '/keeping.html', '/captaincy.html', '/compare.html',
