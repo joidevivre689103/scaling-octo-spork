@@ -12,6 +12,7 @@
 <script src="/feature-flags.js"></script>
 <script src="/ct-appcheck.js"></script>
 <script src="/ct-data-loader.js"></script>
+<script src="/ct-wtc.js"></script><!-- WTC cycles, shared with batting and bowling (2026-12-10) -->
 <script src="/ct-urlstate.js"></script><!-- filters kept in the address + Share (2026-10-27) --><!-- Phase 3 §3: gated derived-data loader -->
 <script src="/ct-metrics.js"></script><!-- "Metrics shown" column picker (2026-11-17) -->
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
@@ -233,6 +234,48 @@ body{font-family:var(--font-body);background:var(--bg);color:var(--text);line-he
             <option value="2020">2020s</option>
           </select>
         </div>
+        <!-- MATCH FILTERS (IJ, 2026-12-10): where, when and against whom. Any of
+             these (or Era) rebuilds each keeper's figures from the Tests that
+             match, as batting and bowling do. -->
+        <div class="fp-group">
+          <label>Year</label>
+          <select class="fp-select" id="fYear" onchange="applyFilters()">
+            <option value="">All years</option>
+          </select>
+        </div>
+        <div class="fp-group">
+          <label>WTC Cycle</label>
+          <select class="fp-select" id="fWtc" onchange="applyFilters()">
+            <option value="">All cycles</option>
+          </select>
+        </div>
+        <div class="fp-group">
+          <label>Opponent</label>
+          <select class="fp-select" id="fOpp" onchange="applyFilters()">
+            <option value="">All opponents</option>
+          </select>
+        </div>
+        <div class="fp-group">
+          <label>Home / Away</label>
+          <select class="fp-select" id="fHA" onchange="applyFilters()">
+            <option value="">Home and away</option>
+            <option value="home">Home</option>
+            <option value="away">Away</option>
+            <option value="neutral">Neutral</option>
+          </select>
+        </div>
+        <div class="fp-group">
+          <label>City</label>
+          <select class="fp-select" id="fCity" onchange="applyFilters()">
+            <option value="">All cities</option>
+          </select>
+        </div>
+        <div class="fp-group">
+          <label>Ground</label>
+          <select class="fp-select" id="fGround" onchange="applyFilters()">
+            <option value="">All grounds</option>
+          </select>
+        </div>
         <div class="fp-group">
           <label>Keeper Type</label>
           <select class="fp-select" id="fType" onchange="applyFilters()">
@@ -418,6 +461,124 @@ function buildKeepers() {
   KEEPERS = raw;
 }
 
+/* ── Per-Test figures (IJ, 2026-12-10) ─────────────────────────────────────
+   D.P holds career totals, which can't be split by year, cycle, opponent or
+   venue. When any of those (or Era) is picked, each keeper's figures are
+   rebuilt from the Tests that match, using D.S (one row per player, Test and
+   innings) and the keeper of each side in D.M (m[15], m[16]).
+     - Tests as keeper = matching Tests where he was a side's keeper (or, where
+       a Test has no keeper recorded, where he made a keeping dismissal).
+     - Catches, stumpings and fielding catches = sums over matching rows.
+     - Batting = his innings in matching Tests. MoM has no per-Test source, so
+       it shows "—" while figures are rebuilt. Keeper type stays the career one.
+   Era used to keep anyone whose career touched the decade, with career
+   figures; it now gives figures from that decade's Tests, as on the other
+   stats pages. ────────────────────────────────────────────────────────── */
+let PID_COUNTRY = {};
+let MATCH_TEAMS = new Map();   // Test number → [countryA, countryB]
+let WTC = null;                // CTWtc.resolve() result
+let KROWS = [];                // one entry per D.S row, with its Test's buckets
+
+function eraOfYear(y) { return y < 1950 ? 'pre1950' : String(Math.floor(y / 10) * 10); }
+function haFor(pid, m) {
+  const li = m[6];
+  if (li == null || li < 0 || !D.L) return 'neutral';
+  const loc = D.L[li], ctry = PID_COUNTRY[pid];
+  if (!loc || !ctry) return 'neutral';
+  if (ctry === loc) return 'home';
+  if (loc === 'UAE') return 'neutral';
+  return 'away';
+}
+function buildMatchIndex() {
+  PID_COUNTRY = {};
+  D.P.forEach(p => { PID_COUNTRY[p[IDX.ID]] = p[IDX.COUNTRY]; });
+  MATCH_TEAMS = new Map();
+  const byMatch = new Map();
+  (D.S || []).forEach(s => {
+    const mid = s[0], c = PID_COUNTRY[s[1]];
+    if (!mid || !c) return;
+    let set = byMatch.get(mid);
+    if (!set) { set = new Set(); byMatch.set(mid, set); }
+    if (set.size < 2) set.add(c);
+  });
+  byMatch.forEach((set, mid) => { if (set.size === 2) MATCH_TEAMS.set(mid, [...set]); });
+  WTC = window.CTWtc ? CTWtc.resolve(D, MATCH_TEAMS, 'keeping') : null;
+  KROWS = [];
+  (D.S || []).forEach(s => {
+    const mid = s[0], pid = s[1], m = D.M[mid];
+    if (!mid || !pid || !m || typeof m[7] !== 'number') return;
+    const t = MATCH_TEAMS.get(mid), c = PID_COUNTRY[pid];
+    KROWS.push({
+      pid, mid, slot: s[2], runs: s[3], no: s[4],
+      ct: s[12] || 0, st: s[13] || 0, fc: s[14] || 0,
+      year: m[7], era: eraOfYear(m[7]), ha: haFor(pid, m),
+      city: (D.C && D.C[m[0]]) || '', ground: (D.G && D.G[m[1]]) || '',
+      opp: t && c ? (t[0] === c ? t[1] : (t[1] === c ? t[0] : '')) : '',
+      wtc: (WTC && WTC.byTest.get(mid)) || ''
+    });
+  });
+}
+function fillSelect(id, values, label) {
+  const sel = document.getElementById(id);
+  if (!sel) return;
+  values.forEach(v => {
+    const o = document.createElement('option');
+    o.value = v; o.textContent = label ? label(v) : v; sel.appendChild(o);
+  });
+}
+function populateMatchFilters() {
+  const years = new Set(), cities = new Set(), grounds = new Set(), opps = new Set();
+  KROWS.forEach(r => { years.add(r.year); if (r.city) cities.add(r.city); if (r.ground) grounds.add(r.ground); if (r.opp) opps.add(r.opp); });
+  fillSelect('fYear', [...years].sort((a, b) => b - a).map(String));
+  const okCycles = (window.CTWtc && WTC) ? CTWtc.CYCLES.filter(c => WTC.info[c.key] && WTC.info[c.key].ok) : [];
+  fillSelect('fWtc', okCycles.map(c => c.key), k => CTWtc.LABEL[k] + (k === 'wtc2527' ? ' (in progress)' : ''));
+  const abc = set => [...set].sort((a, b) => String(a).localeCompare(String(b)));
+  fillSelect('fOpp', abc(opps));
+  fillSelect('fCity', abc(cities));
+  fillSelect('fGround', abc(grounds));
+}
+function isSliced(f) { return !!(f.era || f.year || f.wtc || f.opp || f.ha || f.city || f.ground); }
+function slicedKeepers(f) {
+  const ok = r => (!f.era || r.era === f.era) && (!f.year || String(r.year) === f.year) &&
+                  (!f.wtc || r.wtc === f.wtc) && (!f.opp || r.opp === f.opp) &&
+                  (!f.ha || r.ha === f.ha) && (!f.city || r.city === f.city) &&
+                  (!f.ground || r.ground === f.ground);
+  const acc = new Map();
+  KROWS.forEach(r => {
+    if (!ok(r)) return;
+    let a = acc.get(r.pid);
+    if (!a) { a = { tests: new Set(), wk: new Set(), ct: 0, st: 0, fc: 0, runs: 0, inns: 0, no: 0,
+                    hundreds: 0, fifties: 0, from: 9999, to: 0, inn: new Set() }; acc.set(r.pid, a); }
+    const m = D.M[r.mid];
+    a.tests.add(r.mid);
+    const named = m[15] || m[16];
+    if (named ? (m[15] === r.pid || m[16] === r.pid) : (r.ct + r.st > 0)) a.wk.add(r.mid);
+    a.ct += r.ct; a.st += r.st; a.fc += r.fc;
+    if (r.year < a.from) a.from = r.year;
+    if (r.year > a.to) a.to = r.year;
+    const key = r.mid + '_' + r.slot;
+    if (r.slot >= 1 && r.slot <= 4 && r.no != null && typeof r.runs === 'number' && !a.inn.has(key)) {
+      a.inn.add(key); a.inns++; a.runs += r.runs; if (r.no) a.no++;
+      if (r.runs >= 100) a.hundreds++; else if (r.runs >= 50) a.fifties++;
+    }
+  });
+  const out = [];
+  KEEPERS.forEach(p => {
+    const a = acc.get(p.id);
+    if (!a || !a.wk.size) return;
+    const dis = a.ct + a.st, wkT = a.wk.size, outs = a.inns - a.no;
+    out.push(Object.assign({}, p, {
+      from: a.from, to: a.to, tests: a.tests.size, wkTests: wkT,
+      catches: a.ct, stumpings: a.st, dismissals: dis,
+      fldCatches: a.fc, totalCatches: a.ct + a.fc,
+      disPerTest: +(dis / wkT).toFixed(2), stPerTest: +(a.st / wkT).toFixed(2),
+      runs: a.runs, inns: a.inns, avg: outs > 0 ? +(a.runs / outs).toFixed(2) : 0,
+      hundreds: a.hundreds, fifties: a.fifties, mom: null
+    }));
+  });
+  return out;
+}
+
 /* ── State ── */
 let currentTab = 'dismissals';
 let filtered   = [];
@@ -450,6 +611,12 @@ function getFilters() {
   return {
     country:  document.getElementById('fCountry').value,
     era:      document.getElementById('fEra').value,
+    year:     document.getElementById('fYear').value,
+    wtc:      document.getElementById('fWtc').value,
+    opp:      document.getElementById('fOpp').value,
+    ha:       document.getElementById('fHA').value,
+    city:     document.getElementById('fCity').value,
+    ground:   document.getElementById('fGround').value,
     type:     document.getElementById('fType').value,
     minTests: +document.getElementById('fMinTests').value,
     minDis:   +document.getElementById('fMinDis').value,
@@ -460,9 +627,9 @@ function getFilters() {
 
 function applyFilters() {
   const f = getFilters();
-  filtered = KEEPERS.filter(p => {
+  const base = isSliced(f) ? slicedKeepers(f) : KEEPERS;
+  filtered = base.filter(p => {
     if (f.country && p.country !== f.country) return false;
-    if (!eraMatch(p, f.era)) return false;
     if (f.type === 'full' && p.wkPct < 0.8)  return false;
     if (f.type === 'part' && p.wkPct >= 0.8) return false;
     if (f.minTests  && p.wkTests    < f.minTests)  return false;
@@ -482,7 +649,7 @@ function applyFilters() {
 }
 
 function resetFilters() {
-  ['fCountry','fEra','fType'].forEach(id => document.getElementById(id).value = '');
+  ['fCountry','fEra','fType','fYear','fWtc','fOpp','fHA','fCity','fGround'].forEach(id => document.getElementById(id).value = '');
   ['fMinTests','fMinDis','fMinSt'].forEach(id => document.getElementById(id).value = '0');
   document.getElementById('fSearch').value = '';
   CTMetrics.reset();
@@ -743,6 +910,11 @@ function renderTags() {
     const label = f.era === 'pre1950' ? 'Pre-1950' : f.era + 's';
     tags.push(`<span class="fp-tag" onclick="document.getElementById('fEra').value='';applyFilters()">${label} ${x}</span>`);
   }
+  [['year', 'fYear', v => v], ['wtc', 'fWtc', v => (window.CTWtc && CTWtc.LABEL[v]) || v],
+   ['opp', 'fOpp', v => 'v ' + v], ['ha', 'fHA', v => v[0].toUpperCase() + v.slice(1)],
+   ['city', 'fCity', v => v], ['ground', 'fGround', v => v]].forEach(([k, id, lab]) => {
+    if (f[k]) tags.push(`<span class="fp-tag" onclick="document.getElementById('${id}').value='';applyFilters()">${lab(f[k])} ${x}</span>`);
+  });
   if (f.type)     tags.push(`<span class="fp-tag" onclick="document.getElementById('fType').value='';applyFilters()">${f.type==='full'?'Full-time':'Part-time'} ${x}</span>`);
   if (f.minTests) tags.push(`<span class="fp-tag" onclick="document.getElementById('fMinTests').value='0';applyFilters()">Tests ≥${f.minTests} ${x}</span>`);
   if (f.minDis)   tags.push(`<span class="fp-tag" onclick="document.getElementById('fMinDis').value='0';applyFilters()">Dis ≥${f.minDis} ${x}</span>`);
@@ -796,6 +968,12 @@ function exportCaption(f) {
   const out = [];
   if (f.country) out.push(f.country);
   if (f.era)     out.push(f.era === 'pre1950' ? 'Pre-1950' : f.era + 's');
+  if (f.year)    out.push(f.year);
+  if (f.wtc)     out.push((window.CTWtc && CTWtc.LABEL[f.wtc]) || f.wtc);
+  if (f.opp)     out.push('v ' + f.opp);
+  if (f.ha)      out.push(f.ha[0].toUpperCase() + f.ha.slice(1));
+  if (f.city)    out.push(f.city);
+  if (f.ground)  out.push(f.ground);
   if (f.type)    out.push(f.type === 'full' ? 'Full-time keeper' : 'Part-time keeper');
   if (f.search)  out.push('Search: ' + f.search);
   return out.length ? out.join(' \u00b7 ') : 'No filters applied';
@@ -808,6 +986,9 @@ function buildExportModel() {
   const parts = ['Fielding'];
   if (f.country) parts.push(f.country);
   if (f.era) parts.push(f.era === 'pre1950' ? 'Pre1950' : f.era + 's');
+  if (f.year) parts.push(f.year);
+  if (f.wtc) parts.push(((window.CTWtc && CTWtc.LABEL[f.wtc]) || f.wtc).replace(/[^A-Za-z0-9]/g, ''));
+  if (f.opp) parts.push('v' + f.opp.replace(/[^A-Za-z0-9]/g, ''));
   if (f.type) parts.push(f.type === 'full' ? 'FullTime' : 'PartTime');
 
   return {
@@ -832,7 +1013,9 @@ CTExport.init({ build: buildExportModel, minFilters: 2 });
     return;                                 // page is paid-gated; non-entitled users are redirected before this runs
   }
   buildKeepers();
+  buildMatchIndex();
   populateCountries();
+  populateMatchFilters();
   updateLegend();
   // Metrics shown (2026-11-17): the compare.html picker, for every table here.
   CTMetrics.init({
