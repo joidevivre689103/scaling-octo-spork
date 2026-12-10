@@ -330,6 +330,16 @@ td.num.highlight{color:var(--accent);font-weight:700}
             </div>
           </div>
         </div>
+        <!-- YEAR (IJ, 2026-12-10): one or more single years, between Era and WTC
+             Cycle, on the same bucket machinery (a row per year when several are
+             picked). Options are built from the Tests in the data. -->
+        <div class="fg">
+          <label>Year</label>
+          <div class="ms-wrap" id="msYear">
+            <button class="ms-btn" type="button" onclick="toggleMS('msYear')">All Years</button>
+            <div class="ms-drop" id="msYear-drop"></div>
+          </div>
+        </div>
         <div class="fg">
           <label>WTC Cycle</label>
           <div class="ms-wrap" id="msWtc">
@@ -670,7 +680,7 @@ function syncPanelOverflow(){
 function getMSValues(id){
   return [...document.querySelectorAll(`#${id}-drop input[type="checkbox"]:checked`)].map(c=>c.value);
 }
-const MS_EMPTY={msEra:'All Eras',msWtc:'All Cycles',msCountry:'All Countries',msCity:'All Cities',msGround:'All Grounds',msOpp:'All Opponents'};
+const MS_EMPTY={msEra:'All Eras',msYear:'All Years',msWtc:'All Cycles',msCountry:'All Countries',msCity:'All Cities',msGround:'All Grounds',msOpp:'All Opponents'};
 /* Lists long enough that spelling every tick out would overrun the button. */
 const MS_MANY={msCity:'cities',msGround:'grounds',msCountry:'countries',msOpp:'opponents'};
 function updateMSLabel(id){
@@ -765,11 +775,25 @@ function inBucket(r,key){
   const flag=BAZ_FLAG[key];
   if(flag) return !!r[flag];
   if(isWtcKey(key)) return r.wtc===key;
+  if(isYearKey(key)) return r.year===+key.slice(1);
   return r.era===key;
 }
 
+/* Single years (IJ, 2026-12-10): keys 'y2021', etc., built from the match
+   table so a new year appears by itself. Added to ERA_LIST (for row order) and
+   ERA_LABEL (for tags, rows and exports) like the eras and cycles. */
+function isYearKey(k){ return /^y\d{4}$/.test(k); }
+function buildYearOptions(){
+  const years=[...new Set(Object.values(D.M).map(m=>m[7]).filter(y=>y>1800))].sort((a,b)=>a-b);
+  years.forEach(y=>{ const k='y'+y; if(ERA_LIST.indexOf(k)<0) ERA_LIST.push(k); ERA_LABEL[k]=String(y); });
+  const drop=document.getElementById('msYear-drop');
+  if(!drop) return;
+  drop.innerHTML=years.slice().reverse().map(y=>
+    `<div class="ms-opt"><input type="checkbox" value="y${y}" onchange="applyFilters()"><span>${y}</span></div>`).join('');
+}
+
 /* Era picks and cycle picks together, in the order the rows are shown. */
-function selectedEras(){ return getMSValues('msEra').concat(getMSValues('msWtc')); }
+function selectedEras(){ return getMSValues('msEra').concat(getMSValues('msYear'),getMSValues('msWtc')); }
 
 function buildWtcSets(){
   WTC_SETS={};
@@ -1317,6 +1341,7 @@ let sliced=false;   // figures rebuilt from the innings index
 function applyFilters(){
   updateMSLabel('msOpp');
   updateMSLabel('msEra');
+  updateMSLabel('msYear');
   updateMSLabel('msWtc');
   updateMSLabel('msCountry');
   updateMSLabel('msCity');
@@ -1365,7 +1390,7 @@ function applyFilters(){
 
 function resetFilters(){
   document.getElementById('fMode').value='players';
-  document.querySelectorAll('#msEra-drop input, #msWtc-drop input').forEach(c=>{ if(!c.disabled) c.checked=false; });
+  document.querySelectorAll('#msEra-drop input, #msYear-drop input, #msWtc-drop input').forEach(c=>{ if(!c.disabled) c.checked=false; });
   document.querySelectorAll('#msCountry-drop input, #msOpp-drop input').forEach(c=>c.checked=false);
   ['fBowlType','fHA'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('fMinWkts').value='1';
@@ -1705,7 +1730,7 @@ function renderTags(){
   const f=getFilters();
   let tags=[];
   if(aggregateMode) tags.push(['All bowlers','fMode']);
-  f.eras.forEach(e=>tags.push([`${isWtcKey(e)?'Cycle':'Era'}: ${ERA_LABEL[e]||e}`,'era_'+e]));
+  f.eras.forEach(e=>tags.push([`${isWtcKey(e)?'Cycle':isYearKey(e)?'Year':'Era'}: ${ERA_LABEL[e]||e}`,'era_'+e]));
   f.countries.forEach(c=>tags.push([`Country: ${c}`,'ctry_'+c]));
   if(f.ha) tags.push([`Venue: ${f.ha[0].toUpperCase()+f.ha.slice(1)}`,'fHA']);
   [['msCity','City','city_'],['msGround','Ground','grnd_']].forEach(([id,lab,pre])=>{
@@ -1758,7 +1783,7 @@ function clearTag(id){
   if(id.startsWith('grnd_')){ clearMSIndex('msGround',id.slice(5)); return; }
   if(id.startsWith('era_')){
     const v=id.slice(4);
-    const box=document.querySelector(`#msEra-drop input[value="${v}"], #msWtc-drop input[value="${v}"]`);
+    const box=document.querySelector(`#msEra-drop input[value="${v}"], #msYear-drop input[value="${v}"], #msWtc-drop input[value="${v}"]`);
     if(box) box.checked=false;
     applyFilters(); return;
   }
@@ -2153,6 +2178,7 @@ CTExport.init({ build: buildExportModel, minFilters: 2 });
   applyBowlInnings();
   buildBazballSet();
   buildWtcSets();
+  buildYearOptions();
   populateCountryDropdown();
   populateCityGround();
   // Metrics shown (2026-11-17): the compare.html picker, for every table here.

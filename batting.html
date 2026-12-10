@@ -354,6 +354,14 @@ body{font-family:var(--font-body);background:var(--bg);color:var(--text);line-he
             </div>
           </div>
         </div>
+        <!-- YEAR (IJ, 2026-12-10): single years between Era and WTC Cycle, as on bowling.html. -->
+        <div class="fp-group">
+          <label>Year</label>
+          <div class="ms-wrap" id="msYear">
+            <button class="ms-btn" type="button" onclick="toggleMS('msYear')">All years</button>
+            <div class="ms-drop" id="msYear-drop"></div>
+          </div>
+        </div>
         <div class="fp-group">
           <label>WTC Cycle</label>
           <div class="ms-wrap" id="msWtc">
@@ -715,7 +723,7 @@ function getMSValues(id) {
   const checks = document.querySelectorAll(`#${id}-drop input[type="checkbox"]:checked`);
   return [...checks].map(c => c.value);
 }
-const MS_EMPTY = { msOpp: 'All opponents', msEra: 'All eras', msWtc: 'All cycles', msCountry: 'All countries',
+const MS_EMPTY = { msOpp: 'All opponents', msEra: 'All eras', msYear: 'All years', msWtc: 'All cycles', msCountry: 'All countries',
                    msPos: 'All positions', msCity: 'All cities', msGround: 'All grounds' };
 /* Lists long enough that spelling every tick out would overrun the button. */
 const MS_MANY  = { msCity: 'cities', msGround: 'grounds', msOpp: 'opponents', msCountry: 'countries' };
@@ -899,12 +907,25 @@ function inBucket(r, key) {
   const flag = BAZ_FLAG[key];
   if (flag) return !!r[flag];
   if (isWtcKey(key)) return r.wtc === key;
+  if (isYearKey(key)) return r.year === +key.slice(1);
   return r.era === key;
+}
+
+/* Single years (IJ, 2026-12-10), as on bowling.html: keys 'y2021', built from
+   the match table and added to ERA_LIST / ERA_LABEL like eras and cycles. */
+function isYearKey(k) { return /^y\d{4}$/.test(k); }
+function buildYearOptions() {
+  const years = [...new Set(Object.values(D.M).map(m => m[7]).filter(y => y > 1800))].sort((a, b) => a - b);
+  years.forEach(y => { const k = 'y' + y; if (ERA_LIST.indexOf(k) < 0) ERA_LIST.push(k); ERA_LABEL[k] = String(y); });
+  const drop = document.getElementById('msYear-drop');
+  if (!drop) return;
+  drop.innerHTML = years.slice().reverse().map(y =>
+    `<div class="ms-opt"><input type="checkbox" value="y${y}" onchange="applyFilters()"><span>${y}</span></div>`).join('');
 }
 
 /* Era picks and cycle picks together, in the order the rows are shown. */
 function selectedEras() {
-  return getMSValues('msEra').concat(getMSValues('msWtc'));
+  return getMSValues('msEra').concat(getMSValues('msYear'), getMSValues('msWtc'));
 }
 
 function resolveWtc() {
@@ -1611,6 +1632,7 @@ function getFilters() {
 function applyFilters() {
   updateMSLabel('msOpp');
   updateMSLabel('msEra');
+  updateMSLabel('msYear');
   updateMSLabel('msWtc');
   updateMSLabel('msCountry');
   updateMSLabel('msPos');
@@ -2086,7 +2108,7 @@ function renderTags() {
 
   if (aggregateMode) tags.push(`<span class="fp-tag" onclick="document.getElementById('fMode').value='players';applyFilters()">${centuryMode ? 'All centuries, by size' : 'All players'} ${x}</span>`);
   f.eras.forEach(e => {
-    const drop = isWtcKey(e) ? 'msWtc' : 'msEra';
+    const drop = isWtcKey(e) ? 'msWtc' : isYearKey(e) ? 'msYear' : 'msEra';
     tags.push(`<span class="fp-tag" onclick="document.querySelector('#${drop}-drop input[value=\\'${e}\\']').checked=false;applyFilters()">${ERA_LABEL[e] || e} ${x}</span>`);
   });
   f.countries.forEach(c => tags.push(`<span class="fp-tag" onclick="document.querySelector('#msCountry-drop input[value=\\'${c}\\']').checked=false;applyFilters()">${c} ${x}</span>`));
@@ -2135,6 +2157,7 @@ function resetFilters() {
   document.querySelectorAll('#msCountry-drop input').forEach(c => c.checked = false);
   document.getElementById('fHA').value = '';
   document.querySelectorAll('#msEra-drop input').forEach(c => c.checked = false);
+  document.querySelectorAll('#msYear-drop input').forEach(c => c.checked = false);
   document.querySelectorAll('#msWtc-drop input').forEach(c => c.checked = false);
   document.querySelectorAll('#msPos-drop input').forEach(c => c.checked = false);
   document.getElementById('fTests').value = '0';
@@ -2320,6 +2343,7 @@ CTExport.init({ build: buildExportModel, minFilters: 2 });
   applyDoubles();
   buildBazballSet();
   buildWtcSets();
+  buildYearOptions();
   applyInningsDerivedSR();
   populateCountries();
   populateCityGround();
