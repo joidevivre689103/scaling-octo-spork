@@ -12,6 +12,7 @@
 <script src="/feature-flags.js"></script>
 <script src="/ct-appcheck.js"></script>
 <script src="/ct-data-loader.js"></script>
+<script src="/ct-wtc.js"></script><!-- WTC cycles, shared with batting and bowling (2026-12-10) -->
 <script src="/ct-urlstate.js"></script><!-- filters kept in the address (2026-10-27) --><!-- Phase 3 §3: gated derived-data loader -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -777,6 +778,23 @@ body.sc-open #ct-auth-status{display:none}
               <div class="ms-panel" id="msEra-panel"></div>
             </div>
           </div>
+          <!-- YEAR and WTC CYCLE (IJ, 2026-12-10): single years and World Test
+               Championship cycles, as on batting and bowling. Built once the
+               match table has loaded (buildVenuePickers). -->
+          <div class="sel-group">
+            <label>Year <span class="period-hint">multi-select</span></label>
+            <div class="ms-wrap" id="msYear">
+              <button type="button" class="ms-trigger" id="msYear-trigger"><span class="ms-placeholder">All years</span></button>
+              <div class="ms-panel" id="msYear-panel"></div>
+            </div>
+          </div>
+          <div class="sel-group">
+            <label>WTC Cycle</label>
+            <div class="ms-wrap" id="msWtc">
+              <button type="button" class="ms-trigger" id="msWtc-trigger"><span class="ms-placeholder">All cycles</span></button>
+              <div class="ms-panel" id="msWtc-panel"></div>
+            </div>
+          </div>
           <div class="sel-group">
             <label>City</label>
             <div class="ms-wrap" id="msCity">
@@ -1322,6 +1340,17 @@ const ms2 = createMultiSelect('ms2', TEAM_OPTIONS, 'All countries', () => { sync
 const msEra = createMultiSelect('msEra', ERA_OPTIONS, 'All eras',
   () => renderTable(), { showCode: false, emptyLabel: 'All eras' });
 let msCity = null, msGround = null;
+let msYear = null, msWtc = null;
+let WTC_BY_TEST = new Map();   // Test number -> WTC cycle key (CTWtc.resolve)
+
+/* Year and WTC Cycle picks (IJ, 2026-12-10). Both must hold, like the era. */
+function yearWtcOk(m) {
+  const years = msYear ? msYear.get() : [];
+  const wtcs = msWtc ? msWtc.get() : [];
+  if (years.length && !years.includes(String(m.year))) return false;
+  if (wtcs.length && !wtcs.includes(WTC_BY_TEST.get(m.test) || '')) return false;
+  return true;
+}
 
 // \u2500\u2500 Venue \u2500\u2500
 // Ticking nothing means every venue, the same as the old "All" option. Labels
@@ -1744,6 +1773,8 @@ function clearVenueAndEra() {
   if (msEra)    msEra.set([]);
   if (msCity)   msCity.set([]);
   if (msGround) msGround.set([]);
+  if (msYear)   msYear.set([]);
+  if (msWtc)    msWtc.set([]);
 }
 
 function normalizeMargin(margin) {
@@ -1985,6 +2016,7 @@ function renderTable() {
   // returns nothing.
   const eras = msEra ? msEra.get() : [];
   if (eras.length) yearFiltered = yearFiltered.filter(m => eraOkFor(m, eras));
+  yearFiltered = yearFiltered.filter(yearWtcOk);
   const cities = msCity ? msCity.get() : [];
   if (cities.length) yearFiltered = yearFiltered.filter(m => cities.includes(m.venue));
   const grounds = msGround ? msGround.get() : [];
@@ -2163,6 +2195,7 @@ function buildH2HExportModel(){
   if (periods.length) matches = matches.filter(m => periods.some(p => inPeriod(m, p)));
   if (venues.length)  matches = matches.filter(m => venues.includes(m.ha));
   if (eras.length)    matches = matches.filter(m => eraOkFor(m, eras));
+  matches = matches.filter(yearWtcOk);
   if (cities.length)  matches = matches.filter(m => cities.includes(m.venue));
   if (grounds.length) matches = matches.filter(m => grounds.includes(m.ground));
   if (filter === 'Won')       matches = matches.filter(m => m.result === 'Won');
@@ -2515,6 +2548,7 @@ function attachH2HUrlState() {
     g1: side(ms1), g2: side(ms2),
     ven: msVenue.get().join(','), era: msEra.get().join(','),
     city: msCity ? msCity.get().join('|') : '', gnd: msGround ? msGround.get().join('|') : '',
+    yr: msYear ? msYear.get().join(',') : '', wtc: msWtc ? msWtc.get().join(',') : '',
     im1: impSel('filterBatImpact'), im2: impSel('filterBowImpact'),
     imc: msI.isAll() ? 'all' : msI.get().join(','),
   });
@@ -2546,6 +2580,8 @@ function attachH2HUrlState() {
         if ('era' in q) msEra.set(q.era.split(',').filter(Boolean));
         if ('city' in q && msCity) msCity.set(q.city.split('|').filter(Boolean));
         if ('gnd' in q && msGround) msGround.set(q.gnd.split('|').filter(Boolean));
+        if ('yr' in q && msYear) msYear.set(q.yr.split(',').filter(Boolean));
+        if ('wtc' in q && msWtc) msWtc.set(q.wtc.split(',').filter(Boolean));
         if ('im1' in q) setImpSel('filterBatImpact', q.im1);
         if ('im2' in q) setImpSel('filterBowImpact', q.im2);
         if ('imc' in q) msI.set(q.imc === 'all' ? TEAMS.slice() : q.imc.split(',').filter(c => TEAMS.includes(c)));
@@ -2578,6 +2614,27 @@ function buildVenuePickers(D) {
   msGround = createMultiSelect('msGround', opts(grounds), 'All grounds',
               () => renderTable(), { showCode: false, searchable: true, emptyLabel: 'All grounds' });
   console.info(`[countries] venue filters: ${cities.size} cities, ${grounds.size} grounds.`);
+
+  // Year: every year with a Test, newest first. WTC Cycle: exact Test lists
+  // from ct-wtc.js, checked against this numbering; a cycle the data can't
+  // place is left out rather than shown against the wrong Tests.
+  const years = new Set(), teams = new Map();
+  Object.keys(D.M || {}).forEach(k => {
+    const m = D.M[k]; if (!m) return;
+    if (typeof m[7] === 'number') years.add(m[7]);
+    if (D.T) teams.set(+k, [D.T[m[2]], D.T[m[3]]]);
+  });
+  msYear = createMultiSelect('msYear', [...years].sort((a, b) => b - a).map(y => ({ code: String(y), label: String(y) })),
+            'All years', () => renderTable(), { showCode: false, searchable: true, emptyLabel: 'All years' });
+  let wtcOpts = [];
+  if (window.CTWtc) {
+    const res = CTWtc.resolve(D, teams, 'countries');
+    WTC_BY_TEST = res.byTest;
+    wtcOpts = CTWtc.CYCLES.filter(c => res.info[c.key] && res.info[c.key].ok)
+                          .map(c => ({ code: c.key, label: c.label + (c.open ? ' (in progress)' : '') }));
+  }
+  msWtc = createMultiSelect('msWtc', wtcOpts, 'All cycles', () => renderTable(),
+            { showCode: false, emptyLabel: 'All cycles' });
 }
 
 async function loadImpactData() {
