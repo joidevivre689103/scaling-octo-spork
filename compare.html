@@ -530,6 +530,13 @@ body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-
 .tbl-wrap{overflow-x:auto;margin-bottom:24px;border-radius:11px;border:1px solid var(--border);width:fit-content;max-width:100%}
 .cmp-wrap{overflow-x:auto;max-width:100%}
 /* 1 Against X — ball-by-ball head-to-head title (2026-10-27) */
+/* Maidens and wickets (2026-12-10) */
+.pr-intro{font-size:14px;color:var(--text2);line-height:1.5;margin:0 0 12px;max-width:760px}
+.pr-filters{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.pr-filters label{display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text3)}
+.pr-filters select{min-width:150px}
+.pr-headline{font-size:15px;line-height:1.5;margin:4px 0 14px;color:var(--text1, inherit)}
+.pr-thin td{opacity:.5}
 .h2h-title{font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin:26px 0 8px}
 .cmp-table{
   width:max-content;border-collapse:separate;border-spacing:0;
@@ -824,6 +831,9 @@ header.header{display:none !important}
         <optgroup label="── Head to Head ──">
           <option value="against">1 Against X</option>
         </optgroup>
+        <optgroup label="── Pressure ──">
+          <option value="pressure">Maidens and wickets</option>
+        </optgroup>
         <optgroup label="── Career Phase ──">
           <option value="phase-single">1 Player — Phase Comparison</option>
           <option value="phase-multi">2+ Players — Phase Comparison</option>
@@ -1018,6 +1028,20 @@ header.header{display:none !important}
     <div id="againstResults"></div>
   </div>
 
+  <!-- Maidens and wickets (2026-12-10, IJ): does a run of maidens bring a wicket? -->
+  <div class="against-area hidden" id="pressureArea" style="display:none;">
+    <p class="pr-intro">Does a run of maidens bring a wicket? Every over in Tests with ball-by-ball records (from about 2001), grouped by how many maidens the fielding side had bowled in a row, from either end, just before it.</p>
+    <div class="pr-filters">
+      <label>Bowling side<select class="fp-select" id="prBowl" onchange="renderPressure()"><option value="">All sides</option></select></label>
+      <label>Batting side<select class="fp-select" id="prBat" onchange="renderPressure()"><option value="">All sides</option></select></label>
+      <label>From<select class="fp-select" id="prY1" onchange="renderPressure()"></select></label>
+      <label>To<select class="fp-select" id="prY2" onchange="renderPressure()"></select></label>
+    </div>
+  </div>
+  <div class="comp" id="pressureComp" style="display:none;">
+    <div id="pressureResults"></div>
+  </div>
+
   <div class="filters-panel" id="filtersPanel">
     <div class="fp-header">
       <span class="fp-title">Filters</span>
@@ -1173,7 +1197,7 @@ header.header{display:none !important}
     <div id="filtSummary"></div>
     <div class="tc on" id="t-overview"><div id="tblOverview"></div></div>
     <div class="tc" id="t-batting"><div id="chartBatting"></div><div id="tblBatting"></div></div>
-    <div class="tc" id="t-bowling"><div id="chartBowling"></div><div id="tblBowling"></div></div>
+    <div class="tc" id="t-bowling"><div id="chartBowling"></div><div id="tblBowling"></div><div id="pressureBowling"></div></div>
     <div class="tc" id="t-all"><div id="tblAll"></div></div>
   </div>
 </div>
@@ -1365,6 +1389,13 @@ function buildStateParams(){
   const t = document.getElementById('fRecordType').value;
   if(t && t !== 'player') q.set('t', t);
   const st = getStatsType();
+  if(t === 'pressure'){
+    [['pb','prBowl'],['pa','prBat'],['py1','prY1'],['py2','prY2']].forEach(([k, id]) => {
+      const el = document.getElementById(id), v = el ? el.value : '';
+      if(v !== '' && !(k === 'py1' && v === el.dataset.min) && !(k === 'py2' && v === el.dataset.max)) q.set(k, v);
+    });
+    return q;
+  }
   if(st && st !== 'both' && t !== 'against') q.set('st', st);
   if(hiddenMetrics.size) q.set('hm', [...hiddenMetrics].join(','));
   if(t === 'against'){
@@ -1517,6 +1548,12 @@ function loadFromURL(){
   const stEl = document.getElementById('fStatsType');
   if(st && [...stEl.options].some(o => o.value === st)) stEl.value = st;
 
+  if(rt.value === 'pressure'){
+    prPending = { prBowl: params.get('pb'), prBat: params.get('pa'), prY1: params.get('py1'), prY2: params.get('py2') };
+    renderPressure();
+    urlRestoring = false; syncURL();
+    return;
+  }
   if(rt.value === 'against'){
     if(params.get('am') === 'bowler') setAgainstMode('bowler');
     const ay1 = parseInt(params.get('ay1'), 10), ay2 = parseInt(params.get('ay2'), 10);
@@ -2626,6 +2663,7 @@ function metShowAll(e){
 function metRerender(){
   const t=document.getElementById('fRecordType').value;
   if(t==='against'){ renderAgainst(); }
+  else if(t==='pressure'){ renderPressure(); }
   else if(partnershipMode){ if(hasEnoughPartnerships()) renderPartnerships(); }
   else applyFilters();
   showTags(); syncURL();
@@ -2830,6 +2868,7 @@ function switchTab(tab,btn){
   document.querySelectorAll('.tc').forEach(t=>t.classList.remove('on'));
   btn.classList.add('on');
   document.getElementById('t-'+tab).classList.add('on');
+  if(tab === 'bowling') flushPressurePlayers();
 }
 
 
@@ -4032,6 +4071,7 @@ function render(){
   } else {
     document.getElementById('tblAll').innerHTML = '';
   }
+  schedulePressurePlayers(displayPlayers, rowSets);
 
   showTags();
 }
@@ -4047,6 +4087,8 @@ function shareCurrentView(){
     const f = againstSel[0], vs = againstSel.slice(1, againstSlotCount + 1).filter(Boolean);
     if(!f || !vs.length){ alert('Please pick a player and at least one opponent to share.'); return; }
     names = [nm(f) + ' against ' + vs.map(nm).join(', ')];
+  } else if(t === 'pressure'){
+    names = ['Maidens and wickets'];
   } else if(partnershipMode){
     const ps = getCompletePartnerships();
     if(ps.length < 2){ alert('Please complete at least 2 partnerships to share.'); return; }
@@ -4075,6 +4117,7 @@ function compareShareText(){
   const brand = ' · The Grass Bank™';
   const t = document.getElementById('fRecordType').value;
   try {
+    if (t === 'pressure') return 'Do three maidens in a row bring a wicket? Every over since 2001' + brand;
     if (t === 'against') {
       const f = againstSel[0], vs = againstSel.slice(1, againstSlotCount + 1).filter(Boolean);
       if (!f || !vs.length) return 'Test cricket head to head' + brand;
@@ -4129,7 +4172,7 @@ function compareShareRow(){
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', compareShareRow); else compareShareRow();
 
 function shareComparison(){
-  if(document.getElementById('fRecordType').value === 'against' || partnershipMode || cohortMode){ shareCurrentView(); return; }
+  if(['against','pressure'].includes(document.getElementById('fRecordType').value) || partnershipMode || cohortMode){ shareCurrentView(); return; }
   const players = activeSel();
   if(players.length < (singleMode ? 1 : 2)){ alert('Please select at least 2 players to share a comparison.'); return; }
   const playerNames = players.map(p => p.fullName || p.name).join(' vs ');
@@ -5124,6 +5167,173 @@ async function renderH2H(focus, opponents, stats, isBatter){
     `in shared Tests with ball-by-ball records (from about 2001)${filtered ? ', ' + againstYearsLabel() : ''}. Runs are off the bat; wides don't count as balls.</div>`;
 }
 
+// ---- Maidens and wickets (2026-12-10, IJ) ----
+// Does a run of maidens bring a wicket? Built from every over of every
+// Cricsheet Test (scripts/build_h2h.py -> derived/pressure.json.gz, served
+// gated as CTData 'pressure'):
+//   { tests: { "<testNum>": [[innings, batting team, [bowler pids], [codes]], ...] } }
+// One code per over, in order: bowler position * 100 + wickets * 10 + kind
+// (1 maiden, 0 other complete over, 2 unfinished). A run is the fielding
+// side's, from either end, so the over that follows can be by either bowler.
+let PRESSURE = null, pressurePromise = null, prPending = null, prReady = false;
+function loadPressure(){
+  if (PRESSURE) return Promise.resolve(PRESSURE);
+  if (!pressurePromise) {
+    pressurePromise = CTData.load('pressure', { renderError: false }).then(d => {
+      PRESSURE = d.tests || {};
+      return PRESSURE;
+    }).catch(e => { pressurePromise = null; throw e; });
+  }
+  return pressurePromise;
+}
+// Walk one innings: fn(code, run) for each over, where run = maidens in a row
+// by the fielding side just before it.
+function prWalk(codes, fn){
+  let run = 0;
+  for (const c of codes) { fn(c, run); run = (c % 10 === 1) ? run + 1 : 0; }
+}
+const prWk = c => Math.floor(c / 10) % 10;
+const prPct = (a, b) => b ? (a / b * 100).toFixed(1) + '%' : '—';
+function prFillFilters(){
+  if (prReady) return;
+  const sides = new Set(), years = new Set();
+  Object.keys(PRESSURE).forEach(mid => {
+    const m = TESTS[mid]; if (!m) return;
+    sides.add(m[2]); sides.add(m[3]); years.add(m[7]);
+  });
+  const opts = [...sides].sort((a, b) => String(TEAMS[a]).localeCompare(String(TEAMS[b])))
+    .map(t => `<option value="${t}">${TEAMS[t]}</option>`).join('');
+  ['prBowl', 'prBat'].forEach(id => { document.getElementById(id).innerHTML = '<option value="">All sides</option>' + opts; });
+  const ys = [...years].sort((a, b) => a - b);
+  const yOpts = ys.map(y => `<option value="${y}">${y}</option>`).join('');
+  const y1 = document.getElementById('prY1'), y2 = document.getElementById('prY2');
+  y1.innerHTML = yOpts; y2.innerHTML = yOpts;
+  if (ys.length) {
+    y1.value = y1.dataset.min = String(ys[0]);
+    y2.value = y2.dataset.max = String(ys[ys.length - 1]);
+    y2.dataset.min = y1.dataset.min; y1.dataset.max = y2.dataset.max;
+  }
+  if (prPending) {
+    Object.entries(prPending).forEach(([id, v]) => {
+      const el = document.getElementById(id);
+      if (v !== null && v !== undefined && [...el.options].some(o => o.value === v)) el.value = v;
+    });
+    prPending = null;
+  }
+  prReady = true;
+}
+async function renderPressure(){
+  const box = document.getElementById('pressureResults');
+  if (!box) return;
+  if (!PRESSURE) box.innerHTML = '<div class="foot-note">Loading every over since 2001…</div>';
+  try { await loadPressure(); }
+  catch (e) { box.innerHTML = '<div class="foot-note">The over-by-over record could not be loaded just now.</div>'; return; }
+  if (document.getElementById('fRecordType').value !== 'pressure') return;
+  prFillFilters();
+  const val = id => document.getElementById(id).value;
+  const bowl = val('prBowl') === '' ? null : parseInt(val('prBowl'), 10);
+  const bat  = val('prBat')  === '' ? null : parseInt(val('prBat'), 10);
+  let y1 = parseInt(val('prY1'), 10), y2 = parseInt(val('prY2'), 10);
+  if (y1 > y2) [y1, y2] = [y2, y1];
+  const n = [0, 0, 0, 0, 0], w = [0, 0, 0, 0, 0];
+  const tests = new Set();
+  Object.entries(PRESSURE).forEach(([mid, inns]) => {
+    const m = TESTS[mid]; if (!m) return;
+    if (m[7] < y1 || m[7] > y2) return;
+    inns.forEach(([inn, bt, bowlers, codes]) => {
+      const field = bt === m[2] ? m[3] : (bt === m[3] ? m[2] : null);
+      if (field === null) return;
+      if (bowl !== null && field !== bowl) return;
+      if (bat !== null && bt !== bat) return;
+      tests.add(mid);
+      prWalk(codes, (c, run) => { const b = Math.min(run, 4); n[b]++; if (prWk(c) > 0) w[b]++; });
+    });
+  });
+  const allN = n.reduce((a, b) => a + b, 0), allW = w.reduce((a, b) => a + b, 0);
+  if (!allN) {
+    box.innerHTML = '<div class="foot-note">No overs match these choices.</div>';
+    syncURL(); return;
+  }
+  const base = allW / allN;
+  const vs = (a, b) => {
+    if (!b || !base) return '—';
+    const d = (a / b) / base - 1;
+    if (Math.abs(d) < 0.005) return 'about the same';
+    return (d > 0 ? '+' : '−') + Math.abs(d * 100).toFixed(0) + '%';
+  };
+  const labels = ['No maiden just before', '1 maiden in a row', '2 maidens in a row', '3 maidens in a row', '4 or more in a row'];
+  let rows = labels.map((lb, i) =>
+    `<tr${n[i] < 50 ? ' class="pr-thin"' : ''}><td class="player-cell"><span class="pc-name">${lb}</span></td>` +
+    `<td>${n[i].toLocaleString()}</td><td>${w[i].toLocaleString()}</td><td>${prPct(w[i], n[i])}</td><td>${vs(w[i], n[i])}</td></tr>`).join('');
+  const bg = 'background:var(--surface2);font-weight:600;';
+  rows += `<tr class="totals-row"><td class="player-cell" style="${bg}border-left:3px solid var(--text2);"><span class="pc-name">All overs</span></td>` +
+          [allN.toLocaleString(), allW.toLocaleString(), prPct(allW, allN), '—'].map(x => `<td style="${bg}">${x}</td>`).join('') + '</tr>';
+  const n3 = n[3] + n[4], w3 = w[3] + w[4];
+  const head = n3
+    ? `After three or more maidens in a row, a wicket fell in the very next over <b>${prPct(w3, n3)}</b> of the time, against <b>${prPct(allW, allN)}</b> for all overs (${n3.toLocaleString()} over${n3 === 1 ? '' : 's'} after such a run).`
+    : 'No runs of three or more maidens match these choices.';
+  const who = [bowl !== null ? TEAMS[bowl] + ' bowling' : '', bat !== null ? TEAMS[bat] + ' batting' : ''].filter(Boolean).join(', ');
+  box.innerHTML =
+    `<div class="h2h-title">Maidens and wickets${who ? ' · ' + who : ''} · ${y1 === y2 ? y1 : y1 + '–' + y2}</div>` +
+    `<p class="pr-headline">${head}</p>` +
+    `<div class="tbl-wrap"><table class="cmp-table"><thead><tr><th>Before the over</th><th>Overs</th><th>Overs with a wicket</th><th>Wicket in the over</th><th>Against all overs</th></tr></thead>` +
+    `<tbody>${rows}</tbody></table></div>` +
+    `<div class="foot-note" style="margin-top:4px;">* ${tests.size.toLocaleString()} Tests with ball-by-ball records. A maiden is a full over with nothing conceded off the bat, in wides or in no-balls (byes and leg byes don't count against it). ` +
+    `A run counts the fielding side's overs from both ends. An over "with a wicket" had at least one dismissal, run outs included, retirements not. Rows under 50 overs are faded: too few to read much into.</div>`;
+  syncURL();
+}
+
+// Per bowler, in Compare Players' Bowling tab: his overs that came straight
+// after his side had bowled three or more maidens in a row. Drawn only when
+// the Bowling tab is open, so the over-by-over file loads only when wanted.
+let prPlayersArgs = null;
+function schedulePressurePlayers(players, rowSets){
+  prPlayersArgs = [players, rowSets];
+  const box = document.getElementById('pressureBowling');
+  if (box) box.innerHTML = '';
+  if (document.getElementById('t-bowling').classList.contains('on')) flushPressurePlayers();
+}
+async function flushPressurePlayers(){
+  const box = document.getElementById('pressureBowling');
+  if (!box || !prPlayersArgs || getStatsType() === 'batting') return;
+  const [players, rowSets] = prPlayersArgs;
+  const title = 'After a run of maidens — ball by ball';
+  if (!PRESSURE) box.innerHTML = `<div class="h2h-title">${title}</div><div class="foot-note">Loading every over since 2001…</div>`;
+  try { await loadPressure(); }
+  catch (e) { box.innerHTML = `<div class="h2h-title">${title}</div><div class="foot-note">The over-by-over record could not be loaded just now.</div>`; return; }
+  if (prPlayersArgs[0] !== players) return;            // the comparison changed while loading
+  let rows = '';
+  players.forEach((p, idx) => {
+    const tests = new Set((rowSets[idx] || []).map(i => String(SCD[i][0])));
+    let used = new Set(), ov = 0, mdn = 0, wo = 0, after = 0, wa = 0;
+    tests.forEach(mid => {
+      (PRESSURE[mid] || []).forEach(([inn, bt, bowlers, codes]) => {
+        const me = bowlers.indexOf(p.id);
+        if (me < 0) return;
+        prWalk(codes, (c, run) => {
+          if (Math.floor(c / 100) !== me) return;
+          used.add(mid); ov++;
+          if (c % 10 === 1) mdn++;
+          const hit = prWk(c) > 0;
+          if (hit) wo++;
+          if (run >= 3) { after++; if (hit) wa++; }
+        });
+      });
+    });
+    if (!ov) return;
+    const clrIdx = Math.min(idx + 1, 12);
+    rows += `<tr><td class="player-cell" style="border-left:3px solid var(--p${clrIdx})"><span class="pc-name">${p.fullName || p.name}</span><span class="pc-meta">${p.country || ''}</span></td>` +
+            `<td>${used.size}</td><td>${ov.toLocaleString()}</td><td>${mdn.toLocaleString()}</td><td>${prPct(wo, ov)}</td>` +
+            `<td>${after.toLocaleString()}</td><td>${wa.toLocaleString()}</td><td>${prPct(wa, after)}</td></tr>`;
+  });
+  if (!rows) { box.innerHTML = ''; return; }
+  box.innerHTML = `<div class="h2h-title">${title}</div>` +
+    `<div class="tbl-wrap"><table class="cmp-table"><thead><tr><th>Bowler</th><th>Ball-by-ball Tests</th><th>Overs</th><th>Maidens</th><th>Wicket in the over</th>` +
+    `<th>Overs after 3+ maidens</th><th>With a wicket</th><th>Wicket in the over</th></tr></thead><tbody>${rows}</tbody></table></div>` +
+    `<div class="foot-note" style="margin-top:4px;">* His overs in Tests with ball-by-ball records (from about 2001), with the filters above. "After 3+ maidens": overs he bowled straight after his side had bowled three or more maidens in a row, from either end. ` +
+    `"Wicket in the over" = overs in which at least one wicket fell, run outs included. Compare the two rates to see whether he cashed in on the pressure. See <a href="?t=pressure">Maidens and wickets</a> for every side.</div>`;
+}
+
 // ---- Partnership Mode ----
 let partnershipMode = false;
 let singleMode = false;
@@ -5162,6 +5372,7 @@ function handleRecordTypeChange(){
   singleMode = (recordType === 'phase-single');
   phaseMode = (recordType === 'phase-single') ? 'single' : (recordType === 'phase-multi') ? 'multi' : false;
   const againstActive = (recordType === 'against');
+  const pressureActive = (recordType === 'pressure');
 
   const selArea         = document.getElementById('selArea');
   const cohortArea      = document.getElementById('cohortArea');
@@ -5179,6 +5390,9 @@ function handleRecordTypeChange(){
   emptyState.classList.add('hidden');
   partnershipEmpty.classList.add('hidden');
   againstEmpty.classList.add('hidden'); againstEmpty.style.display = 'none';
+  const pressureArea = document.getElementById('pressureArea');
+  pressureArea.classList.add('hidden'); pressureArea.style.display = 'none';
+  document.getElementById('pressureComp').style.display = 'none';
 
   document.getElementById('comp').classList.remove('show');
   document.getElementById('partnershipComp').style.display = 'none';
@@ -5198,6 +5412,13 @@ function handleRecordTypeChange(){
       window.partnershipSearchInit = true;
     }
     if(hasEnoughPartnerships()) renderPartnerships();
+
+  } else if(pressureActive){
+    pressureArea.classList.remove('hidden'); pressureArea.style.display = 'block';
+    document.getElementById('pressureComp').style.display = 'block';
+    const stg = document.getElementById('statsTypeGroup');
+    if(stg){ stg.style.opacity='0.35'; stg.style.pointerEvents='none'; stg.title='Not applicable for Maidens and wickets'; }
+    renderPressure();
 
   } else if(againstActive){
     againstArea.classList.remove('hidden'); againstArea.style.display = 'block';
