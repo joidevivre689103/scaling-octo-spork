@@ -951,6 +951,26 @@ header.header{display:none !important}
       </div>
       <div style="font-size:11px;color:var(--text3);padding-top:18px;" id="againstHint">Select a batter and up to 11 bowlers they faced</div>
     </div>
+    <!-- FILL FROM (IJ, 2026-12-10): pick an opponent, then a series or one Test,
+         and the opponent slots fill with the players he faced in them. Untick
+         (×) anyone, or add someone, afterwards. Shown once a focus player is in. -->
+    <div id="agFillRow" style="display:none;align-items:flex-end;gap:12px;margin-bottom:14px;flex-wrap:wrap;">
+      <div class="fp-group" style="margin:0;">
+        <label style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);display:block;margin-bottom:4px;">Fill from: opponent</label>
+        <select id="agFillOpp" class="fp-select" onchange="agFillOppChanged()" style="padding:6px 8px;font-family:'Outfit',sans-serif;font-size:12px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);"></select>
+      </div>
+      <div class="fp-group" style="margin:0;">
+        <label style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);display:block;margin-bottom:4px;">Series</label>
+        <select id="agFillSeries" class="fp-select" onchange="agFillSeriesChanged()" style="padding:6px 8px;font-family:'Outfit',sans-serif;font-size:12px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);max-width:280px;"></select>
+      </div>
+      <div class="fp-group" style="margin:0;">
+        <label style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);display:block;margin-bottom:4px;">Test</label>
+        <select id="agFillTest" class="fp-select" style="padding:6px 8px;font-family:'Outfit',sans-serif;font-size:12px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);max-width:280px;"></select>
+      </div>
+      <label style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:5px;padding-bottom:6px;"><input type="checkbox" id="agFillLimit" checked> Count only these Tests</label>
+      <button type="button" class="add-player-btn" onclick="fillAgainstFrom()" style="min-width:0;padding:7px 14px;">Fill players</button>
+      <div style="font-size:11px;color:var(--text3);padding-bottom:6px;" id="agFillNote"></div>
+    </div>
     <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;">
       <div style="display:flex;flex-direction:column;align-items:flex-start;gap:6px;">
         <div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);" id="agFocusLabel">BATTER</div>
@@ -4613,6 +4633,7 @@ function pickAgainstPlayer(slot, id){
   document.getElementById('agx'+slot).classList.add('show');
   const clrIdx = slot===0 ? 1 : Math.min(slot+1,12);
   document.getElementById('agc'+slot).style.borderColor = `var(--p${clrIdx})`;
+  if(slot === 0) refreshAgainstFill();
   if(hasEnoughAgainst()){
     document.getElementById('againstEmptyState').style.display = 'none';
     renderAgainst();
@@ -4621,6 +4642,7 @@ function pickAgainstPlayer(slot, id){
 
 function clearAgainstPlayer(slot){
   againstSel[slot] = null;
+  if(slot === 0) refreshAgainstFill();
   document.getElementById('agi'+slot).classList.remove('show');
   document.getElementById('agx'+slot).classList.remove('show');
   document.getElementById('ags'+slot).value = '';
@@ -4652,6 +4674,117 @@ function addAgainstSlot(){
   wrap.insertBefore(card, btn);
   initAgainstSearch(n);
   if(againstSlotCount>=MAX_AGAINST) btn.style.display='none';
+}
+
+/* ── Fill from opponent / series / Test (IJ, 2026-12-10) ─────────────────
+   The data has no series ids, so a series is worked out: the focus player's
+   side against that opponent, Tests in number order, in the same host
+   country, each within 75 days of the one before. A tour that runs over New
+   Year stays one series. Players come from the scorecards (D.S) of the chosen
+   Tests: in Batter view the opponents who bowled (most balls first), in
+   Bowler view those who batted (most runs first), at most 11. "Count only
+   these Tests" also sets Years and First/Last Test to match. */
+let agFillSeriesList = [];   // [{ tests:[...], label }]
+function agTestOrdinal(meta){
+  const raw = D && D.DT ? String(D.DT[meta[10]] || '') : '';
+  const toks = raw.split('(')[0].split(/[\s,.]+/).filter(Boolean);
+  const day = parseInt(toks.find(t => /^\d{1,2}$/.test(t)) || '1', 10);
+  const mi = toks.map(t => AG_MON.indexOf(t.slice(0, 3).toLowerCase())).find(i => i >= 0);
+  return (meta[7] || 0) * 372 + (mi === undefined ? 0 : mi) * 31 + day;
+}
+function agFocusTests(){
+  const focus = againstSel[0]; if(!focus || !SCD) return [];
+  const set = new Set();
+  for(const r of SCD){ if(r[1] === focus.id) set.add(r[0]); }
+  return [...set].filter(mid => TESTS[mid]).sort((a, b) => a - b);
+}
+function refreshAgainstFill(){
+  const row = document.getElementById('agFillRow'); if(!row) return;
+  const focus = againstSel[0];
+  if(!focus){ row.style.display = 'none'; return; }
+  const team = PT[String(focus.id)];
+  const opps = new Map();
+  agFocusTests().forEach(mid => {
+    const m = TESTS[mid]; const o = m[2] === team ? m[3] : (m[3] === team ? m[2] : null);
+    if(o !== null && o !== undefined) opps.set(o, (opps.get(o) || 0) + 1);
+  });
+  const sel = document.getElementById('agFillOpp');
+  sel.innerHTML = '<option value="">Choose a side…</option>' +
+    [...opps.keys()].sort((a, b) => String(TEAMS[a]).localeCompare(String(TEAMS[b])))
+      .map(o => `<option value="${o}">${TEAMS[o] || '?'} (${opps.get(o)} Tests)</option>`).join('');
+  row.style.display = opps.size ? 'flex' : 'none';
+  agFillOppChanged();
+}
+function agFillOppChanged(){
+  const ov = document.getElementById('agFillOpp').value;
+  const sSel = document.getElementById('agFillSeries');
+  agFillSeriesList = [];
+  if(ov === ''){ sSel.innerHTML = '<option value="">All series</option>'; agFillSeriesChanged(); return; }
+  const opp = parseInt(ov, 10), team = PT[String(againstSel[0].id)];
+  const mids = agFocusTests().filter(mid => { const m = TESTS[mid]; return (m[2] === team && m[3] === opp) || (m[3] === team && m[2] === opp); });
+  let cur = null;
+  mids.forEach(mid => {
+    const m = TESTS[mid], ord = agTestOrdinal(m);
+    if(cur && cur.loc === m[6] && ord - cur.lastOrd <= 75){ cur.tests.push(mid); cur.lastOrd = ord; }
+    else { cur = { loc: m[6], lastOrd: ord, tests: [mid] }; agFillSeriesList.push(cur); }
+  });
+  agFillSeriesList.forEach(sr => {
+    const first = TESTS[sr.tests[0]], last = TESTS[sr.tests[sr.tests.length - 1]];
+    const yrs = first[7] === last[7] ? String(first[7]) : `${first[7]}–${String(last[7]).slice(-2)}`;
+    sr.label = `In ${(LOCATIONS && LOCATIONS[sr.loc]) || '?'}, ${yrs} (${sr.tests.length} Test${sr.tests.length > 1 ? 's' : ''})`;
+  });
+  sSel.innerHTML = '<option value="">All series</option>' +
+    agFillSeriesList.map((sr, i) => ({ sr, i })).reverse().map(({ sr, i }) => `<option value="${i}">${sr.label}</option>`).join('');
+  agFillSeriesChanged();
+}
+function agFillCandidateTests(){
+  const ov = document.getElementById('agFillOpp').value;
+  if(ov === '') return [];
+  const sv = document.getElementById('agFillSeries').value;
+  if(sv !== '') return agFillSeriesList[parseInt(sv, 10)].tests.slice();
+  return agFillSeriesList.reduce((a, sr) => a.concat(sr.tests), []);
+}
+function agFillSeriesChanged(){
+  const tSel = document.getElementById('agFillTest');
+  const mids = agFillCandidateTests();
+  tSel.innerHTML = '<option value="">All these Tests</option>' +
+    mids.slice().reverse().map(mid => `<option value="${mid}">${againstTestName(mid)}</option>`).join('');
+}
+function fillAgainstFrom(){
+  const note = document.getElementById('agFillNote');
+  const ov = document.getElementById('agFillOpp').value;
+  if(ov === '' || !againstSel[0]){ note.textContent = 'Choose a side first.'; return; }
+  const opp = parseInt(ov, 10);
+  const tv = document.getElementById('agFillTest').value;
+  const mids = tv !== '' ? [parseInt(tv, 10)] : agFillCandidateTests();
+  if(!mids.length){ note.textContent = 'No Tests found.'; return; }
+  const inSet = new Set(mids), score = new Map();
+  const wantBowlers = againstMode === 'batter';
+  for(const r of SCD){
+    if(!inSet.has(r[0]) || PT[String(r[1])] !== opp) continue;
+    let v = 0;
+    if(wantBowlers){ const o = r[6]; if(typeof o === 'number' && o > 0){ const w = Math.floor(o + 1e-9); v = w * 6 + Math.round((o - w) * 10); } }
+    else if(r[2] >= 1 && r[2] <= 4 && r[4] != null) v = (r[3] || 0) + 1;
+    if(v > 0) score.set(r[1], (score.get(r[1]) || 0) + v);
+  }
+  const ids = [...score.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0])
+    .filter(id => PLAYERS.some(p => p.id === id)).slice(0, MAX_AGAINST);
+  if(!ids.length){ note.textContent = 'Nobody ' + (wantBowlers ? 'bowled' : 'batted') + ' for them in these Tests.'; return; }
+  for(let i = 1; i <= againstSlotCount; i++) if(againstSel[i]) clearAgainstPlayer(i);
+  while(againstSlotCount < ids.length) addAgainstSlot();
+  if(document.getElementById('agFillLimit').checked){
+    const lo = Math.min(...mids), hi = Math.max(...mids);
+    document.getElementById('agYearFrom').value = String(TESTS[lo][7]);
+    document.getElementById('agYearTo').value = String(TESTS[hi][7]);
+    setAgainstYears();
+    const tf = document.getElementById('agTestFrom'), tt = document.getElementById('agTestTo');
+    if(tf && [...tf.options].some(o => o.value === String(lo))) tf.value = String(lo);
+    if(tt && [...tt.options].some(o => o.value === String(hi))) tt.value = String(hi);
+    setAgainstTests();
+  }
+  ids.forEach((id, i) => pickAgainstPlayer(i + 1, id));
+  note.textContent = `${ids.length} ${wantBowlers ? 'bowler' : 'batter'}${ids.length > 1 ? 's' : ''} added. Remove anyone with ×, or add more.`;
+  if(!urlRestoring) syncURL();
 }
 
 function hasEnoughAgainst(){
