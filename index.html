@@ -762,6 +762,8 @@ body{
   overflow:hidden; text-overflow:ellipsis;
 }
 .article-mini-meta{ font-family:'Inter',sans-serif; font-size:10px; color:var(--text3); margin-top:4px; }
+/* A teaser in place of the summary (IJ, 2026-12-10): the writer's own words, in italics */
+.is-teaser{ font-style:italic; }
 /* "Leaving the front page soon" on the card the next piece pushes off (IJ, 2026-12-03) */
 .leaving-note{ font-family:'Inter',sans-serif; font-size:10px; font-weight:600; letter-spacing:.04em; color:var(--accent); margin:4px 0; }
 .leaving-note a{ color:inherit; text-decoration:underline; font-weight:400; }
@@ -1736,6 +1738,16 @@ function renderListenStrip(v) {
   document.getElementById('listenStrip').hidden = false;
 }
 
+// TEASERS FOR EVERYONE (IJ, 2026-12-10): story cards show the article's
+// teaser (two or three of the writer's own sentences, word for word: set in
+// the CMS, or picked automatically a few minutes after publishing) in place of
+// the one-line summary, set in italics. Until a story has one, the summary.
+function teaserOf(a) {
+  if (a && typeof a.teaser === 'string' && a.teaser.trim()) return a.teaser.trim();
+  return (a && a.autoTeaser && typeof a.autoTeaser.text === 'string' && a.autoTeaser.text.trim()) || '';
+}
+function cardLine(a) { return teaserOf(a) || (a && a.summary) || ''; }
+
 (async function loadArticles() {
   try {
     // Wait briefly for Firestore to be ready (initialised in module script above)
@@ -1808,7 +1820,7 @@ function renderListenStrip(v) {
         heroMain.innerHTML = `
           <div class="hero-category">${escapeHTML(cat)}</div>
           <h2 class="hero-headline"><a href="/a/${heroArticle.id}/">${escapeHTML(heroArticle.headline)}</a></h2>
-          <p class="hero-summary">${escapeHTML(heroArticle.summary)}</p>
+          <p class="hero-summary${teaserOf(heroArticle) ? ' is-teaser' : ''}">${escapeHTML(cardLine(heroArticle))}</p>
           ${heroArticle.imageEnabled !== false && (heroArticle.imageUrl || heroArticle.image)
             ? `<img class="hero-image" src="${escapeHTML(heroArticle.imageUrl || heroArticle.image)}" alt="${escapeHTML(heroArticle.headline)}" loading="lazy">`
             : ''
@@ -1950,7 +1962,7 @@ function renderListenStrip(v) {
           <div class="analysis-card-content">
             <div class="analysis-card-category">${escapeHTML(a.category.charAt(0).toUpperCase() + a.category.slice(1))}</div>
             <h3 class="analysis-card-headline"><a href="/a/${a.id}/">${escapeHTML(a.headline)}</a></h3>
-            <p class="analysis-card-excerpt">${escapeHTML(a.summary)}</p>
+            <p class="analysis-card-excerpt${teaserOf(a) ? ' is-teaser' : ''}">${escapeHTML(cardLine(a))}</p>
             ${leavingNote(a)}
             <div class="analysis-card-author">${escapeHTML(a.author)} <span>• ${a.readTime} min read</span>
               ${a.audioEnabled !== false && a.summaryAudioUrl ? `<button class="audio-listen-btn" data-audio="true" data-article-id="${a.id}" data-summary-audio-url="${escapeHTML(a.summaryAudioUrl)}" onclick="toggleArticleAudio(this)"><svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> Listen<sup class="audio-ai-tag" title="AI-narrated summary">AI</sup></button>` : ''}
@@ -3253,7 +3265,7 @@ function renderColumn(colEl, title, articles) {
         : ''
       }
       <h4 class="article-card-headline"><a href="/a/${lead.id}/">${escapeHTML(lead.headline)}</a></h4>
-      <p class="article-card-summary">${escapeHTML(lead.summary)}</p>
+      <p class="article-card-summary${teaserOf(lead) ? ' is-teaser' : ''}">${escapeHTML(cardLine(lead))}</p>
       ${leavingNote(lead)}
       <div class="article-card-meta">${escapeHTML(lead.author)} • ${lead.readTime} min read
         ${lead.audioEnabled !== false && lead.summaryAudioUrl ? `<button class="audio-listen-btn" data-audio="true" data-article-id="${lead.id}" data-summary-audio-url="${escapeHTML(lead.summaryAudioUrl)}" onclick="toggleArticleAudio(this)"><svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> Listen<sup class="audio-ai-tag" title="AI-narrated summary">AI</sup></button>` : ''}
@@ -3267,7 +3279,7 @@ function renderColumn(colEl, title, articles) {
       }
       <div class="article-mini-content">
         <h4 class="article-mini-headline"><a href="/a/${a.id}/">${escapeHTML(a.headline)}</a></h4>
-        ${a.summary ? `<p class="article-mini-summary">${escapeHTML(a.summary)}</p>` : ''}
+        ${cardLine(a) ? `<p class="article-mini-summary${teaserOf(a) ? ' is-teaser' : ''}">${escapeHTML(cardLine(a))}</p>` : ''}
         ${leavingNote(a)}
         <div class="article-mini-meta">${timeAgo(a.date)}
           ${a.audioEnabled !== false && a.summaryAudioUrl ? `<button class="audio-listen-btn" data-audio="true" data-article-id="${a.id}" data-summary-audio-url="${escapeHTML(a.summaryAudioUrl)}" onclick="toggleArticleAudio(this)"><svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> Listen<sup class="audio-ai-tag" title="AI-narrated summary">AI</sup></button>` : ''}

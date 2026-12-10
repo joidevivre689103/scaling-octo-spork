@@ -273,6 +273,9 @@ body{
   margin-bottom:24px;
   font-style:italic;
 }
+/* The teaser in place of the summary (IJ, 2026-12-10): the writer's own words, quoted */
+.article-summary.is-teaser::before{ content:'\201C'; }
+.article-summary.is-teaser::after{ content:'\201D'; }
 .article-hero-image{
   width:100%;
   height:auto;
@@ -1618,7 +1621,7 @@ function renderArticle(container, article, related, archiveNote) {
       <header class="article-header">
         <div class="article-category">${esc(categoryLabel)}</div>
         <h1 class="article-headline">${esc(article.headline)}</h1>
-        ${article.summary ? `<p class="article-summary">${esc(article.summary)}</p>` : ''}
+        ${articleTopLine(article)}
 
         ${article.imageEnabled && (article.imageUrl || article.image)
           ? `<img class="article-hero-image" src="${esc(article.imageUrl || article.image)}" alt="${esc(article.headline)}">`
@@ -2174,6 +2177,20 @@ function renderWithdrawn(container, article) {
         <a href="stories.html" class="withdrawn-back-link">← Back to The Grass Bank™</a>
       </div>
     </main>`;
+}
+
+// TEASERS FOR EVERYONE (IJ, 2026-12-10): under the headline, the article's
+// teaser (two or three of the writer's own sentences, word for word: set in
+// the CMS, or picked automatically a few minutes after publishing), quoted.
+// Until a story has one, the summary as before.
+function teaserOf(a) {
+  if (a && typeof a.teaser === 'string' && a.teaser.trim()) return a.teaser.trim();
+  return (a && a.autoTeaser && typeof a.autoTeaser.text === 'string' && a.autoTeaser.text.trim()) || '';
+}
+function articleTopLine(a) {
+  const t = teaserOf(a);
+  if (t) return `<p class="article-summary is-teaser">${esc(t)}</p>`;
+  return a && a.summary ? `<p class="article-summary">${esc(a.summary)}</p>` : '';
 }
 
 function esc(str) {
