@@ -35,13 +35,13 @@
 <meta property="og:site_name" content="The Grass Bank">
 <meta property="og:url" content="https://thegrassbank.com/a/50/">
 <meta property="og:title" content="Imbalance Wins">
-<meta property="og:description" content="The myth of balance Somewhere along the way, &quot;balance&quot; became the most comforting word in team selection. A balanced side has depth in the batting, a bit of everything in the bowling, and someone at…">
+<meta property="og:description" content="In 1905-06, South Africa fielded not only four spinners, but also four leg-spinners at once! They were Reggie Schwarz, Aubrey Faulkner, Bert Vogler and Gordon White, the other three having learned…">
 <meta property="og:image" content="https://firebasestorage.googleapis.com/v0/b/hitwicket-cba02.firebasestorage.app/o/article-images%2F50.jpg?alt=media&amp;token=07b7918c-c751-4a62-967a-929d1c6724a1&amp;v=1796249383161">
 <meta property="article:published_time" content="2026-12-02T22:09:43.922Z">
 <meta property="article:author" content="Ivan Joseph">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Imbalance Wins">
-<meta name="twitter:description" content="The myth of balance Somewhere along the way, &quot;balance&quot; became the most comforting word in team selection. A balanced side has depth in the batting, a bit of everything in the bowling, and someone at…">
+<meta name="twitter:description" content="In 1905-06, South Africa fielded not only four spinners, but also four leg-spinners at once! They were Reggie Schwarz, Aubrey Faulkner, Bert Vogler and Gordon White, the other three having learned…">
 <meta name="twitter:image" content="https://firebasestorage.googleapis.com/v0/b/hitwicket-cba02.firebasestorage.app/o/article-images%2F50.jpg?alt=media&amp;token=07b7918c-c751-4a62-967a-929d1c6724a1&amp;v=1796249383161">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Imbalance Wins","description":"The myth of balance Somewhere along the way, \"balance\" became the most comforting word in team selection. A balanced side has depth in the batting, a bit of everything in the bowling, and someone at…","image":["https://firebasestorage.googleapis.com/v0/b/hitwicket-cba02.firebasestorage.app/o/article-images%2F50.jpg?alt=media&token=07b7918c-c751-4a62-967a-929d1c6724a1&v=1796249383161"],"mainEntityOfPage":"https://thegrassbank.com/a/50/","url":"https://thegrassbank.com/a/50/","datePublished":"2026-12-02T22:09:43.922Z","dateModified":"2026-12-02T22:09:43.922Z","author":[{"@type":"Person","name":"Ivan Joseph"}],"publisher":{"@type":"Organization","name":"The Grass Bank","logo":{"@type":"ImageObject","url":"https://thegrassbank.com/icons/icon-512.png"}},"isAccessibleForFree":true}</script>
 <script>window.TGB_ARTICLE_ID=50;</script>
@@ -278,6 +278,9 @@ body{
   margin-bottom:24px;
   font-style:italic;
 }
+/* The teaser in place of the summary (IJ, 2026-12-10): the writer's own words, quoted */
+.article-summary.is-teaser::before{ content:'\201C'; }
+.article-summary.is-teaser::after{ content:'\201D'; }
 .article-hero-image{
   width:100%;
   height:auto;
@@ -1343,7 +1346,7 @@ body{
       <header class="article-header">
         <div class="article-category">Analysis</div>
         <h1 class="article-headline">Imbalance Wins</h1>
-        <p class="article-summary">The myth of balance Somewhere along the way, &quot;balance&quot; became the most comforting word in team selection. A balanced side has depth in the batting, a bit of everything in the bowling, and someone at No. 8 who can hang around. It sounds sensible.</p>
+        <p class="article-summary is-teaser">In 1905-06, South Africa fielded not only four spinners, but also four leg-spinners at once! They were Reggie Schwarz, Aubrey Faulkner, Bert Vogler and Gordon White, the other three having learned the googly from Schwarz.</p>
         <img class="article-hero-image" src="https://firebasestorage.googleapis.com/v0/b/hitwicket-cba02.firebasestorage.app/o/article-images%2F50.jpg?alt=media&amp;token=07b7918c-c751-4a62-967a-929d1c6724a1&amp;v=1796249383161" alt="Imbalance Wins">
         <div class="article-meta">
           <div class="article-author-block">
@@ -1641,7 +1644,7 @@ function renderArticle(container, article, related, archiveNote) {
       <header class="article-header">
         <div class="article-category">${esc(categoryLabel)}</div>
         <h1 class="article-headline">${esc(article.headline)}</h1>
-        ${article.summary ? `<p class="article-summary">${esc(article.summary)}</p>` : ''}
+        ${articleTopLine(article)}
 
         ${article.imageEnabled && (article.imageUrl || article.image)
           ? `<img class="article-hero-image" src="${esc(article.imageUrl || article.image)}" alt="${esc(article.headline)}">`
@@ -2197,6 +2200,20 @@ function renderWithdrawn(container, article) {
         <a href="stories.html" class="withdrawn-back-link">← Back to The Grass Bank™</a>
       </div>
     </main>`;
+}
+
+// TEASERS FOR EVERYONE (IJ, 2026-12-10): under the headline, the article's
+// teaser (two or three of the writer's own sentences, word for word: set in
+// the CMS, or picked automatically a few minutes after publishing), quoted.
+// Until a story has one, the summary as before.
+function teaserOf(a) {
+  if (a && typeof a.teaser === 'string' && a.teaser.trim()) return a.teaser.trim();
+  return (a && a.autoTeaser && typeof a.autoTeaser.text === 'string' && a.autoTeaser.text.trim()) || '';
+}
+function articleTopLine(a) {
+  const t = teaserOf(a);
+  if (t) return `<p class="article-summary is-teaser">${esc(t)}</p>`;
+  return a && a.summary ? `<p class="article-summary">${esc(a.summary)}</p>` : '';
 }
 
 function esc(str) {

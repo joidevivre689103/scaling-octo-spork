@@ -35,13 +35,13 @@
 <meta property="og:site_name" content="The Grass Bank">
 <meta property="og:url" content="https://thegrassbank.com/a/52/">
 <meta property="og:title" content="Meeting Farokh Engineer">
-<meta property="og:description" content="In June 2019 I flew to London to watch India play South Africa at the World Cup. I was staying at the Marriott Autograph Collection nearby, and had heard good things about Quilon, the Indian…">
+<meta property="og:description" content="I had never seen him play, though, so he could never be part of my GILT conversation. And about his opening partnership with Sunil Gavaskar, of whom I was a devoted fan.">
 <meta property="og:image" content="https://firebasestorage.googleapis.com/v0/b/hitwicket-cba02.firebasestorage.app/o/article-images%2F52.jpg?alt=media&amp;token=6cb8073d-6dff-4d43-a547-5d480dd65c95&amp;v=1796762777539">
 <meta property="article:published_time" content="2026-12-08T20:49:57.198Z">
 <meta property="article:author" content="Ivan Joseph">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Meeting Farokh Engineer">
-<meta name="twitter:description" content="In June 2019 I flew to London to watch India play South Africa at the World Cup. I was staying at the Marriott Autograph Collection nearby, and had heard good things about Quilon, the Indian…">
+<meta name="twitter:description" content="I had never seen him play, though, so he could never be part of my GILT conversation. And about his opening partnership with Sunil Gavaskar, of whom I was a devoted fan.">
 <meta name="twitter:image" content="https://firebasestorage.googleapis.com/v0/b/hitwicket-cba02.firebasestorage.app/o/article-images%2F52.jpg?alt=media&amp;token=6cb8073d-6dff-4d43-a547-5d480dd65c95&amp;v=1796762777539">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Meeting Farokh Engineer","description":"In June 2019 I flew to London to watch India play South Africa at the World Cup. I was staying at the Marriott Autograph Collection nearby, and had heard good things about Quilon, the Indian…","image":["https://firebasestorage.googleapis.com/v0/b/hitwicket-cba02.firebasestorage.app/o/article-images%2F52.jpg?alt=media&token=6cb8073d-6dff-4d43-a547-5d480dd65c95&v=1796762777539"],"mainEntityOfPage":"https://thegrassbank.com/a/52/","url":"https://thegrassbank.com/a/52/","datePublished":"2026-12-08T20:49:57.198Z","dateModified":"2026-12-08T20:49:57.198Z","author":[{"@type":"Person","name":"Ivan Joseph"}],"publisher":{"@type":"Organization","name":"The Grass Bank","logo":{"@type":"ImageObject","url":"https://thegrassbank.com/icons/icon-512.png"}},"isAccessibleForFree":true}</script>
 <script>window.TGB_ARTICLE_ID=52;</script>
@@ -278,6 +278,9 @@ body{
   margin-bottom:24px;
   font-style:italic;
 }
+/* The teaser in place of the summary (IJ, 2026-12-10): the writer's own words, quoted */
+.article-summary.is-teaser::before{ content:'\201C'; }
+.article-summary.is-teaser::after{ content:'\201D'; }
 .article-hero-image{
   width:100%;
   height:auto;
@@ -1343,7 +1346,7 @@ body{
       <header class="article-header">
         <div class="article-category">Features</div>
         <h1 class="article-headline">Meeting Farokh Engineer</h1>
-        <p class="article-summary">In June 2019 I flew to London to watch India play South Africa at the World Cup. I was staying at the Marriott Autograph Collection nearby, and had heard good things about Quilon, the Indian restaurant at the Taj St James. So one evening I walked over. At the Taj they told me Quilon had its own entrance, from the street.  As I turned to head back out, in walked Farokh Engineer.</p>
+        <p class="article-summary is-teaser">I had never seen him play, though, so he could never be part of my GILT conversation. And about his opening partnership with Sunil Gavaskar, of whom I was a devoted fan.</p>
         <img class="article-hero-image" src="https://firebasestorage.googleapis.com/v0/b/hitwicket-cba02.firebasestorage.app/o/article-images%2F52.jpg?alt=media&amp;token=6cb8073d-6dff-4d43-a547-5d480dd65c95&amp;v=1796762777539" alt="Meeting Farokh Engineer">
         <div class="article-meta">
           <div class="article-author-block">
@@ -1641,7 +1644,7 @@ function renderArticle(container, article, related, archiveNote) {
       <header class="article-header">
         <div class="article-category">${esc(categoryLabel)}</div>
         <h1 class="article-headline">${esc(article.headline)}</h1>
-        ${article.summary ? `<p class="article-summary">${esc(article.summary)}</p>` : ''}
+        ${articleTopLine(article)}
 
         ${article.imageEnabled && (article.imageUrl || article.image)
           ? `<img class="article-hero-image" src="${esc(article.imageUrl || article.image)}" alt="${esc(article.headline)}">`
@@ -2197,6 +2200,20 @@ function renderWithdrawn(container, article) {
         <a href="stories.html" class="withdrawn-back-link">← Back to The Grass Bank™</a>
       </div>
     </main>`;
+}
+
+// TEASERS FOR EVERYONE (IJ, 2026-12-10): under the headline, the article's
+// teaser (two or three of the writer's own sentences, word for word: set in
+// the CMS, or picked automatically a few minutes after publishing), quoted.
+// Until a story has one, the summary as before.
+function teaserOf(a) {
+  if (a && typeof a.teaser === 'string' && a.teaser.trim()) return a.teaser.trim();
+  return (a && a.autoTeaser && typeof a.autoTeaser.text === 'string' && a.autoTeaser.text.trim()) || '';
+}
+function articleTopLine(a) {
+  const t = teaserOf(a);
+  if (t) return `<p class="article-summary is-teaser">${esc(t)}</p>`;
+  return a && a.summary ? `<p class="article-summary">${esc(a.summary)}</p>` : '';
 }
 
 function esc(str) {

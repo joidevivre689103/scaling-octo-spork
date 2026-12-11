@@ -35,13 +35,13 @@
 <meta property="og:site_name" content="The Grass Bank">
 <meta property="og:url" content="https://thegrassbank.com/a/17/">
 <meta property="og:title" content="If we now call batsmen batters what about 12th man, third man and night watchman?">
-<meta property="og:description" content="Now that batsmen have become batters what do we call the 12th man? How about Third Man, Night Watchman and Chinaman? Man, are we in trouble now! Since Third Man is on the other side of Deep Fine…">
+<meta property="og:description" content="Since Third Man is on the other side of Deep Fine Leg, how about Deep Fine Hand? Or since it is diametrically the opposite to the Long On position, how about Short Off? What about Night Watchman?">
 <meta property="og:image" content="https://firebasestorage.googleapis.com/v0/b/hitwicket-cba02.firebasestorage.app/o/article-images%2F17.jpg?alt=media&amp;token=1d8ff438-bff3-4c57-be8e-c8cf775ca15b&amp;v=1794683643528">
 <meta property="article:published_time" content="2026-11-12T22:48:26.172Z">
 <meta property="article:author" content="Staff">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="If we now call batsmen batters what about 12th man, third man and night watchman?">
-<meta name="twitter:description" content="Now that batsmen have become batters what do we call the 12th man? How about Third Man, Night Watchman and Chinaman? Man, are we in trouble now! Since Third Man is on the other side of Deep Fine…">
+<meta name="twitter:description" content="Since Third Man is on the other side of Deep Fine Leg, how about Deep Fine Hand? Or since it is diametrically the opposite to the Long On position, how about Short Off? What about Night Watchman?">
 <meta name="twitter:image" content="https://firebasestorage.googleapis.com/v0/b/hitwicket-cba02.firebasestorage.app/o/article-images%2F17.jpg?alt=media&amp;token=1d8ff438-bff3-4c57-be8e-c8cf775ca15b&amp;v=1794683643528">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"If we now call batsmen batters what about 12th man, third man and night watchman?","description":"Now that batsmen have become batters what do we call the 12th man? How about Third Man, Night Watchman and Chinaman? Man, are we in trouble now! Since Third Man is on the other side of Deep Fine…","image":["https://firebasestorage.googleapis.com/v0/b/hitwicket-cba02.firebasestorage.app/o/article-images%2F17.jpg?alt=media&token=1d8ff438-bff3-4c57-be8e-c8cf775ca15b&v=1794683643528"],"mainEntityOfPage":"https://thegrassbank.com/a/17/","url":"https://thegrassbank.com/a/17/","datePublished":"2026-11-12T22:48:26.172Z","dateModified":"2026-11-12T22:48:26.172Z","author":[{"@type":"Person","name":"Staff"}],"publisher":{"@type":"Organization","name":"The Grass Bank","logo":{"@type":"ImageObject","url":"https://thegrassbank.com/icons/icon-512.png"}},"isAccessibleForFree":true}</script>
 <script>window.TGB_ARTICLE_ID=17;</script>
@@ -278,6 +278,9 @@ body{
   margin-bottom:24px;
   font-style:italic;
 }
+/* The teaser in place of the summary (IJ, 2026-12-10): the writer's own words, quoted */
+.article-summary.is-teaser::before{ content:'\201C'; }
+.article-summary.is-teaser::after{ content:'\201D'; }
 .article-hero-image{
   width:100%;
   height:auto;
@@ -1343,7 +1346,7 @@ body{
       <header class="article-header">
         <div class="article-category">Opinion</div>
         <h1 class="article-headline">If we now call batsmen batters what about 12th man, third man and night watchman?</h1>
-        <p class="article-summary">Now that batsmen have become batters what do we call the 12th man? How about Third Man, Night Watchman and Chinaman? Man, are we in trouble now! Since Third Man is on the other side of Deep Fine Leg, how about Deep Fine Hand?</p>
+        <p class="article-summary is-teaser">Since Third Man is on the other side of Deep Fine Leg, how about Deep Fine Hand? Or since it is diametrically the opposite to the Long On position, how about Short Off? What about Night Watchman?</p>
         <img class="article-hero-image" src="https://firebasestorage.googleapis.com/v0/b/hitwicket-cba02.firebasestorage.app/o/article-images%2F17.jpg?alt=media&amp;token=1d8ff438-bff3-4c57-be8e-c8cf775ca15b&amp;v=1794683643528" alt="If we now call batsmen batters what about 12th man, third man and night watchman?">
         <div class="article-meta">
           <div class="article-author-block">
@@ -1641,7 +1644,7 @@ function renderArticle(container, article, related, archiveNote) {
       <header class="article-header">
         <div class="article-category">${esc(categoryLabel)}</div>
         <h1 class="article-headline">${esc(article.headline)}</h1>
-        ${article.summary ? `<p class="article-summary">${esc(article.summary)}</p>` : ''}
+        ${articleTopLine(article)}
 
         ${article.imageEnabled && (article.imageUrl || article.image)
           ? `<img class="article-hero-image" src="${esc(article.imageUrl || article.image)}" alt="${esc(article.headline)}">`
@@ -2197,6 +2200,20 @@ function renderWithdrawn(container, article) {
         <a href="stories.html" class="withdrawn-back-link">← Back to The Grass Bank™</a>
       </div>
     </main>`;
+}
+
+// TEASERS FOR EVERYONE (IJ, 2026-12-10): under the headline, the article's
+// teaser (two or three of the writer's own sentences, word for word: set in
+// the CMS, or picked automatically a few minutes after publishing), quoted.
+// Until a story has one, the summary as before.
+function teaserOf(a) {
+  if (a && typeof a.teaser === 'string' && a.teaser.trim()) return a.teaser.trim();
+  return (a && a.autoTeaser && typeof a.autoTeaser.text === 'string' && a.autoTeaser.text.trim()) || '';
+}
+function articleTopLine(a) {
+  const t = teaserOf(a);
+  if (t) return `<p class="article-summary is-teaser">${esc(t)}</p>`;
+  return a && a.summary ? `<p class="article-summary">${esc(a.summary)}</p>` : '';
 }
 
 function esc(str) {
