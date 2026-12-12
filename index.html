@@ -1785,6 +1785,11 @@ function cardLine(a) { return teaserOf(a) || (a && a.summary) || ''; }
     // access rules are unchanged.
     articles = articles.filter(a => !a.audioOnly);
     if (articles.length === 0) { showArticlesEmptyState(); return; }
+    // Most Read draws on every published article, not just the homepage
+    // window (IJ, 2026-12-11): an older piece readers are opening this week
+    // stays in Most Read after it leaves the homepage. Withdrawn pieces are
+    // left out, as the window filter does for the rest of the page.
+    const allPublished = articles.filter(a => a.withdrawn !== true);
 
     // Apply the homepage live-window filter (N days from first publish).
     // Articles older than N days continue to live in the archive — they
@@ -1837,8 +1842,10 @@ function cardLine(a) { return teaserOf(a) || (a && a.summary) || ''; }
     // MOST READ (2026-12-08, IJ: "let's make it real"). Ranked by real views
     // over the last 7 days: publishMostRead writes the top article ids to
     // config/mostRead every hour. Before this it was simply the four newest.
-    // If that list has fewer than four (a quiet week, or it can't be read),
-    // the newest articles fill the rest, so the box is never empty.
+    // Any published article can appear, however old (2026-12-11): the
+    // ranking is this week's views, not all-time. If that list has fewer
+    // than four (a quiet week, or it can't be read), the newest articles
+    // fill the rest, so the box is never empty.
     let rankedIds = [];
     try {
       if (window._fsGetDoc) {
@@ -1846,9 +1853,9 @@ function cardLine(a) { return teaserOf(a) || (a && a.summary) || ''; }
         if (mr.exists() && Array.isArray(mr.data().ids)) rankedIds = mr.data().ids.map(String);
       }
     } catch (e) { /* fall back to newest */ }
-    const byId = new Map(articles.map(a => [String(a.id), a]));
+    const byId = new Map(allPublished.map(a => [String(a.id), a]));
     const mostRead = rankedIds.map(id => byId.get(id)).filter(Boolean);
-    for (const a of articles) {
+    for (const a of allPublished) {
       if (mostRead.length >= 4) break;
       if (!mostRead.includes(a)) mostRead.push(a);
     }
