@@ -1854,7 +1854,8 @@ function cardLine(a) { return teaserOf(a) || (a && a.summary) || ''; }
       }
     } catch (e) { /* fall back to newest */ }
     const byId = new Map(allPublished.map(a => [String(a.id), a]));
-    const mostRead = rankedIds.map(id => byId.get(id)).filter(Boolean);
+    // publishMostRead saves up to eight ids; the box shows four.
+    const mostRead = rankedIds.map(id => byId.get(id)).filter(Boolean).slice(0, 4);
     for (const a of allPublished) {
       if (mostRead.length >= 4) break;
       if (!mostRead.includes(a)) mostRead.push(a);
