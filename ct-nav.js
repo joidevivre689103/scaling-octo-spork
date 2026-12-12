@@ -55,7 +55,10 @@
     // Members' Archive (IJ, 2026-12-04): the subscribers' searchable archive,
     // named apart from the free All stories list.
     { href: '/archive.html',     label: 'Members\u2019 Archive' },
-    { href: '/audio.html',       label: 'Audio' }
+    { href: '/audio.html',       label: 'Audio' },
+    // What's different (IJ, 2026-12-12): moved from the footer extras to the
+    // right-hand end of the top nav. The footer still lists it under Read.
+    { href: '/different.html',   label: 'What\u2019s different' }
   ];
 
   // Footer appends these to the primary items
@@ -75,7 +78,6 @@
   // first in the extras so it sits straight after the content links.
   var FOOTER_EXTRAS = [
     { href: '/pages.html',                 label: 'Pages' },
-    { href: '/different.html',             label: 'What’s different' },   // 2026-11-25, IJ: nine Banky and Cranky panels
     { href: '/honours.html',               label: 'Honours Board' },   // 2026-11-25, IJ: the first hundred, and the caps
     { href: '/players.html',               label: 'Players' },
     { href: '/bts.html',                   label: 'Behind the Scenes' },
