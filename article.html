@@ -414,6 +414,8 @@ body{
 .article-body p{
   margin-bottom:24px;
 }
+/* Room under the sticky nav when a link jumps to a heading (IJ, 2026-12-11). */
+.article-body h1,.article-body h2,.article-body h3,.article-body h4{scroll-margin-top:84px}
 .article-body h2{
   font-family:'Playfair Display',serif;
   font-size:28px;
@@ -1722,6 +1724,14 @@ function renderArticle(container, article, related, archiveNote) {
 
   layoutPictures(container.querySelector('.article-body'));
 
+  // A link straight to a section (thegrassbank.com/a/55/#playing-xi): the
+  // story is drawn after the page loads, so the browser couldn't find the
+  // heading itself. Jump there now (IJ, 2026-12-11).
+  if (/^#[a-z0-9-]+$/.test(location.hash)) {
+    const target = container.querySelector('.article-body ' + location.hash);
+    if (target) requestAnimationFrame(() => target.scrollIntoView({ block: 'start' }));
+  }
+
   // Wire share button now that it's in the DOM
   document.getElementById('shareBtn').addEventListener('click', shareArticle);
 
@@ -2022,10 +2032,28 @@ function renderArticleBody(article) {
       const href = img.getAttribute('data-shot-href') || analysisLinkAbove(div, wrap);
       if (href) img.setAttribute('data-analysis-href', href);
     });
+    // Headings get an id from their text, so a link in the editor can jump to
+    // a section: "Playing XI" → #playing-xi (IJ, 2026-12-11). A repeated
+    // heading gets -2, -3. Added after DOMPurify, so stored HTML can't set ids.
+    const usedIds = new Set();
+    div.querySelectorAll('h1, h2, h3, h4').forEach(h => {
+      const base = (h.textContent || '').toLowerCase().normalize('NFKD')
+        .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      if (!base) return;
+      let id = base, n = 2;
+      while (usedIds.has(id) || document.getElementById(id)) id = `${base}-${n++}`;
+      usedIds.add(id);
+      h.id = id;
+    });
     // Links in an article open in a new tab, so the reader keeps their place
-    // (IJ, 2026-11-02). Links to a spot on the same page stay put.
+    // (IJ, 2026-11-02). Links to a spot on the same page stay put — the editor
+    // gives every link target="_blank", so take it off those.
     div.querySelectorAll('a[href]').forEach(a => {
-      if ((a.getAttribute('href') || '').startsWith('#')) return;
+      if ((a.getAttribute('href') || '').startsWith('#')) {
+        a.removeAttribute('target');
+        a.removeAttribute('rel');
+        return;
+      }
       a.setAttribute('target', '_blank');
       a.setAttribute('rel', 'noopener');
     });
