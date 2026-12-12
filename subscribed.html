@@ -638,19 +638,22 @@
           You appear as <span class="crimson" id="dnCurrent">&mdash;</span>
         </div>
         <div class="signin-blurb">
-          This is the name on your comments and posts. Choose your own, or let
-          us suggest a cricket one. Names are unique, so nobody can take yours.
+          This is the name on your comments and posts. Choose your own, or draw
+          a cricket one. Names are unique, so nobody can take yours.
         </div>
         <div class="signin-blurb" style="margin-bottom:0.8rem">
           <strong>Changing it updates your name everywhere you have posted</strong>,
-          including comments you wrote before. You can change it once a year.
+          including comments you wrote before. Draw a new cricket name whenever
+          you like; choose your own once a year.
         </div>
-        <div class="signin-form" id="dnForm">
-          <label for="dnInput" class="visually-hidden" style="position:absolute;left:-9999px">New name</label>
-          <input type="text" id="dnInput" class="dn-input" maxlength="24"
-                 autocomplete="nickname" spellcheck="false" placeholder="Type a name">
-          <button type="button" class="signin-btn" id="dnSaveBtn">Save name</button>
-          <button type="button" class="signin-btn secondary" id="dnSuggestBtn">Suggest a name</button>
+        <div class="signin-form">
+          <div id="dnOwn" class="signin-form" style="max-width:none;margin:0">
+            <label for="dnInput" class="visually-hidden" style="position:absolute;left:-9999px">New name</label>
+            <input type="text" id="dnInput" class="dn-input" maxlength="24"
+                   autocomplete="nickname" spellcheck="false" placeholder="Type a name">
+            <button type="button" class="signin-btn" id="dnSaveBtn">Save my name</button>
+          </div>
+          <button type="button" class="signin-btn secondary" id="dnDrawBtn">Draw a cricket name</button>
         </div>
         <div id="dnStatus" class="hidden" style="margin-top:0.7rem;font-size:0.95rem"></div>
       </div>
@@ -918,39 +921,14 @@
      * rules no longer let this page write a name itself. Names can be
      * changed once a year; the account's first name doesn't count.
      *
-     * "Suggest a name" only fills the box with a drawn cricket name; the
-     * reader still presses Save, and the server checks it like any other.
-     * The word lists are a copy of the server's (cosmetic if they drift: the
-     * server checks whatever arrives).
+     * Two kinds of change (IJ, 2026-12-12): "Draw a cricket name" asks the
+     * server for a drawn name and saves it at once — any time, no limit.
+     * "Save my name" saves a typed name — once a year (the account's first
+     * name doesn't count). When the year isn't up, only the typed-name box
+     * is hidden; drawing stays available.
      *
      * This page uses the COMPAT SDK — firebase.app().functions(...).
      * ================================================================== */
-    const DN_ADJECTIVES = [
-      'Cover','Square','Fine','Deep','Silly','Short','Long','Third','Golden','Silver',
-      'Swinging','Spinning','Turning','Rising','Skidding','Drifting','Dipping','Looping',
-      'Nightwatch','Opening','Closing','Declared','Following','Rolling','Sweeping',
-      'Bouncing','Seaming','Reverse','Classic','Vintage','Northern','Southern','Coastal',
-      'Village','County','Test','Timeless','Patient','Restless','Watchful','Stubborn',
-      'Elegant','Crafty','Wily','Quiet','Thunder','Morning','Evening','Overcast','Sunlit'
-    ];
-    const DN_NOUNS = [
-      'Drive','Cut','Pull','Hook','Sweep','Glance','Flick','Loft','Block','Leave',
-      'Yorker','Bouncer','Googly','Doosra','Carrom','Seamer','Swinger','Topspin',
-      'Maiden','Over','Innings','Session','Stumps','Crease','Gully','Slip','Point',
-      'Cover','Mid','Bail','Bat','Pad','Willow','Pavilion','Boundary','Sightscreen',
-      'Scorecard','Wicket','Century','Ton','Duck','Nightwatchman','Tailender','Opener',
-      'Corvid','Swallow','Heron','Kestrel','Magpie','Sparrow','Starling','Wren'
-    ];
-
-    function dnRandomOf(a) { return a[Math.floor(Math.random() * a.length)]; }
-    function dnGenerate() {
-      for (;;) {
-        const n = dnRandomOf(DN_ADJECTIVES) + dnRandomOf(DN_NOUNS) +
-                  (Math.floor(Math.random() * 900) + 100);
-        if (n.length <= 24) return n;
-      }
-    }
-
     let dnUser = null;
     let dnCurrentName = '';
 
@@ -966,13 +944,39 @@
       return new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
     }
 
-    // Once a year: with a change still to wait for, the form is replaced by
-    // the date it opens again. Mirrors the server's rule (first name free).
-    function dnShowNextChange(ms) {
-      const form = document.getElementById('dnForm');
+    // Own name once a year: until then the typed-name box is replaced by
+    // the date it opens again. Drawing stays. Mirrors the server's rule.
+    let dnOwnNote = '';
+    function dnShowNextOwn(ms) {
+      const own = document.getElementById('dnOwn');
       const locked = !!ms && ms > Date.now();
-      if (form) form.classList.toggle('hidden', locked);
-      if (locked) dnSay('You can change your name again from ' + dnDate(ms) + '.');
+      if (own) own.classList.toggle('hidden', locked);
+      dnOwnNote = locked ? 'You can choose your own name again from ' + dnDate(ms) + '.' : '';
+      if (dnOwnNote) dnSay(dnOwnNote);
+    }
+
+    function dnCall(data) {
+      return firebase.app().functions('us-central1').httpsCallable('setDisplayName')(data);
+    }
+
+    // The function's messages are written for readers ("That name is taken",
+    // "That's a Test cricketer's name" ...). Anything else is a connection
+    // problem.
+    function dnError(e) {
+      const known = e && /invalid-argument|already-exists|failed-precondition/.test(e.code || '');
+      dnSay(known ? e.message : 'Couldn\u2019t save your name just now. Please try again.', true);
+    }
+
+    function dnSaved(res, how) {
+      const saved = res.data.displayName;
+      dnCurrentName = saved;
+      const cur = document.getElementById('dnCurrent');
+      if (cur) cur.textContent = saved;
+      showTgbName(saved);
+      dnShowNextOwn(res.data.nextOwnNameAt || null);
+      dnSay('Done. You now appear as ' + saved + ' everywhere you have posted.' +
+            (dnOwnNote ? ' ' + dnOwnNote : '') +
+            (how === 'drawn' ? ' Not keen? Draw again.' : ''));
     }
 
     // The name line above the card. Hidden when there is no name yet
@@ -1000,21 +1004,15 @@
         const el = document.getElementById('dnCurrent');
         if (el) el.textContent = dnCurrentName || '—';
         showTgbName(dnCurrentName);
-        const last = d.displayNameChangedAt && d.displayNameChangedAt.toMillis
-          ? d.displayNameChangedAt.toMillis() : null;
-        if (dnCurrentName && last) dnShowNextChange(last + 365 * 864e5);
+        const last = d.ownNameAt && d.ownNameAt.toMillis ? d.ownNameAt.toMillis() : null;
+        if (dnCurrentName && last) dnShowNextOwn(last + 365 * 864e5);
       }).catch(function () { /* leave the dash */ });
 
       const save = document.getElementById('dnSaveBtn');
       if (save && !save.dataset.bound) {
         save.dataset.bound = '1';
         save.addEventListener('click', dnSave);
-        document.getElementById('dnSuggestBtn').addEventListener('click', function () {
-          const input = document.getElementById('dnInput');
-          input.value = dnGenerate();
-          input.focus();
-          dnSay('Press Save name to keep it, or suggest another.');
-        });
+        document.getElementById('dnDrawBtn').addEventListener('click', dnDraw);
         document.getElementById('dnInput').addEventListener('keydown', function (e) {
           if (e.key === 'Enter') { e.preventDefault(); dnSave(); }
         });
@@ -1030,31 +1028,29 @@
       if (dnCurrentName && name === dnCurrentName) { dnSay('That is already your name.'); return; }
 
       save.disabled = true;
-      dnSay('Saving…');
+      dnSay('Saving\u2026');
       try {
-        const call = firebase.app().functions('us-central1').httpsCallable('setDisplayName');
-        const res = await call({ name: name });
-        const saved = res.data.displayName;
-        dnCurrentName = saved;
-        const cur = document.getElementById('dnCurrent');
-        if (cur) cur.textContent = saved;
-        showTgbName(saved);
+        const res = await dnCall({ name: name });
         input.value = '';
-        dnSay('Done. You now appear as ' + saved + ' everywhere you have posted.');
-        if (res.data.nextChangeAt) {
-          const form = document.getElementById('dnForm');
-          if (form) form.classList.add('hidden');
-          dnSay('Done. You now appear as ' + saved + ' everywhere you have posted. ' +
-                'You can change it again from ' + dnDate(res.data.nextChangeAt) + '.');
-        }
+        dnSaved(res, 'own');
       } catch (e) {
-        // The function's messages are written for readers ("That name is
-        // taken", "That's a Test cricketer's name" ...). Anything else is a
-        // connection problem.
-        const known = e && /invalid-argument|already-exists|failed-precondition/.test(e.code || '');
-        dnSay(known ? e.message : 'Couldn’t save your name just now. Please try again.', true);
+        dnError(e);
       } finally {
         save.disabled = false;
+      }
+    }
+
+    async function dnDraw() {
+      if (!dnUser) return;
+      const btn = document.getElementById('dnDrawBtn');
+      btn.disabled = true;
+      dnSay('Drawing\u2026');
+      try {
+        dnSaved(await dnCall({ name: '' }), 'drawn');
+      } catch (e) {
+        dnError(e);
+      } finally {
+        btn.disabled = false;
       }
     }
 
