@@ -983,6 +983,10 @@
     async function dnLoadLists() {
       if (dnLists) return;
       const L = (await dnCall({ lists: true })).data;
+      // When this account may next change its name comes from the server,
+      // so the page agrees with Save (admins have no wait). 2026-12-12.
+      dnShowNext(L.nextOwnNameAt || null);
+      if (dnNextAt) dnSay('You can change your name again from ' + dnDate(dnNextAt) + '.');
       const first = document.getElementById('dnFirst');
       const second = document.getElementById('dnSecond');
       first.innerHTML = '';
@@ -1028,11 +1032,6 @@
         const el = document.getElementById('dnCurrent');
         if (el) el.textContent = dnCurrentName || '—';
         showTgbName(dnCurrentName);
-        const last = d.ownNameAt && d.ownNameAt.toMillis ? d.ownNameAt.toMillis() : null;
-        if (dnCurrentName && last) {
-          dnShowNext(last + 30 * 864e5);
-          if (dnNextAt) dnSay('You can change your name again from ' + dnDate(dnNextAt) + '.');
-        }
       }).catch(function () { /* leave the dash */ });
 
       dnLoadLists().catch(function () {
