@@ -1,10 +1,15 @@
 // Free pages: no account needed.
 import { test, expect } from '@playwright/test';
 
-test('homepage: Most Read lists eight articles', async ({ page }) => {
+test('homepage: Most Read lists up to eight articles', async ({ page }) => {
   await page.goto('/');
+  // Only articles read this week, up to eight, no fillers (2026-12-12). The
+  // site always has readers, so expect at least one.
   const box = page.locator('.sidebar-section').filter({ hasText: 'Most Read' });
-  await expect(box.locator('.sidebar-item')).toHaveCount(8);
+  await expect(box.locator('.sidebar-item').first()).toBeVisible();
+  const n = await box.locator('.sidebar-item').count();
+  expect(n).toBeGreaterThanOrEqual(1);
+  expect(n).toBeLessThanOrEqual(8);
   const links = await box.locator('.sidebar-item a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
   links.forEach((h) => expect(h).toMatch(/^\/a\/[^/]+\/$/));
 });

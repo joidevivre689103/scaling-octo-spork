@@ -1122,7 +1122,8 @@ body.articles-loading .analysis-section{ visibility:hidden; }
              page ends on Z; the bowling card, once Zooters to bouncers, gives the T).
      Latest News, Features, Points of View and Most Read are written by
      loadArticles(). Milestones always shows; Up next hides only when
-     there is nothing to list. Repeated letters are fine. -->
+     there is nothing to list; Most Read hides in a week with no article
+     views (M is still Milestones). Repeated letters are fine. -->
 <!-- MASTHEAD -->
 <header data-ct-nav="masthead"></header>
 
@@ -1841,30 +1842,28 @@ function cardLine(a) { return teaserOf(a) || (a && a.summary) || ''; }
 
     // MOST READ (2026-12-08, IJ: "let's make it real"). Ranked by real views
     // over the last 7 days: publishMostRead writes the top article ids to
-    // config/mostRead every hour. Before this it was simply the four newest.
-    // Any published article can appear, however old (2026-12-11): the
-    // ranking is this week's views, not all-time. If that list has fewer
-    // than eight (a quiet week, or it can't be read), the newest articles
-    // fill the rest, so the box is never empty.
+    // config/mostRead every hour. Any published article can appear, however
+    // old (2026-12-11): the ranking is this week's views, not all-time.
+    //
+    // UP TO EIGHT, NO FILLERS (IJ, 2026-12-12): only articles readers actually
+    // opened this week, so the title stays honest. (Before, the newest
+    // articles filled any empty slots.) A week with none, or a doc that can't
+    // be read, hides the box and Googlies moves up. The A-to-Z letter M is
+    // still covered: Milestones always shows.
+    const MOST_READ_MAX = 8;
     let rankedIds = [];
     try {
       if (window._fsGetDoc) {
         const mr = await window._fsGetDoc(window._fsDoc(window._fsDb, 'config', 'mostRead'));
         if (mr.exists() && Array.isArray(mr.data().ids)) rankedIds = mr.data().ids.map(String);
       }
-    } catch (e) { /* fall back to newest */ }
+    } catch (e) { /* hide the box */ }
     const byId = new Map(allPublished.map(a => [String(a.id), a]));
-    // Eight in the box (IJ, 2026-12-12: more useful as the archive grows),
-    // the same eight publishMostRead saves.
-    const MOST_READ_COUNT = 8;
-    const mostRead = rankedIds.map(id => byId.get(id)).filter(Boolean).slice(0, MOST_READ_COUNT);
-    for (const a of allPublished) {
-      if (mostRead.length >= MOST_READ_COUNT) break;
-      if (!mostRead.includes(a)) mostRead.push(a);
-    }
+    const mostRead = rankedIds.map(id => byId.get(id)).filter(Boolean).slice(0, MOST_READ_MAX);
     const sidebarSection = document.querySelector('.sidebar-section');
-    if (sidebarSection && mostRead.length > 0) {
-      sidebarSection.innerHTML = '<h3 class="sidebar-title">Most Read</h3>' +
+    if (sidebarSection) {
+      sidebarSection.style.display = mostRead.length ? '' : 'none';
+      sidebarSection.innerHTML = !mostRead.length ? '' : '<h3 class="sidebar-title">Most Read</h3>' +
         mostRead.map((a, i) => `
           <div class="sidebar-item">
             <span class="sidebar-item-num">${i + 1}</span>
