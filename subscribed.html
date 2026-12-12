@@ -266,6 +266,20 @@
     }
     .signin-btn:hover { background: var(--crimson); border-color: var(--crimson); }
     .signin-btn:disabled { opacity: 0.55; cursor: wait; }
+    /* Name panel (2026-12-12): a typed name, plus a lighter "Suggest" button. */
+    .dn-input {
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 1rem;
+      padding: 0.7rem 0.8rem;
+      border: 1px solid var(--ink);
+      background: #fff;
+      color: var(--ink);
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .dn-input:focus { outline: 2px solid var(--crimson); outline-offset: 1px; }
+    .signin-btn.secondary { background: transparent; color: var(--ink); }
+    .signin-btn.secondary:hover { background: var(--ink); color: var(--cream); border-color: var(--ink); }
 
     .signin-status {
       margin-top: 1rem;
@@ -624,21 +638,20 @@
           You appear as <span class="crimson" id="dnCurrent">&mdash;</span>
         </div>
         <div class="signin-blurb">
-          This is the name on your comments and posts. Names are drawn from a
-          list rather than typed &mdash; it protects your privacy, so no other
-          reader sees your real name, and it means nobody can take a name that
-          is already someone else&rsquo;s.
+          This is the name on your comments and posts. Choose your own, or let
+          us suggest a cricket one. Names are unique, so nobody can take yours.
         </div>
         <div class="signin-blurb" style="margin-bottom:0.8rem">
           <strong>Changing it updates your name everywhere you have posted</strong>,
-          including comments you wrote before.
+          including comments you wrote before. You can change it once a year.
         </div>
-        <div class="signin-form">
-          <button type="button" class="signin-btn" id="dnDrawBtn">
-            Show me three new names
-          </button>
+        <div class="signin-form" id="dnForm">
+          <label for="dnInput" class="visually-hidden" style="position:absolute;left:-9999px">New name</label>
+          <input type="text" id="dnInput" class="dn-input" maxlength="24"
+                 autocomplete="nickname" spellcheck="false" placeholder="Type a name">
+          <button type="button" class="signin-btn" id="dnSaveBtn">Save name</button>
+          <button type="button" class="signin-btn secondary" id="dnSuggestBtn">Suggest a name</button>
         </div>
-        <div id="dnChoices" class="hidden" style="margin-top:0.9rem"></div>
         <div id="dnStatus" class="hidden" style="margin-top:0.7rem;font-size:0.95rem"></div>
       </div>
 
@@ -688,6 +701,7 @@
   <script src="https://www.gstatic.com/firebasejs/13.0.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/13.0.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/13.0.0/firebase-functions-compat.js"></script>
 
   <script>
   (function(){
@@ -889,29 +903,27 @@
     });
 
     /* ==================================================================
-     * DISPLAY NAME — draw and claim   (2026-08-07)
+     * DISPLAY NAME — type your own, or take a suggestion   (2026-12-12)
      *
-     * The ONLY place a reader can change their name. It used to be the
-     * comment form's name box, which was fine while each comment froze its
-     * own copy — and became a trapdoor once bylines resolve at render, since
-     * one keystroke would rewrite the name on everything they had ever
-     * posted. A rename has to be deliberate, so it lives here and nowhere
-     * else.
+     * The ONLY place a reader can change their name. (It used to be the
+     * comment form's name box; bylines resolve at render, so one keystroke
+     * there would rewrite the name on everything they had ever posted. A
+     * rename has to be deliberate, so it lives here.)
      *
-     * NOTE ON DUPLICATION: the word lists and displayNameKey() below are a
-     * COPY of login.html's. There is no shared bundle for this and adding one
-     * is a build step this browser-only project does not have. If either copy
-     * changes, change both — a divergent key function is the dangerous half,
-     * because it would let two names normalise differently and both be
-     * claimed. The lists diverging is merely cosmetic.
+     * Readers can now type a name (IJ, 2026-12-12). Everything goes through
+     * the setDisplayName function (super-fortnight functions/displayNames.js),
+     * which checks it — length and characters, bad language, site and staff
+     * names, Test cricketers' names, email or web addresses — claims it for
+     * good in displayNames/, and updates publicProfiles/ and users/. The
+     * rules no longer let this page write a name itself. Names can be
+     * changed once a year; the account's first name doesn't count.
      *
-     * ORDER IS LOAD-BEARING: claim the NEW name before releasing the OLD one.
-     * Reversed, a failure between the two steps leaves the reader with no
-     * name and no claim, and the old name free for someone else to take.
-     * This way the worst case is a harmless orphaned claim.
+     * "Suggest a name" only fills the box with a drawn cricket name; the
+     * reader still presses Save, and the server checks it like any other.
+     * The word lists are a copy of the server's (cosmetic if they drift: the
+     * server checks whatever arrives).
      *
-     * This page uses the COMPAT SDK, not the modular one — hence
-     * db.collection(...).doc(...) rather than doc(db, ...).
+     * This page uses the COMPAT SDK — firebase.app().functions(...).
      * ================================================================== */
     const DN_ADJECTIVES = [
       'Cover','Square','Fine','Deep','Silly','Short','Long','Third','Golden','Silver',
@@ -932,11 +944,11 @@
 
     function dnRandomOf(a) { return a[Math.floor(Math.random() * a.length)]; }
     function dnGenerate() {
-      return dnRandomOf(DN_ADJECTIVES) + dnRandomOf(DN_NOUNS) +
-             (Math.floor(Math.random() * 900) + 100);
-    }
-    function dnKey(name) {
-      return String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      for (;;) {
+        const n = dnRandomOf(DN_ADJECTIVES) + dnRandomOf(DN_NOUNS) +
+                  (Math.floor(Math.random() * 900) + 100);
+        if (n.length <= 24) return n;
+      }
     }
 
     let dnUser = null;
@@ -948,6 +960,19 @@
       el.textContent = msg;
       el.classList.remove('hidden');
       el.style.color = isError ? '#8b1a1a' : 'inherit';
+    }
+
+    function dnDate(ms) {
+      return new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+
+    // Once a year: with a change still to wait for, the form is replaced by
+    // the date it opens again. Mirrors the server's rule (first name free).
+    function dnShowNextChange(ms) {
+      const form = document.getElementById('dnForm');
+      const locked = !!ms && ms > Date.now();
+      if (form) form.classList.toggle('hidden', locked);
+      if (locked) dnSay('You can change your name again from ' + dnDate(ms) + '.');
     }
 
     // The name line above the card. Hidden when there is no name yet
@@ -966,82 +991,70 @@
       if (!panel) return;
       panel.classList.remove('hidden');
 
-      // Read the reader's own users/{uid} — owner-read is permitted. Falls
-      // back to the projection, then to a dash; a missing name is not an
-      // error state, it is just an account that predates the generator.
+      // Read the reader's own users/{uid} — owner-read is permitted. A
+      // missing name is not an error state, just an account that predates
+      // the generator.
       db.collection('users').doc(user.uid).get().then(function (snap) {
-        dnCurrentName = (snap.exists && snap.data().displayName) || '';
+        const d = (snap.exists && snap.data()) || {};
+        dnCurrentName = (d.displayName && d.displayName !== 'Reader') ? d.displayName : '';
         const el = document.getElementById('dnCurrent');
-        if (el) el.textContent = dnCurrentName || '\u2014';
+        if (el) el.textContent = dnCurrentName || '—';
         showTgbName(dnCurrentName);
+        const last = d.displayNameChangedAt && d.displayNameChangedAt.toMillis
+          ? d.displayNameChangedAt.toMillis() : null;
+        if (dnCurrentName && last) dnShowNextChange(last + 365 * 864e5);
       }).catch(function () { /* leave the dash */ });
 
-      const drawBtn = document.getElementById('dnDrawBtn');
-      if (drawBtn) drawBtn.addEventListener('click', dnDraw);
-    }
-
-    function dnDraw() {
-      const wrap = document.getElementById('dnChoices');
-      if (!wrap) return;
-      const names = [dnGenerate(), dnGenerate(), dnGenerate()];
-      wrap.innerHTML = '';
-      names.forEach(function (name) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'signin-btn';
-        b.style.cssText = 'display:block;width:100%;margin-bottom:0.4rem';
-        b.textContent = name;
-        b.addEventListener('click', function () { dnPick(name, wrap); });
-        wrap.appendChild(b);
-      });
-      wrap.classList.remove('hidden');
-      dnSay('Pick one, or draw again.');
-    }
-
-    async function dnPick(name, wrap) {
-      if (!dnUser) return;
-      wrap.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
-      dnSay('Saving\u2026');
-
-      const newKey = dnKey(name);
-
-      try {
-        // 1. CLAIM FIRST. A taken name fails here as permission-denied,
-        //    because the rules deny update and only create matches a
-        //    document that does not exist yet.
-        await db.collection('displayNames').doc(newKey).set({
-          uid: dnUser.uid,
-          displayName: name,
-          claimedAt: firebase.firestore.FieldValue.serverTimestamp()
+      const save = document.getElementById('dnSaveBtn');
+      if (save && !save.dataset.bound) {
+        save.dataset.bound = '1';
+        save.addEventListener('click', dnSave);
+        document.getElementById('dnSuggestBtn').addEventListener('click', function () {
+          const input = document.getElementById('dnInput');
+          input.value = dnGenerate();
+          input.focus();
+          dnSay('Press Save name to keep it, or suggest another.');
         });
+        document.getElementById('dnInput').addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') { e.preventDefault(); dnSave(); }
+        });
+      }
+    }
 
-        // 2. Publish the projection — this is what every byline reads, so
-        //    the rename is visible from here on.
-        await db.collection('publicProfiles').doc(dnUser.uid)
-                .set({ displayName: name });
+    async function dnSave() {
+      if (!dnUser) return;
+      const input = document.getElementById('dnInput');
+      const save = document.getElementById('dnSaveBtn');
+      const name = input.value.replace(/\s+/g, ' ').trim();
+      if ([...name].length < 3) { dnSay('Names need at least 3 characters.', true); return; }
+      if (dnCurrentName && name === dnCurrentName) { dnSay('That is already your name.'); return; }
 
-        // 3. Update the canonical record.
-        await db.collection('users').doc(dnUser.uid)
-                .set({ displayName: name }, { merge: true });
-
-        // 4. [2026-10-30, IJ] The OLD claim is KEPT, not released. A name a
-        //    reader has used must never go to someone else (it would confuse
-        //    anyone who knew it from comments, BTS or the leaderboard). The
-        //    claim stays pointing at this uid; closure retires it for good
-        //    (deleteReaderAccount). The rules now allow only admins to delete.
-
-        dnCurrentName = name;
+      save.disabled = true;
+      dnSay('Saving…');
+      try {
+        const call = firebase.app().functions('us-central1').httpsCallable('setDisplayName');
+        const res = await call({ name: name });
+        const saved = res.data.displayName;
+        dnCurrentName = saved;
         const cur = document.getElementById('dnCurrent');
-        if (cur) cur.textContent = name;
-        showTgbName(name);
-        wrap.classList.add('hidden');
-        dnSay('Done. You now appear as ' + name + ' everywhere you have posted.');
+        if (cur) cur.textContent = saved;
+        showTgbName(saved);
+        input.value = '';
+        dnSay('Done. You now appear as ' + saved + ' everywhere you have posted.');
+        if (res.data.nextChangeAt) {
+          const form = document.getElementById('dnForm');
+          if (form) form.classList.add('hidden');
+          dnSay('Done. You now appear as ' + saved + ' everywhere you have posted. ' +
+                'You can change it again from ' + dnDate(res.data.nextChangeAt) + '.');
+        }
       } catch (e) {
-        // Almost always means the drawn name was taken between generating and
-        // claiming. Drawing again is the fix, so say that rather than showing
-        // a permission error the reader cannot act on.
-        wrap.querySelectorAll('button').forEach(function (b) { b.disabled = false; });
-        dnSay('That name was just taken. Draw again.', true);
+        // The function's messages are written for readers ("That name is
+        // taken", "That's a Test cricketer's name" ...). Anything else is a
+        // connection problem.
+        const known = e && /invalid-argument|already-exists|failed-precondition/.test(e.code || '');
+        dnSay(known ? e.message : 'Couldn’t save your name just now. Please try again.', true);
+      } finally {
+        save.disabled = false;
       }
     }
 
