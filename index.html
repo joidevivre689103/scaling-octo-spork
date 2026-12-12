@@ -1844,7 +1844,7 @@ function cardLine(a) { return teaserOf(a) || (a && a.summary) || ''; }
     // config/mostRead every hour. Before this it was simply the four newest.
     // Any published article can appear, however old (2026-12-11): the
     // ranking is this week's views, not all-time. If that list has fewer
-    // than four (a quiet week, or it can't be read), the newest articles
+    // than eight (a quiet week, or it can't be read), the newest articles
     // fill the rest, so the box is never empty.
     let rankedIds = [];
     try {
@@ -1854,10 +1854,12 @@ function cardLine(a) { return teaserOf(a) || (a && a.summary) || ''; }
       }
     } catch (e) { /* fall back to newest */ }
     const byId = new Map(allPublished.map(a => [String(a.id), a]));
-    // publishMostRead saves up to eight ids; the box shows four.
-    const mostRead = rankedIds.map(id => byId.get(id)).filter(Boolean).slice(0, 4);
+    // Eight in the box (IJ, 2026-12-12: more useful as the archive grows),
+    // the same eight publishMostRead saves.
+    const MOST_READ_COUNT = 8;
+    const mostRead = rankedIds.map(id => byId.get(id)).filter(Boolean).slice(0, MOST_READ_COUNT);
     for (const a of allPublished) {
-      if (mostRead.length >= 4) break;
+      if (mostRead.length >= MOST_READ_COUNT) break;
       if (!mostRead.includes(a)) mostRead.push(a);
     }
     const sidebarSection = document.querySelector('.sidebar-section');

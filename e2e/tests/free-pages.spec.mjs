@@ -1,10 +1,10 @@
 // Free pages: no account needed.
 import { test, expect } from '@playwright/test';
 
-test('homepage: Most Read lists four articles', async ({ page }) => {
+test('homepage: Most Read lists eight articles', async ({ page }) => {
   await page.goto('/');
   const box = page.locator('.sidebar-section').filter({ hasText: 'Most Read' });
-  await expect(box.locator('.sidebar-item')).toHaveCount(4);
+  await expect(box.locator('.sidebar-item')).toHaveCount(8);
   const links = await box.locator('.sidebar-item a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
   links.forEach((h) => expect(h).toMatch(/^\/a\/[^/]+\/$/));
 });
