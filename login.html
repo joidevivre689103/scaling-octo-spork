@@ -425,13 +425,6 @@
           <label for="signup-password2">Confirm password</label>
           <input type="password" id="signup-password2" autocomplete="new-password" minlength="8" required>
         </div>
-        <!-- Name on the site (2026-12-12). Optional: blank gets a drawn cricket
-             name, as before. Checked by the setDisplayName function. -->
-        <div class="field">
-          <label for="signup-name">Your name on the site <span style="font-weight:400">(optional)</span></label>
-          <input type="text" id="signup-name" autocomplete="nickname" maxlength="24" spellcheck="false">
-          <div class="hint">Shown on your comments. Leave it blank and we&rsquo;ll give you a cricket name. You can change it later.</div>
-        </div>
         <!-- Newsletter opt-in (2026-10-23). Unticked by default: ticking it is the
              consent. MailerLite's double opt-in then sends the confirmation email,
              as for every other signup box. Never blocks account creation. -->
@@ -635,64 +628,30 @@
     }
 
     /* ====================================================================
-     * DISPLAY NAMES — CHOSEN OR DRAWN, NEVER DERIVED FROM THE EMAIL
+     * DISPLAY NAMES — DRAWN, NEVER DERIVED FROM THE EMAIL
      *
      * Before 2026-08-07 a name was derived from the email address
      * ('joseph.ivan@gmail.com' → 'Joseph Ivan') and published on
-     * world-readable comments. Names were then DRAWN from a word list
-     * (CoverDriveCorvid417) and claimed from this page.
+     * world-readable comments. Since then every account gets a DRAWN cricket
+     * name (CoverDriveCorvid417).
      *
-     * 2026-12-12 (IJ): readers may type their own name at signup. It's
-     * optional; blank still gets a drawn one. Every name, typed or drawn, is
-     * set by the setDisplayName function (super-fortnight
-     * functions/displayNames.js), which checks it (length and characters,
-     * bad language, site and staff names, Test cricketers' names, email or
-     * web addresses), claims it for good in displayNames/, and writes
-     * publicProfiles/ and users/. The rules no longer let a browser write a
-     * name, so nothing here can skip those checks.
-     *
-     * A typed name is checked BEFORE the account is created ({check:true},
-     * which works signed out), so a reader isn't left with an account and a
-     * refused name. If it's taken in the moment between the check and the
-     * save, the account gets a drawn name and the reader is told they can
-     * change it (the first name doesn't count against the once-a-year rule).
+     * 2026-12-12 (IJ): the name is set by the setDisplayName function
+     * (super-fortnight functions/displayNames.js); the rules no longer let a
+     * browser write one. Readers can draw again, or build a name from our
+     * word and nickname lists, on subscribed.html. Typed names were tried and
+     * dropped the same day: they let anyone pose as a real person.
      * ==================================================================== */
     const setDisplayNameFn = httpsCallable(getFunctions(app, 'us-central1'), 'setDisplayName');
 
-    /** Would this name be accepted? null if yes, else the reason to show. */
-    async function checkDisplayName(name) {
+    /** Give the account a drawn name. Never throws: an account with no name
+     *  can get one on subscribed.html. Call after users/{uid} exists. */
+    async function assignDisplayName() {
       try {
-        await setDisplayNameFn({ name: name, check: true });
-        return null;
-      } catch (e) {
-        // Only the function's own verdicts block signup. If it can't be
-        // reached, carry on: the name is checked again when it is saved.
-        if (/invalid-argument|already-exists/.test((e && e.code) || '')) return e.message;
-        console.warn('[login] name check unavailable (non-fatal):', e);
-        return null;
-      }
-    }
-
-    /**
-     * Set the account's name: the typed one, or a drawn one if blank or if
-     * the typed one fails. Returns { name, fellBack }. Never throws — an
-     * account with no name can choose one on subscribed.html.
-     */
-    async function assignDisplayName(typed) {
-      if (typed) {
-        try {
-          const r = await setDisplayNameFn({ name: typed });
-          return { name: r.data.displayName, fellBack: false };
-        } catch (e) {
-          console.warn('[login] typed name not saved, drawing one:', e && e.message);
-        }
-      }
-      try {
-        const r = await setDisplayNameFn({ name: '' });
-        return { name: r.data.displayName, fellBack: !!typed };
+        const r = await setDisplayNameFn({ draw: true });
+        return r.data.displayName;
       } catch (e) {
         console.warn('[login] could not set a display name (non-fatal):', e);
-        return { name: null, fellBack: !!typed };
+        return null;
       }
     }
 
@@ -1007,7 +966,7 @@
               emailKey: encodeEmailKey(user.email || email),
               createdAt: serverTimestamp()
             });
-            await assignDisplayName('');
+            await assignDisplayName();
             console.log('[login] backfilled users/' + user.uid);
           }
         } catch (backfillErr) {
@@ -1064,24 +1023,7 @@
       if (pw1.length < 8) { showMsg('signup', 'error', 'Password must be at least 8 characters.'); return; }
       if (pw1 !== pw2) { showMsg('signup', 'error', 'Passwords don\u2019t match.'); return; }
 
-      // Optional name (2026-12-12). Checked before the account exists, so a
-      // refused name doesn't leave the reader with an account to fix.
-      const typedName = document.getElementById('signup-name').value.replace(/\s+/g, ' ').trim();
-      if (typedName && [...typedName].length < 3) {
-        showMsg('signup', 'error', 'Names need at least 3 characters, or leave it blank.');
-        return;
-      }
-
       setBtnLoading(btn, true, 'Create account');
-      if (typedName) {
-        const problem = await checkDisplayName(typedName);
-        if (problem) {
-          setBtnLoading(btn, false, 'Create account');
-          showMsg('signup', 'error', problem);
-          return;
-        }
-      }
-      let nameNote = '';
       try {
         const cred = await createUserWithEmailAndPassword(auth, email, pw1);
         const user = cred.user;
@@ -1106,13 +1048,8 @@
           console.error('[login] users/{uid} write failed (non-fatal):', writeErr);
         }
         // The name, after the users doc exists (setDisplayName adds it there
-        // and to publicProfiles). Never fatal: an account with no name can
-        // choose one on subscribed.html.
-        const named = await assignDisplayName(typedName);
-        if (named.fellBack && named.name) {
-          nameNote = ' That name was just taken, so for now you\u2019re ' + named.name +
-                     '. You can change it from your account page.';
-        }
+        // and to publicProfiles). Never fatal.
+        await assignDisplayName();
 
         // Bust the prelaunch-guard's cached "denied" verdict so the next
         // gated page does a fresh check with the new auth state.
@@ -1136,15 +1073,13 @@
         const pg = await claimPreGrant(user);
         if (pg === 'verify-sent' || pg === 'verify-wait') {
           setBtnLoading(btn, false, 'Create account');
-          showMsg('signup', 'success', 'Account created.' + nameNote + ' ' + preGrantWaitingText(email) +
+          showMsg('signup', 'success', 'Account created. ' + preGrantWaitingText(email) +
             (wantsNewsletter ? ' (The newsletter sends its own confirmation too.)' : ''));
           return;
         }
         showMsg('signup', 'success', (wantsNewsletter
           ? 'Account created. Check your inbox to confirm the newsletter.'
-          : 'Account created.') + nameNote + ' Redirecting\u2026');
-        // A name note needs a moment to be read before the page moves on.
-        if (nameNote) await new Promise((r) => setTimeout(r, 4000));
+          : 'Account created.') + ' Redirecting\u2026');
         location.replace(RETURN_URL);
       } catch (err) {
         setBtnLoading(btn, false, 'Create account');
@@ -1277,7 +1212,7 @@
                 emailKey: encodeEmailKey(user.email || resetConfirmEmail),
                 createdAt: serverTimestamp()
               });
-              await assignDisplayName('');
+              await assignDisplayName();
               console.log('[login] backfilled users/' + user.uid + ' on reset-confirm');
             }
           } catch (backfillErr) {

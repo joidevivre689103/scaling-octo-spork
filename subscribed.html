@@ -279,6 +279,8 @@
     }
     .dn-input:focus { outline: 2px solid var(--crimson); outline-offset: 1px; }
     .signin-btn.secondary { background: transparent; color: var(--ink); }
+    .dn-label { font-size: 0.85rem; text-align: left; margin-bottom: -0.45rem; color: var(--ink); }
+    .dn-preview { font-size: 0.98rem; text-align: left; word-break: break-word; }
     .signin-btn.secondary:hover { background: var(--ink); color: var(--cream); border-color: var(--ink); }
 
     .signin-status {
@@ -638,22 +640,27 @@
           You appear as <span class="crimson" id="dnCurrent">&mdash;</span>
         </div>
         <div class="signin-blurb">
-          This is the name on your comments and posts. Choose your own, or draw
-          a cricket one. Names are unique, so nobody can take yours.
+          This is the name on your comments and posts. Build your own from our
+          cricket words and player nicknames, or draw one at random. Names are
+          unique, so nobody can take yours.
         </div>
         <div class="signin-blurb" style="margin-bottom:0.8rem">
           <strong>Changing it updates your name everywhere you have posted</strong>,
-          including comments you wrote before. Draw a new cricket name whenever
-          you like; choose your own once a year.
+          including comments you wrote before. Draw a random name whenever you
+          like; build your own once a year.
         </div>
         <div class="signin-form">
           <div id="dnOwn" class="signin-form" style="max-width:none;margin:0">
-            <label for="dnInput" class="visually-hidden" style="position:absolute;left:-9999px">New name</label>
-            <input type="text" id="dnInput" class="dn-input" maxlength="24"
-                   autocomplete="nickname" spellcheck="false" placeholder="Type a name">
-            <button type="button" class="signin-btn" id="dnSaveBtn">Save my name</button>
+            <label class="dn-label" for="dnFirst">First word</label>
+            <select id="dnFirst" class="dn-input"></select>
+            <label class="dn-label" for="dnSecond">Second word or nickname</label>
+            <select id="dnSecond" class="dn-input"></select>
+            <label class="dn-label" for="dnNum">Number (1&ndash;999)</label>
+            <input type="number" id="dnNum" class="dn-input" min="1" max="999" step="1" inputmode="numeric">
+            <div class="dn-preview">Your name: <strong id="dnPreview">&mdash;</strong></div>
+            <button type="button" class="signin-btn" id="dnSaveBtn">Save this name</button>
           </div>
-          <button type="button" class="signin-btn secondary" id="dnDrawBtn">Draw a cricket name</button>
+          <button type="button" class="signin-btn secondary" id="dnDrawBtn">Draw a random name</button>
         </div>
         <div id="dnStatus" class="hidden" style="margin-top:0.7rem;font-size:0.95rem"></div>
       </div>
@@ -906,31 +913,30 @@
     });
 
     /* ==================================================================
-     * DISPLAY NAME — type your own, or take a suggestion   (2026-12-12)
+     * DISPLAY NAME — build your own, or draw one   (2026-12-12)
      *
      * The ONLY place a reader can change their name. (It used to be the
      * comment form's name box; bylines resolve at render, so one keystroke
      * there would rewrite the name on everything they had ever posted. A
      * rename has to be deliberate, so it lives here.)
      *
-     * Readers can now type a name (IJ, 2026-12-12). Everything goes through
-     * the setDisplayName function (super-fortnight functions/displayNames.js),
-     * which checks it — length and characters, bad language, site and staff
-     * names, Test cricketers' names, email or web addresses — claims it for
-     * good in displayNames/, and updates publicProfiles/ and users/. The
-     * rules no longer let this page write a name itself. Names can be
-     * changed once a year; the account's first name doesn't count.
+     * Readers BUILD a name from our lists (IJ, 2026-12-12): a first word, a
+     * second word or a player nickname, and a number from 1 to 999, e.g.
+     * SillyDainty183. Typed names were tried and dropped the same day,
+     * because they let anyone pose as a real person. The lists come from the
+     * setDisplayName function (super-fortnight functions/displayNames.js),
+     * which also checks and saves every change; the rules don't let this
+     * page write a name itself.
      *
-     * Two kinds of change (IJ, 2026-12-12): "Draw a cricket name" asks the
-     * server for a drawn name and saves it at once — any time, no limit.
-     * "Save my name" saves a typed name — once a year (the account's first
-     * name doesn't count). When the year isn't up, only the typed-name box
-     * is hidden; drawing stays available.
+     * "Draw a random name" saves a drawn name at once, any time. "Save this
+     * name" saves a built one, once a year (the account's first name doesn't
+     * count). When the year isn't up, only the builder is hidden.
      *
      * This page uses the COMPAT SDK — firebase.app().functions(...).
      * ================================================================== */
     let dnUser = null;
     let dnCurrentName = '';
+    let dnListsLoaded = false;
 
     function dnSay(msg, isError) {
       const el = document.getElementById('dnStatus');
@@ -944,14 +950,14 @@
       return new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
     }
 
-    // Own name once a year: until then the typed-name box is replaced by
-    // the date it opens again. Drawing stays. Mirrors the server's rule.
+    // Built name once a year: until then the builder is replaced by the date
+    // it opens again. Drawing stays. Mirrors the server's rule.
     let dnOwnNote = '';
     function dnShowNextOwn(ms) {
       const own = document.getElementById('dnOwn');
       const locked = !!ms && ms > Date.now();
       if (own) own.classList.toggle('hidden', locked);
-      dnOwnNote = locked ? 'You can choose your own name again from ' + dnDate(ms) + '.' : '';
+      dnOwnNote = locked ? 'You can build a new name from ' + dnDate(ms) + '.' : '';
       if (dnOwnNote) dnSay(dnOwnNote);
     }
 
@@ -959,12 +965,11 @@
       return firebase.app().functions('us-central1').httpsCallable('setDisplayName')(data);
     }
 
-    // The function's messages are written for readers ("That name is taken",
-    // "That's a Test cricketer's name" ...). Anything else is a connection
-    // problem.
+    // The function's messages are written for readers ("That name is taken.
+    // Try another number." ...). Anything else is a connection problem.
     function dnError(e) {
       const known = e && /invalid-argument|already-exists|failed-precondition/.test(e.code || '');
-      dnSay(known ? e.message : 'Couldn\u2019t save your name just now. Please try again.', true);
+      dnSay(known ? e.message : 'Couldn’t save your name just now. Please try again.', true);
     }
 
     function dnSaved(res, how) {
@@ -979,14 +984,43 @@
             (how === 'drawn' ? ' Not keen? Draw again.' : ''));
     }
 
-    // The name line above the card. Hidden when there is no name yet
-    // (an account from before the generator), rather than showing a dash.
-    function showTgbName(name) {
-      const line = document.getElementById('tgbName');
-      const val = document.getElementById('tgbNameValue');
-      if (!line || !val) return;
-      val.textContent = name || '';
-      line.classList.toggle('hidden', !name);
+    function dnOption(value, label) {
+      const o = document.createElement('option');
+      o.value = value;
+      o.textContent = label;
+      return o;
+    }
+
+    function dnUpdatePreview() {
+      const f = document.getElementById('dnFirst').value;
+      const sw = document.getElementById('dnSecond').value;
+      const n = parseInt(document.getElementById('dnNum').value, 10);
+      const ok = f && sw && Number.isInteger(n) && n >= 1 && n <= 999;
+      document.getElementById('dnPreview').textContent = ok ? f + sw + n : '—';
+    }
+
+    // Fill the pickers from the server's lists. Nicknames show whose they
+    // are, e.g. "Dainty (Bert Ironmonger)".
+    async function dnLoadLists() {
+      if (dnListsLoaded) return;
+      const res = await dnCall({ lists: true });
+      const L = res.data;
+      const first = document.getElementById('dnFirst');
+      const second = document.getElementById('dnSecond');
+      first.innerHTML = '';
+      second.innerHTML = '';
+      first.appendChild(dnOption('', 'Choose…'));
+      L.first.forEach(function (w) { first.appendChild(dnOption(w, w)); });
+      second.appendChild(dnOption('', 'Choose…'));
+      const words = document.createElement('optgroup');
+      words.label = 'Cricket words';
+      L.second.forEach(function (w) { words.appendChild(dnOption(w, w)); });
+      const nicks = document.createElement('optgroup');
+      nicks.label = 'Player nicknames';
+      L.nicknames.forEach(function (p) { nicks.appendChild(dnOption(p[0], p[0] + ' (' + p[1] + ')')); });
+      second.appendChild(words);
+      second.appendChild(nicks);
+      dnListsLoaded = true;
     }
 
     function initDisplayNamePanel(user) {
@@ -1008,31 +1042,42 @@
         if (dnCurrentName && last) dnShowNextOwn(last + 365 * 864e5);
       }).catch(function () { /* leave the dash */ });
 
+      dnLoadLists().catch(function () {
+        dnSay('Couldn’t load the name lists just now. Drawing a random name still works.', true);
+      });
+
       const save = document.getElementById('dnSaveBtn');
       if (save && !save.dataset.bound) {
         save.dataset.bound = '1';
         save.addEventListener('click', dnSave);
         document.getElementById('dnDrawBtn').addEventListener('click', dnDraw);
-        document.getElementById('dnInput').addEventListener('keydown', function (e) {
-          if (e.key === 'Enter') { e.preventDefault(); dnSave(); }
+        ['dnFirst', 'dnSecond', 'dnNum'].forEach(function (id) {
+          const el = document.getElementById(id);
+          el.addEventListener('change', dnUpdatePreview);
+          el.addEventListener('input', dnUpdatePreview);
         });
       }
     }
 
     async function dnSave() {
       if (!dnUser) return;
-      const input = document.getElementById('dnInput');
+      const parts = {
+        first: document.getElementById('dnFirst').value,
+        second: document.getElementById('dnSecond').value,
+        number: parseInt(document.getElementById('dnNum').value, 10)
+      };
+      if (!parts.first || !parts.second) { dnSay('Pick both words first.', true); return; }
+      if (!Number.isInteger(parts.number) || parts.number < 1 || parts.number > 999) {
+        dnSay('Pick a number from 1 to 999.', true); return;
+      }
+      if (parts.first + parts.second + parts.number === dnCurrentName) {
+        dnSay('That is already your name.'); return;
+      }
       const save = document.getElementById('dnSaveBtn');
-      const name = input.value.replace(/\s+/g, ' ').trim();
-      if ([...name].length < 3) { dnSay('Names need at least 3 characters.', true); return; }
-      if (dnCurrentName && name === dnCurrentName) { dnSay('That is already your name.'); return; }
-
       save.disabled = true;
-      dnSay('Saving\u2026');
+      dnSay('Saving…');
       try {
-        const res = await dnCall({ name: name });
-        input.value = '';
-        dnSaved(res, 'own');
+        dnSaved(await dnCall({ parts: parts }), 'built');
       } catch (e) {
         dnError(e);
       } finally {
@@ -1044,14 +1089,24 @@
       if (!dnUser) return;
       const btn = document.getElementById('dnDrawBtn');
       btn.disabled = true;
-      dnSay('Drawing\u2026');
+      dnSay('Drawing…');
       try {
-        dnSaved(await dnCall({ name: '' }), 'drawn');
+        dnSaved(await dnCall({ draw: true }), 'drawn');
       } catch (e) {
         dnError(e);
       } finally {
         btn.disabled = false;
       }
+    }
+
+    // The name line above the card. Hidden when there is no name yet
+    // (an account from before the generator), rather than showing a dash.
+    function showTgbName(name) {
+      const line = document.getElementById('tgbName');
+      const val = document.getElementById('tgbNameValue');
+      if (!line || !val) return;
+      val.textContent = name || '';
+      line.classList.toggle('hidden', !name);
     }
 
     // ────────────────────────────────────────────────────────────
