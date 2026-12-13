@@ -231,6 +231,9 @@ body.sc-open #ct-auth-status{display:none}
   transition:border-color 0.2s;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
 .ms-trigger:hover{border-color:var(--border2)}
+/* City/Ground before both groups are chosen (QA review, 2026-12-12) */
+.ms-disabled .ms-trigger{opacity:.5;cursor:not-allowed}
+.ms-disabled .ms-trigger:hover{border-color:inherit}
 .ms-trigger.ms-open{border-color:var(--accent)}
 .ms-trigger .ms-placeholder{color:var(--text3);font-weight:500}
 .ms-panel{
@@ -1128,6 +1131,27 @@ function createMultiSelect(id, options, allLabel, onChange, {singleOnly=false, s
       const skip = new Set(codes || []);
       api.set(options.filter(o => !skip.has(o.code)).map(o => o.code), {all:true});
     },
+    // Replace the option list (QA review, 2026-12-12: City and Ground only
+    // offer places the chosen groups actually played at). Anything still
+    // ticked stays listed so it can be unticked. Skipped when nothing
+    // changed, so an open panel isn't rebuilt under the pointer.
+    setOptions(next){
+      const keep = options.filter(o => sel.has(o.code) && !next.some(n => n.code === o.code));
+      const list = next.concat(keep).sort((a, b) => String(a.label).localeCompare(String(b.label)));
+      const same = list.length === options.length && list.every((o, i) => o.code === options[i].code);
+      if (same) return;
+      options.length = 0;
+      list.forEach(o => options.push(o));
+      buildPanel(); render();
+    },
+    // Greyed out and unclickable, e.g. City and Ground until both groups are
+    // chosen (QA review, 2026-12-12).
+    setDisabled(on, hint){
+      root.classList.toggle('ms-disabled', !!on);
+      trigger.disabled = !!on;
+      trigger.title = on ? (hint || '') : '';
+      if (on) closePanel();
+    },
   };
 
   function buildPanel(){
@@ -1652,6 +1676,7 @@ function updateResults() {
 
   // Empty on either side → show prompt
   if (t1Set.length === 0 || t2Set.length === 0) {
+    syncVenueEnabled();
     noData.innerHTML = '<div class="nd-icon">🏏</div><div>Select countries on both sides to see head-to-head records</div>';
     noData.style.display = 'block';
     results.classList.remove('visible');
@@ -1959,9 +1984,22 @@ function renderPeriodCompare(periods, matches, label1, label2) {
   title.style.display = '';
 }
 
+// City and Ground only make sense once both groups are chosen (QA review,
+// 2026-12-12): until then they're greyed out and cleared. Returns whether
+// both groups are chosen.
+function syncVenueEnabled() {
+  const bothGroups = ms1.get().length > 0 && ms2.get().length > 0;
+  [msCity, msGround].forEach(m => {
+    if (!m) return;
+    if (!bothGroups && m.size()) m.set([]);
+    m.setDisabled(!bothGroups, 'Choose Group 1 and Group 2 first');
+  });
+  return bothGroups;
+}
+
 function renderTable() {
   const t1Set = ms1.get(), t2Set = ms2.get();
-  if (t1Set.length === 0 || t2Set.length === 0 || !currentMatches) return;
+  if (!syncVenueEnabled() || !currentMatches) return;
 
   const filter = document.getElementById('filterResult').value;
   const allVsAll = isAllVsAll();
@@ -2017,8 +2055,14 @@ function renderTable() {
   const eras = msEra ? msEra.get() : [];
   if (eras.length) yearFiltered = yearFiltered.filter(m => eraOkFor(m, eras));
   yearFiltered = yearFiltered.filter(yearWtcOk);
+  // City offers only the cities these matches were played in, and Ground
+  // only the grounds in the chosen cities (QA review, 2026-12-12) — so New
+  // Zealand at home no longer lists Abu Dhabi, and a pick can't come up empty.
+  const venueOpts = list => [...new Set(list.filter(Boolean))].map(v => ({ code: v, label: v }));
+  if (msCity) msCity.setOptions(venueOpts(yearFiltered.map(m => m.venue)));
   const cities = msCity ? msCity.get() : [];
   if (cities.length) yearFiltered = yearFiltered.filter(m => cities.includes(m.venue));
+  if (msGround) msGround.setOptions(venueOpts(yearFiltered.map(m => m.ground)));
   const grounds = msGround ? msGround.get() : [];
   if (grounds.length) yearFiltered = yearFiltered.filter(m => grounds.includes(m.ground));
 

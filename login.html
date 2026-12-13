@@ -181,6 +181,18 @@
       color: var(--ink-faint);
     }
 
+    /* Show password (QA review, 2026-12-12): a "Show" button inside each
+       password box, added by the script at the end of the page. */
+    .pw-wrap { position: relative; }
+    .pw-wrap input { padding-right: 64px; }
+    .pw-toggle {
+      position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+      font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 600;
+      color: var(--crimson); background: none; border: 0; padding: 6px 8px;
+      cursor: pointer;
+    }
+    .pw-toggle:focus-visible { outline: 2px solid var(--crimson); outline-offset: 1px; }
+
     /* Newsletter opt-in on Create account (2026-10-23) */
     .nl-opt {
       display: flex;
@@ -818,12 +830,33 @@
     // reset link should still be able to finish the reset.
     // -------------------------------------------------------------------
 
+    // Exception 2 (2026-12-12, QA review): sent here BY THE GATE (?gate=1).
+    // On a slow load a signed-in reader's session can finish loading only
+    // after feature-flags.js has given up and sent them here. They didn't
+    // ask to sign in, so the panel just confused them ("I'd only just signed
+    // in"). Send them straight back. Once per minute per tab at most, so this
+    // can never loop (the gate's own bounce breaker also reveals the page on
+    // a second bounce).
+    const FROM_GATE = params.get('gate') === '1';
+    const GATE_RETURN_KEY = 'ct_gate_autoreturn_v1';
+    function mayAutoReturn() {
+      try {
+        const last = Number(sessionStorage.getItem(GATE_RETURN_KEY) || 0);
+        if (Date.now() - last < 60 * 1000) return false;
+        sessionStorage.setItem(GATE_RETURN_KEY, String(Date.now()));
+      } catch (e) { /* no storage: still once, since the gate breaker caps it */ }
+      return true;
+    }
+
     let initialAuthChecked = false;
     onAuthStateChanged(auth, user => {
       if (!initialAuthChecked) {
         initialAuthChecked = true;
         if (IS_VERIFY_EMAIL) {
           handleVerifyEmailLoad(user);
+        } else if (user && !IS_RESET_CONFIRM && FROM_GATE && mayAutoReturn()) {
+          Promise.resolve().then(() => claimPreGrant(user)).catch(() => {})
+            .then(() => location.replace(RETURN_URL));
         } else if (user && !IS_RESET_CONFIRM) {
           showAlreadySignedInPanel(user);
         }
@@ -1289,5 +1322,33 @@
        injector exception list, so it's added by hand here. Load-order tolerant:
        it reuses the modular Firebase app via getApp() once initialized. -->
   <script src="/ct-tracker.js" async></script>
+<script>
+  // Show password (QA review, 2026-12-12). Every password box on the page
+  // (sign in, create account, reset) gets a Show / Hide button. Plain script,
+  // no Firebase involved.
+  (function () {
+    document.querySelectorAll('input[type="password"]').forEach(function (input) {
+      var wrap = document.createElement('div');
+      wrap.className = 'pw-wrap';
+      input.parentNode.insertBefore(wrap, input);
+      wrap.appendChild(input);
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pw-toggle';
+      btn.textContent = 'Show';
+      btn.setAttribute('aria-label', 'Show password');
+      btn.setAttribute('aria-pressed', 'false');
+      btn.addEventListener('click', function () {
+        var show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.textContent = show ? 'Hide' : 'Show';
+        btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+        input.focus();
+      });
+      wrap.appendChild(btn);
+    });
+  })();
+</script>
 </body>
 </html>

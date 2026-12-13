@@ -497,6 +497,8 @@ function resetFilters() {
 function sortData() {
   filtered.sort((a, b) => {
     let av = a[sortKey], bv = b[sortKey];
+    // The Player column shows full names, so it sorts by them (2026-12-12).
+    if (sortKey === 'name') { av = a.fullName || a.name; bv = b.fullName || b.name; }
     if (av == null) av = sortDir === 'desc' ? -Infinity : Infinity;
     if (bv == null) bv = sortDir === 'desc' ? -Infinity : Infinity;
     if (typeof av === 'string') return sortDir === 'desc' ? bv.localeCompare(av) : av.localeCompare(bv);
@@ -649,7 +651,10 @@ function render() {
   document.getElementById('tBody').innerHTML = slice.map((p, i) => {
     return '<tr>' + cols.map(c => {
       if (c.key === '_rank')    return `<td class="rank">${start + i + 1}</td>`;
-      if (c.key === 'name')     return `<td class="player-name" title="${p.fullName}">${(window.CTPlayer?CTPlayer.link(p.id,p.name,p.fullName):p.name)}</td>`;
+      // Full name shown, scorecard name in the tooltip (QA review, 2026-12-12:
+      // "Allan Border", not "AR Border").
+      if (c.key === 'name')     { const shown = p.fullName || p.name;
+                                  return `<td class="player-name" title="${p.name}">${(window.CTPlayer?CTPlayer.link(p.id,shown,p.name):shown)}</td>`; }
       if (c.key === 'country')  return `<td class="country">${p.country}</td>`;
       if (c.key === '_wld') {
         return `<td class="result-cell">

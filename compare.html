@@ -855,7 +855,7 @@ header.header{display:none !important}
     <div class="sel-card" id="c1">
       <div class="sel-pcolor" style="color:var(--p1);background:var(--p1)"></div>
       <div class="sel-label" style="margin-left:18px">Player 1</div>
-      <input class="sel-input" id="s1" placeholder="Search by name or country..." autocomplete="off">
+      <input class="sel-input" id="s1" placeholder="Search player..." autocomplete="off">
       <button class="sel-clear" id="x1" onclick="clearP(1)">&times;</button>
       <div class="dd" id="d1"></div>
       <div class="sel-info" id="i1"><div class="si-name" id="n1"></div><div class="si-meta" id="m1"></div></div>
@@ -863,7 +863,7 @@ header.header{display:none !important}
     <div class="sel-card" id="c2">
       <div class="sel-pcolor" style="color:var(--p2);background:var(--p2)"></div>
       <div class="sel-label" style="margin-left:18px">Player 2</div>
-      <input class="sel-input" id="s2" placeholder="Search by name or country..." autocomplete="off">
+      <input class="sel-input" id="s2" placeholder="Search player..." autocomplete="off">
       <button class="sel-clear" id="x2" onclick="clearP(2)">&times;</button>
       <div class="dd" id="d2"></div>
       <div class="sel-info" id="i2"><div class="si-name" id="n2"></div><div class="si-meta" id="m2"></div></div>
@@ -1358,7 +1358,9 @@ function doSearch(n){
   const q=inp.value.trim().toLowerCase();
   if(q.length<2){dd.classList.remove('open');return}
   const already=sel.filter(Boolean).map(p=>p.id);
-  const m=PLAYERS.filter(p=>!already.includes(p.id)&&((p.name||'').toLowerCase().includes(q)||(p.fullName||'').toLowerCase().includes(q)||(p.country||'').toLowerCase().includes(q))).slice(0,15);
+  // Players only (QA review, 2026-12-12): searching by country matched the
+  // first fifteen players of that country, all from the 1930s.
+  const m=PLAYERS.filter(p=>!already.includes(p.id)&&((p.name||'').toLowerCase().includes(q)||(p.fullName||'').toLowerCase().includes(q))).slice(0,15);
   dd.innerHTML=m.map(p=>`<div class="dd-item" onpointerdown="event.preventDefault();" onclick="pickP(${n},${p.id})"><span><span class="nm">${p.fullName||p.name}</span><span class="yr">${p.fromYear}–${p.toYear}</span></span><span class="ct">${p.country}</span></div>`).join('');
   dd.classList.add('open');
 }
@@ -1657,7 +1659,7 @@ function addPlayerSlot(){
   card.innerHTML=`
     <div class="sel-pcolor" style="color:var(--p${n});background:var(--p${n})"></div>
     <div class="sel-label" style="margin-left:18px">Player ${n}</div>
-    <input class="sel-input" id="s${n}" placeholder="Search by name or country..." autocomplete="off">
+    <input class="sel-input" id="s${n}" placeholder="Search player..." autocomplete="off">
     <button class="sel-clear" id="x${n}" onclick="clearP(${n})">&times;</button>
     <div class="dd" id="d${n}"></div>
     <div class="sel-info" id="i${n}"><div class="si-name" id="n${n}"></div><div class="si-meta" id="m${n}"></div></div>`;
@@ -4648,7 +4650,7 @@ function initAgainstSearch(slot){
     const excludeIds = againstSel.filter(Boolean).map(p=>p.id);
     const m = PLAYERS.filter(p=>
       !excludeIds.includes(p.id) &&
-      ((p.name||'').toLowerCase().includes(q)||(p.fullName||'').toLowerCase().includes(q)||(p.country||'').toLowerCase().includes(q))
+      ((p.name||'').toLowerCase().includes(q)||(p.fullName||'').toLowerCase().includes(q))
     ).slice(0,15);
     dd.innerHTML = m.map(p=>
       `<div class="dd-item" onpointerdown="event.preventDefault();" onclick="pickAgainstPlayer(${slot},${p.id})">` +
@@ -5547,7 +5549,7 @@ function initCohortSearch(ci, si){
     if(q.length < 2){ dd.classList.remove('open'); return; }
     const taken = cohortGroups.flat().filter(Boolean).map(p=>p.id);
     const m = PLAYERS.filter(p => !taken.includes(p.id) &&
-      ((p.name||'').toLowerCase().includes(q) || (p.fullName||'').toLowerCase().includes(q) || (p.country||'').toLowerCase().includes(q))
+      ((p.name||'').toLowerCase().includes(q) || (p.fullName||'').toLowerCase().includes(q))
     ).slice(0, 15);
     dd.innerHTML = m.map(p =>
       `<div class="dd-item" onpointerdown="event.preventDefault();" onclick="pickCohort(${ci},${si},${p.id})">` +
@@ -5653,7 +5655,7 @@ function initPartnershipSearch(slots){
       const partnershipNum = slot.charAt(0);
       const otherSlot = slot.charAt(1) === 'a' ? partnershipNum + 'b' : partnershipNum + 'a';
       const excludeIds = partnershipSel[otherSlot] ? [partnershipSel[otherSlot].id] : [];
-      const m = PLAYERS.filter(p => !excludeIds.includes(p.id) && ((p.name||'').toLowerCase().includes(q) || (p.fullName||'').toLowerCase().includes(q) || (p.country||'').toLowerCase().includes(q))).slice(0, 15);
+      const m = PLAYERS.filter(p => !excludeIds.includes(p.id) && ((p.name||'').toLowerCase().includes(q) || (p.fullName||'').toLowerCase().includes(q))).slice(0, 15);
       dd.innerHTML = m.map(p => `<div class="dd-item" onpointerdown="event.preventDefault();" onclick="pickPartnershipPlayer('${slot}',${p.id})"><span><span class="nm">${p.fullName||p.name}</span><span class="yr">${p.fromYear}–${p.toYear}</span></span><span class="ct">${p.country}</span></div>`).join('');
       dd.classList.add('open');
     }
