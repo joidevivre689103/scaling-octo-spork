@@ -291,7 +291,10 @@
     // included so a deep link to a gated page keeps its query through login.
     // location.hash too (2026-11-02): a deep link's tab (#impact on
     // countries.html) used to be lost on the way through login.
-    if (!email) return '/login.html?returnUrl=' + encodeURIComponent(location.pathname + location.search + location.hash);
+    // `&gate=1` (2026-12-12): tells login.html this came from the gate, so a
+    // reader who turns out to be signed in is sent straight back instead of
+    // seeing the "You're signed in" panel.
+    if (!email) return '/login.html?returnUrl=' + encodeURIComponent(location.pathname + location.search + location.hash) + '&gate=1';
 
     // Signed in but not entitled:
     //   - paid page (incl. paid+beta): subscribing grants access → subscribe.
@@ -515,7 +518,11 @@
         return reveal();
       }
       noteBounce();
-      return redirect('/login.html?returnUrl=' + encodeURIComponent(location.pathname + location.search + location.hash));
+      // `&gate=1` (2026-12-12, QA review): a signed-in reader whose session
+      // simply hadn't loaded yet used to land on login.html's "You're signed
+      // in" panel and have to press Continue. With gate=1, login.html sends
+      // them straight back; the bounce breaker above stops any loop.
+      return redirect('/login.html?returnUrl=' + encodeURIComponent(location.pathname + location.search + location.hash) + '&gate=1');
     }
 
     // Real verdict → reveal or redirect.
