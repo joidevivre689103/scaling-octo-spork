@@ -105,7 +105,7 @@
       '#ct-auth-status a:hover,#ct-auth-status button:hover{background:#1a1612;color:#faf5e9;border-color:#1a1612}' +
       // [2026-12-08] The label switches between email and Grass Bank name.
       '#ct-auth-status .ct-name-toggle{cursor:pointer;border-bottom:1px dotted #c9bda5}' +
-      // [2026-12-12, IJ] "My subscription" on its own line under the pill: a
+      // [2026-12-12, IJ] "My account" on its own line under the pill: a
       // plain text link, so it doesn't read as a second button.
       '#ct-auth-status{flex-wrap:wrap;justify-content:flex-end}' +
       '#ct-auth-status a.ct-mysub{flex-basis:100%;text-align:right;border:0;padding:0 2px;font-size:11px;' +
@@ -220,13 +220,14 @@
       });
       el.appendChild(span);
       el.appendChild(btn);
-      // [2026-12-12, IJ] A direct way to My subscription, under the pill,
-      // except on that page itself.
+      // [2026-12-12, IJ] A direct way to My account (subscribed.html), under
+      // the pill, except on that page itself. "My account" rather than "My
+      // subscription": most signed-in readers have a free account.
       if (!/^\/subscribed(\.html)?$/.test(location.pathname)) {
         var mine = document.createElement('a');
         mine.className = 'ct-mysub';
         mine.href = '/subscribed.html';
-        mine.textContent = 'My subscription';
+        mine.textContent = 'My account';
         el.appendChild(mine);
       }
     } else {
