@@ -810,6 +810,16 @@ body{
 .analysis-more-headline:hover{ color:var(--accent); }
 .analysis-more-meta{ font-family:'Inter',sans-serif; font-size:11px; color:var(--text3); }
 @media(max-width:900px){ .analysis-grid > .bts-card{ grid-column:auto; } }
+/* MORE STORIES (IJ, 2026-12-12): under each category's five, a box saying
+   how many more there are, with the free list and the subscribers' archive. */
+.more-stories{ margin-top:20px; padding:16px 18px; background:var(--surface2,#F5F0EA);
+  border:1px solid var(--border); border-top:3px solid var(--accent); border-radius:6px; }
+.analysis-grid > .more-stories{ grid-column:1 / -1; margin-top:4px; }
+.more-stories-title{ font-family:'Playfair Display',serif; font-size:17px; font-weight:700; color:var(--text); margin:0 0 10px; }
+.more-stories-row{ margin:8px 0 0; }
+.more-stories-link{ font-family:'Inter',sans-serif; font-size:13px; font-weight:700; color:var(--accent); text-decoration:none; }
+.more-stories-link:hover{ text-decoration:underline; }
+.more-stories-note{ display:block; font-family:'Source Serif 4',serif; font-size:13px; color:var(--text3); margin-top:2px; }
 .bts-kicker{ font-family:'Inter',sans-serif; font-size:10px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase; color:var(--gold); margin:0; }
 .bts-title{ font-family:'Playfair Display',serif; font-size:22px; line-height:1.25; margin:0; color:var(--text); }
 .bts-text{ font-size:15px; line-height:1.55; color:var(--text2); margin:0; }
@@ -1881,6 +1891,25 @@ function cardLine(a) { return teaserOf(a) || (a && a.summary) || ''; }
     // a piece could appear twice.) Most Read is a ranking list and is
     // unchanged.
     const notHero = list => list.filter(a => a !== heroArticle);
+
+    // MORE STORIES (IJ, 2026-12-12). Under each category's five: how many
+    // more stories that category has (every published one, not just the
+    // homepage window), with two ways to them — All stories, free, and the
+    // Members' Archive, whose filters find any story fast. Only when there
+    // are more to find.
+    const moreStoriesBox = (cat, title, shown) => {
+      const shownIds = new Set(shown.map(a => String(a.id)));
+      const heroId = heroArticle ? String(heroArticle.id) : null;
+      const n = allPublished.filter(a => a.category === cat && String(a.id) !== heroId && !shownIds.has(String(a.id))).length;
+      if (!n) return '';
+      return `<div class="more-stories">
+        <p class="more-stories-title">${n} more ${n === 1 ? 'story' : 'stories'} in ${escapeHTML(title)}</p>
+        <p class="more-stories-row"><a class="more-stories-link" href="/all-stories/">All stories &rarr;</a>
+          <span class="more-stories-note">Free to read, newest first.</span></p>
+        <p class="more-stories-row"><a class="more-stories-link" href="/archive.html">Members&rsquo; Archive (subscribers) &rarr;</a>
+          <span class="more-stories-note">Find any story fast: filter by player, team, era and more.</span></p>
+      </div>`;
+    };
     // Analysis holds 5 like the columns (IJ, 2026-12-03): three big cards, then
     // the next two as a short "More analysis" list, so phones don't get five
     // full-size cards in a row.
@@ -1928,10 +1957,15 @@ function cardLine(a) { return teaserOf(a) || (a && a.summary) || ''; }
     if (contentCols.length >= 3) {
       const grid = contentCols[0].parentElement;
       let shown = 0;
-      [[contentCols[0], 'Latest News', notHero(newsCat)],
-       [contentCols[1], 'Features', notHero(featuresCat)],
-       [contentCols[2], 'Points of View', notHero(opinionCat)]].forEach(([col, title, list]) => {
-        if (list.length) { renderColumn(col, title, list.slice(0, COL_MAX)); shown++; }
+      [[contentCols[0], 'Latest News', notHero(newsCat), 'news'],
+       [contentCols[1], 'Features', notHero(featuresCat), 'features'],
+       [contentCols[2], 'Points of View', notHero(opinionCat), 'opinion']].forEach(([col, title, list, cat]) => {
+        if (list.length) {
+          const five = list.slice(0, COL_MAX);
+          renderColumn(col, title, five);
+          col.insertAdjacentHTML('beforeend', moreStoriesBox(cat, title, five));
+          shown++;
+        }
         else col.remove();
       });
       if (grid && shown < 3 && analysisArticles.length) {
@@ -1939,6 +1973,7 @@ function cardLine(a) { return teaserOf(a) || (a && a.summary) || ''; }
         col.className = 'content-col';
         grid.appendChild(col);
         renderColumn(col, 'Deep Analysis', analysisArticles);
+        col.insertAdjacentHTML('beforeend', moreStoriesBox('analysis', 'Deep Analysis', analysisArticles));
         shown++;
         analysisInRow = true;
       }
@@ -1990,7 +2025,8 @@ function cardLine(a) { return teaserOf(a) || (a && a.summary) || ''; }
             <span class="analysis-more-meta">${escapeHTML(a.author)} • ${a.readTime} min read</span>
             ${leavingNote(a)}
           </div>`).join('')}
-        </div>` : '');
+        </div>` : '')
+        + moreStoriesBox('analysis', 'Deep Analysis', analysisArticles);
     }
 
     // All sections populated — reveal them and hide the loading indicator.
