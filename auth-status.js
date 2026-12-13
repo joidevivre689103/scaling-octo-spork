@@ -105,6 +105,12 @@
       '#ct-auth-status a:hover,#ct-auth-status button:hover{background:#1a1612;color:#faf5e9;border-color:#1a1612}' +
       // [2026-12-08] The label switches between email and Grass Bank name.
       '#ct-auth-status .ct-name-toggle{cursor:pointer;border-bottom:1px dotted #c9bda5}' +
+      // [2026-12-12, IJ] "My account" on its own line under the pill: a
+      // plain text link, so it doesn't read as a second button.
+      '#ct-auth-status{flex-wrap:wrap;justify-content:flex-end}' +
+      '#ct-auth-status a.ct-mysub{flex-basis:100%;text-align:right;border:0;padding:0 2px;font-size:11px;' +
+      'letter-spacing:0.12em;text-decoration:underline;text-underline-offset:3px}' +
+      '#ct-auth-status a.ct-mysub:hover{background:none;color:#8b1a1a}' +
       // [2026-11-26, IJ] On phones the fixed pill sat over the content as the
       // reader scrolled (over table rows on the stats pages). Below 760px it
       // becomes a small line at the very top of the page that scrolls away
@@ -117,6 +123,7 @@
         'align-self:stretch;background:transparent;padding:6px 10px 2px;gap:8px;font-size:12px;border-radius:0}' +
         '#ct-auth-status span{max-width:55vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
         '#ct-auth-status a,#ct-auth-status button{font-size:10px;letter-spacing:0.1em;padding:3px 8px}' +
+        '#ct-auth-status a.ct-mysub{font-size:10px;padding:0 2px}' +
       '}';
     document.head.appendChild(st);
   }
@@ -213,6 +220,16 @@
       });
       el.appendChild(span);
       el.appendChild(btn);
+      // [2026-12-12, IJ] A direct way to My account (subscribed.html), under
+      // the pill, except on that page itself. "My account" rather than "My
+      // subscription": most signed-in readers have a free account.
+      if (!/^\/subscribed(\.html)?$/.test(location.pathname)) {
+        var mine = document.createElement('a');
+        mine.className = 'ct-mysub';
+        mine.href = '/subscribed.html';
+        mine.textContent = 'My account';
+        el.appendChild(mine);
+      }
     } else {
       var a = document.createElement('a');
       a.textContent = 'Sign in';
