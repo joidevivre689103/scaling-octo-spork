@@ -97,6 +97,8 @@
       '.ct-ad-square.ct-ad-inline{margin:28px auto}',
       '.ct-ad-square.ct-ad-rail{position:absolute;z-index:2}',
       '.ct-ad-square.ct-ad-home{margin:24px auto 0}',
+      '.ct-ad-band{display:flex;justify-content:center;padding:28px 0;border-bottom:1px solid var(--border,#e5ddd0)}',
+      '.ct-ad-band .ct-ad-square.ct-ad-home{margin:0 auto}',
       '@media print{.ct-ad{display:none!important}}'
     ].join('\n');
     document.head.appendChild(st);
@@ -282,6 +284,51 @@
     var tm = setTimeout(function () { mo.disconnect(); done(null); }, 10000);
   }
 
+  // ── Home: no gap under the main story (IJ, 2026-12-14) ───────────────────
+  // The square sits at the foot of the home page's side panel. When the
+  // panel with the square would run longer than the main story beside it,
+  // the categories below started only after the square, leaving a white gap
+  // under the story. In that case the square goes instead in its own band
+  // between the categories and Analysis (.content-grid). Decided from the
+  // panel's height WITHOUT the square, so moving it can't flip the choice
+  // back; re-checked as the story, the panel or the window change size.
+  // Below 900px the page is one column and the square stays in the panel.
+  function homeFit(side, sq) {
+    var main = document.querySelector('.hero-main');
+    var grid = document.querySelector('.content-grid');
+    if (!main || !grid || typeof ResizeObserver !== 'function') return;
+    var band = document.createElement('div');
+    band.className = 'ct-ad-band';
+    var pending = false;
+    function check() {
+      pending = false;
+      var inSide = sq.parentNode === side;
+      var sqH = sq.offsetHeight + 24;                       // its 24px top margin
+      var stop = side.getBoundingClientRect().top, sideNoSq = 0;
+      for (var k = side.firstElementChild; k; k = k.nextElementSibling) if (k !== sq) sideNoSq = Math.max(sideNoSq, k.getBoundingClientRect().bottom - stop);
+      // The story's own height: its column is stretched to the row, so measure
+      // down to the bottom of its last piece, not the column itself.
+      var top = main.getBoundingClientRect().top, mainH = 0;
+      for (var c = main.firstElementChild; c; c = c.nextElementSibling) mainH = Math.max(mainH, c.getBoundingClientRect().bottom - top);
+      var fits = window.innerWidth <= 900 || sideNoSq + sqH <= mainH + 24;
+      if (fits && !inSide) { side.appendChild(sq); if (band.parentNode) band.parentNode.removeChild(band); }
+      if (!fits && inSide) { band.appendChild(sq); grid.parentNode.insertBefore(band, grid.nextSibling); }
+    }
+    function soon() { if (!pending) { pending = true; requestAnimationFrame(check); } }
+    // Both columns are stretched to the row, so their own size can stay the
+    // same while what's inside them changes (the story arriving, a picture
+    // loading, Googlies appearing): watch the contents as well.
+    var ro = new ResizeObserver(soon);
+    ro.observe(main); ro.observe(side);
+    var mo = new MutationObserver(soon);
+    mo.observe(main, { childList: true, subtree: true });
+    mo.observe(side, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+    main.addEventListener('load', soon, true);
+    side.addEventListener('load', soon, true);
+    window.addEventListener('resize', soon);
+    soon();
+  }
+
   // ── Start ───────────────────────────────────────────────────────────────
   var started = false;
   function start() {
@@ -304,6 +351,7 @@
         var sq = build(s, 'square');
         sq.classList.add('ct-ad-home');
         side.appendChild(sq);
+        homeFit(side, sq);
         return;
       }
       mainEl = document.querySelector(cfg.main);
