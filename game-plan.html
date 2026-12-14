@@ -265,9 +265,12 @@
     const start = (side) => {
       if (e) return fromEntry(side);
       const l = lastXI[t[side]];
-      if (!l || !Array.isArray(l.xi) || l.xi.length !== 11 || !l.xi.every((pid) => byPid.has(pid))) return [];
+      // Every player we can name; one not yet in the player list (a very
+      // recent debutant) is left out and the reader adds him back.
+      const known = (l && Array.isArray(l.xi) ? l.xi : []).filter((pid) => byPid.has(pid)).slice(0, 11);
+      if (!known.length) return [];
       prefill[side] = l;
-      return l.xi.map((pid) => ({ pid }));
+      return known.map((pid) => ({ pid }));
     };
     current = {
       t: { host: t.host, visitor: t.visitor, start: t.start, match: t.match, venue: t.venue },
