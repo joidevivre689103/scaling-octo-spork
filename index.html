@@ -812,6 +812,11 @@ body{
 @media(max-width:900px){ .analysis-grid > .bts-card{ grid-column:auto; } }
 /* MORE STORIES (IJ, 2026-12-12): under each category's five, a box saying
    how many more there are, with the free list and the subscribers' archive. */
+/* The three category columns are the same height (grid rows stretch), so
+   their More stories boxes line up along the bottom (IJ, 2026-12-14). */
+.content-col{ display:flex; flex-direction:column; }
+.content-col > .more-stories{ margin-top:auto; }
+.content-col > :has(+ .more-stories){ margin-bottom:20px; }
 .more-stories{ margin-top:20px; padding:16px 18px; background:var(--surface2,#F5F0EA);
   border:1px solid var(--border); border-top:3px solid var(--accent); border-radius:6px; }
 .analysis-grid > .more-stories{ grid-column:1 / -1; margin-top:4px; }
