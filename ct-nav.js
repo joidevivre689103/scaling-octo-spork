@@ -614,7 +614,7 @@
   }
 
   // ── Game Plan links: invited readers only (IJ, 2026-12-14) ────────
-  // Shown when the signed-in reader has their own gamePlanInvites/{emailKey}
+  // Shown to a signed-in reader with paid access who also has their own gamePlanInvites/{emailKey}
   // document (firestore.rules lets them get only that one), when the game is
   // open to all (config/gamePlan.open, public), or to an admin. Anything
   // else, signed out, an error or a timeout leaves them hidden. When the game
@@ -656,6 +656,11 @@
             });
           });
         })
+        // Invited AND paid (IJ, 2026-12-14): an invitation alone shows nothing
+        // to a reader without a subscription, so it can't become a back door
+        // or a dead end. resolvePaidAccess is the Manage Subscription check
+        // (Stripe active/past_due, complimentary, or admin).
+        .then(function(invited) { return invited ? resolvePaidAccess(CTFF) : false; })
         .then(function(show) {
           if (settled) return;
           settled = true; clearTimeout(timer);
