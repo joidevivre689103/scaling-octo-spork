@@ -4,27 +4,27 @@
   <meta charset="UTF-8" />
 <!-- CT_7G_INJECT:START (auto-injected by deploy tool — do not edit by hand) -->
 <style id="ct-7g-hide">body{visibility:hidden}</style>
-<script>window.CT_PAGE_ID="selectors-chair";</script>
+<script>window.CT_PAGE_ID="game-plan";</script>
 <script src="/auth-status.js"></script>
 <script>setTimeout(function(){if(!window.__ctFlagsLoaded){location.replace("/comingsoon.html");}},2500);</script>
 <script src="/ct-tracker.js" async></script>
 <!-- CT_7G_INJECT:END -->
-<!-- PREREQUISITE: 'selectors-chair' must sit in the PAID pages bucket of
+<!-- PREREQUISITE: 'game-plan' must sit in the PAID pages bucket of
      settings/featureGates (admin → Access Tiers) BEFORE this page is deployed.
      A page in no bucket fail-closes to Coming Soon for everyone. -->
 <script src="/feature-flags.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Selector's Chair — The Grass Bank™</title>
-<meta name="description" content="Pick both XIs, the result and the margin before every Test. For subscribers.">
+  <title>Game Plan — The Grass Bank™</title>
+<meta name="description" content="Read the game before every Test: name both XIs, the result and the margin. For subscribers.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="The Grass Bank">
-<meta property="og:title" content="Selector's Chair — The Grass Bank">
-<meta property="og:description" content="Pick both XIs, the result and the margin before every Test. For subscribers.">
-<meta property="og:url" content="https://thegrassbank.com/selectors-chair.html">
+<meta property="og:title" content="Game Plan — The Grass Bank">
+<meta property="og:description" content="Read the game before every Test: name both XIs, the result and the margin. For subscribers.">
+<meta property="og:url" content="https://thegrassbank.com/game-plan.html">
 <meta property="og:image" content="https://thegrassbank.com/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="robots" content="noindex">
-<link rel="canonical" href="https://thegrassbank.com/selectors-chair.html">
+<link rel="canonical" href="https://thegrassbank.com/game-plan.html">
   <link rel="stylesheet" href="/fonts/fonts.css">
   <style>
     :root {
@@ -124,15 +124,16 @@
 <nav data-ct-nav="primary"></nav>
 
 <div class="page-header">
-  <h1>Selector&rsquo;s Chair</h1>
-  <p class="deck">Pick both XIs, the result and the margin before every Test</p>
+  <h1>Game Plan</h1>
+  <p class="deck">Read the game before every Test</p>
   <div class="rule-ornament"><span>✦</span></div>
 </div>
 
 <main class="wrap">
   <div class="rules">
+    <p>Before every Test, name both XIs, the result and the margin. This isn&rsquo;t fantasy cricket: there are no points for runs or wickets, only for reading the match before it starts.</p>
     <p><strong>25 points</strong> for each player you pick who plays, and <strong>250 more</strong> if you get all eleven. <strong>600</strong> for the result and <strong>400 more</strong> for the margin. A draw called right is worth 1,000.</p>
-    <p>Picks close 48 hours before the first day. No prizes &mdash; this is for the <a href="/selectors-chair-leaderboard.html">leaderboard</a> only.</p>
+    <p>Picks close 48 hours before the first day. No prizes &mdash; this is for the <a href="/game-plan-leaderboard.html">leaderboard</a> only.</p>
   </div>
   <div id="app"><div class="state"><p>Loading the Tests&hellip;</p></div></div>
 </main>
@@ -141,21 +142,21 @@
 
 <script type="module">
   // ───────────────────────────────────────────────────────────────────────
-  // SELECTOR'S CHAIR (2026-12-14, IJ). The subscribers' XI game.
+  // GAME PLAN (2026-12-14, IJ; built as Selector's Chair). The subscribers' pre-Test game.
   //
   // READS (all public or own-only):
   //   liveScores/fixtures   the Tests (scripts/publish_fixtures.py)
-  //   config/selectorsChair .off: Test keys IJ has switched off
+  //   config/gamePlan .off: Test keys IJ has switched off
   //   playerIndex/all       every Test player: [pid, name, full, country,
   //                         first, last, tests, profile]
-  //   selectorsPicks where uid == me   this reader's own entries and scores
-  // BY INVITATION FIRST (IJ, 2026-12-14): until config/selectorsChair.open
-  // is true, only readers with selectorsInvites/{emailKey} (and admins) see
+  //   gamePlanPicks where uid == me   this reader's own entries and scores
+  // BY INVITATION FIRST (IJ, 2026-12-14): until config/gamePlan.open
+  // is true, only readers with gamePlanInvites/{emailKey} (and admins) see
   // the game; everyone else is sent to the 404 page, as if it didn't exist. The function and the rules
   // enforce the same thing; this is only what the page shows.
-  // WRITES: only through the selectorsChairPick callable, which checks the
+  // WRITES: only through the gamePlanPick callable, which checks the
   // paid entitlement, the 48-hour close and every pick (functions/
-  // selectorsChair.js). The key and close time below mirror that file.
+  // gamePlan.js). The key and close time below mirror that file.
   // ───────────────────────────────────────────────────────────────────────
   import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js';
   import { getFirestore, doc, getDoc, collection, query, where, getDocs } from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js';
@@ -172,7 +173,7 @@
   });
   const db = getFirestore(app);
   const auth = getAuth(app);
-  const save = httpsCallable(getFunctions(app, 'us-central1'), 'selectorsChairPick');
+  const save = httpsCallable(getFunctions(app, 'us-central1'), 'gamePlanPick');
 
   const box = document.getElementById('app');
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -391,10 +392,10 @@
   // Not invited: the page behaves as if it doesn't exist (IJ, 2026-12-14:
   // promise nothing, not even "coming soon").
   function notHere() { location.replace('/404.html'); }
-  // Invited (their own selectorsInvites doc exists) or an admin.
+  // Invited (their own gamePlanInvites doc exists) or an admin.
   async function mayPlay() {
     const key = meEmail.toLowerCase().replace(/[.@]/g, '_');
-    try { if (key && (await getDoc(doc(db, 'selectorsInvites', key))).exists()) return true; } catch (e) { /* not invited */ }
+    try { if (key && (await getDoc(doc(db, 'gamePlanInvites', key))).exists()) return true; } catch (e) { /* not invited */ }
     try {
       const FF = window.CTFeatureFlags;
       const role = FF && FF.getUserRole ? await FF.getUserRole(db, meEmail, auth.currentUser) : 'none';
@@ -405,9 +406,9 @@
     try {
       const [fx, cfg, idx, own] = await Promise.all([
         getDoc(doc(db, 'liveScores', 'fixtures')),
-        getDoc(doc(db, 'config', 'selectorsChair')).catch(() => null),
+        getDoc(doc(db, 'config', 'gamePlan')).catch(() => null),
         getDoc(doc(db, 'playerIndex', 'all')),
-        getDocs(query(collection(db, 'selectorsPicks'), where('uid', '==', me))),
+        getDocs(query(collection(db, 'gamePlanPicks'), where('uid', '==', me))),
       ]);
       const isOpen = !!(cfg && cfg.exists() && cfg.data().open === true);
       if (!isOpen && !(await mayPlay())) { notHere(); return; }
@@ -424,7 +425,7 @@
       render();
       if (want && (mine[want] || tests.some((t) => t.start && keyOf(t) === want))) openTest(want);
     } catch (e) {
-      console.error('[selectors-chair] load failed', e);
+      console.error('[game-plan] load failed', e);
       document.body.classList.add('sc-ok');
       state('The selectors are in a meeting', 'The Tests couldn’t be loaded. Please try again shortly.');
     }

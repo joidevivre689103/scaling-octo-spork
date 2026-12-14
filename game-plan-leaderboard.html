@@ -4,33 +4,33 @@
   <meta charset="UTF-8" />
 <!-- CT_7G_INJECT:START (auto-injected by deploy tool — do not edit by hand) -->
 <style id="ct-7g-hide">body{visibility:hidden}</style>
-<script>window.CT_PAGE_ID="selectors-chair-leaderboard";</script>
+<script>window.CT_PAGE_ID="game-plan-leaderboard";</script>
 <script src="/auth-status.js"></script>
 <script>setTimeout(function(){if(!window.__ctFlagsLoaded){location.replace("/comingsoon.html");}},2500);</script>
 <script src="/ct-tracker.js" async></script>
 <!-- CT_7G_INJECT:END -->
-<!-- PREREQUISITE: 'selectors-chair-leaderboard' must sit in the PAID pages
+<!-- PREREQUISITE: 'game-plan-leaderboard' must sit in the PAID pages
      bucket of settings/featureGates (admin → Access Tiers) BEFORE this page is
      deployed. A page in no bucket fail-closes to Coming Soon for everyone.
-     firestore.rules also lets only subscribers read leaderboards/selectors-chair. -->
+     firestore.rules also lets only subscribers read leaderboards/game-plan. -->
 <script src="/feature-flags.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Selector's Chair Leaderboard — The Grass Bank™</title>
-<meta name="description" content="Who leads Selector&#x27;s Chair, The Grass Bank&#x27;s XI game for subscribers.">
+  <title>Game Plan Leaderboard — The Grass Bank™</title>
+<meta name="description" content="Who leads Game Plan, The Grass Bank&#x27;s pre-Test game for subscribers.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="The Grass Bank">
-<meta property="og:title" content="Selector&#x27;s Chair Leaderboard — The Grass Bank">
-<meta property="og:description" content="Who leads Selector&#x27;s Chair, The Grass Bank&#x27;s XI game for subscribers.">
-<meta property="og:url" content="https://thegrassbank.com/selectors-chair-leaderboard.html">
+<meta property="og:title" content="Game Plan Leaderboard — The Grass Bank">
+<meta property="og:description" content="Who leads Game Plan, The Grass Bank&#x27;s pre-Test game for subscribers.">
+<meta property="og:url" content="https://thegrassbank.com/game-plan-leaderboard.html">
 <meta property="og:image" content="https://thegrassbank.com/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Selector&#x27;s Chair Leaderboard — The Grass Bank">
-<meta name="twitter:description" content="Who leads Selector&#x27;s Chair, The Grass Bank&#x27;s XI game for subscribers.">
+<meta name="twitter:title" content="Game Plan Leaderboard — The Grass Bank">
+<meta name="twitter:description" content="Who leads Game Plan, The Grass Bank&#x27;s pre-Test game for subscribers.">
 <meta name="twitter:image" content="https://thegrassbank.com/og-image.png">
 <meta name="robots" content="noindex">
-<link rel="canonical" href="https://thegrassbank.com/selectors-chair-leaderboard.html">
+<link rel="canonical" href="https://thegrassbank.com/game-plan-leaderboard.html">
   <link rel="stylesheet" href="/fonts/fonts.css">
 
   <style>
@@ -174,8 +174,8 @@
 <nav data-ct-nav="primary"></nav>
 
 <div class="page-header">
-  <h1>Selector&rsquo;s Chair Leaderboard</h1>
-  <p class="deck">Every subscriber who picked the XIs, Test by Test</p>
+  <h1>Game Plan Leaderboard</h1>
+  <p class="deck">Who read the game best, Test by Test</p>
   <div class="rule-ornament"><span>✦</span></div>
 </div>
 
@@ -190,11 +190,11 @@
 
 <script type="module">
   // ───────────────────────────────────────────────────────────────────────
-  // SELECTOR'S CHAIR LEADERBOARD (2026-12-14, IJ). Built from the Yorker
+  // GAME PLAN LEADERBOARD (2026-12-14, IJ). Built from the Yorker
   // leaderboard page.
   //
-  // DATA: leaderboards/selectors-chair, rebuilt every morning by super-
-  // fortnight's publishSelectorsChair from selectorsPicks (which readers can
+  // DATA: leaderboards/game-plan, rebuilt every morning by super-
+  // fortnight's publishGamePlan from gamePlanPicks (which readers can
   // only list for themselves). Shape:
   //   { updatedAt, readers, tests: [{ key, host, visitor, match, start }]
   //     newest first, rows: [{ uid, name, crowns, scores: { key: points }, total }] }
@@ -220,7 +220,7 @@
   const auth = getAuth(_app);
 
   const FIRST = 5, PAGE = 20;
-  const SHARE_URL = 'https://thegrassbank.com/selectors-chair-leaderboard.html';
+  const SHARE_URL = 'https://thegrassbank.com/game-plan-leaderboard.html';
   const box = document.getElementById('lb');
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g,
@@ -274,8 +274,8 @@
     const mine = me && board.rows.find((r) => r.uid === me);
     const youHtml = mine
       ? `You are <strong>${mine.tied ? '=' : ''}${ordinal(mine.rank)}</strong> of ${total} with <strong>${fmt(mine.total)}</strong> points. ` +
-        `<a href="/selectors-chair.html">Pick the next XIs</a>.`
-      : `You&rsquo;re not on the board yet. <a href="/selectors-chair.html">Pick the XIs for the next Test</a> and you will be once it&rsquo;s played.`;
+        `<a href="/game-plan.html">Make your next Game Plan</a>.`
+      : `You&rsquo;re not on the board yet. <a href="/game-plan.html">Make your Game Plan for the next Test</a> and you will be once it&rsquo;s played.`;
 
     const head = th('rank', '#', 'rank') + th('name', 'Reader', 'name pin-left') +
       tests.map((t) => th(t.key, `${short(t.host)} v ${short(t.visitor)}`, '', [t.match, when(t.start)].filter(Boolean).join(' · '))).join('') +
@@ -313,7 +313,7 @@
       `<p class="note">25 points for each player picked who played, 250 more for all eleven. 600 for the result, 400 more for the margin; ` +
       `1,000 for a draw called right. A Test joins the board the day after its result reaches our stats. No prizes: this board is the game.</p>` +
       `<div class="share"><div class="section-label"><span>Share the leaderboard</span></div>` +
-      `<textarea id="shareMsg" aria-label="Your message">Think you could pick a Test XI? See the Selector's Chair leaderboard.</textarea>` +
+      `<textarea id="shareMsg" aria-label="Your message">Think you can read a Test before it starts? See the Game Plan leaderboard.</textarea>` +
       `<div class="row"><button class="btn" id="copy">Copy message and link</button>` +
       `<span class="hint" id="copyHint">Your name isn&rsquo;t added unless you write it in.</span></div></div>`;
 
@@ -344,12 +344,12 @@
   async function load() {
     let snap;
     try {
-      snap = await getDoc(doc(db, 'leaderboards', 'selectors-chair'));
+      snap = await getDoc(doc(db, 'leaderboards', 'game-plan'));
     } catch (err) {
       // By invitation first (IJ, 2026-12-14): the rules refuse the board to
       // subscribers who aren't invited; for them the page doesn't exist.
       if (err && err.code === 'permission-denied') { location.replace('/404.html'); return; }
-      console.error('Selector\'s Chair leaderboard load error:', err);
+      console.error('Game Plan leaderboard load error:', err);
       document.body.classList.add('sc-ok');
       state('The selectors are in a meeting', 'The leaderboard couldn&rsquo;t be loaded. Please try again shortly.');
       return;
@@ -357,7 +357,7 @@
     document.body.classList.add('sc-ok');
     const d = snap.exists() ? snap.data() : null;
     if (!d || !Array.isArray(d.rows) || !d.rows.length) {
-      state('No scores yet', 'The board fills once a Test with picks has been played. <a href="/selectors-chair.html">Pick the XIs for the next Test</a>.');
+      state('No scores yet', 'The board fills once a Test with picks has been played. <a href="/game-plan.html">Make your Game Plan for the next Test</a>.');
       return;
     }
     board = {
