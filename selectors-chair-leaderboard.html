@@ -344,6 +344,12 @@
     try {
       snap = await getDoc(doc(db, 'leaderboards', 'selectors-chair'));
     } catch (err) {
+      // By invitation first (IJ, 2026-12-14): the rules refuse the board to
+      // subscribers who aren't invited yet.
+      if (err && err.code === 'permission-denied') {
+        state('Coming soon', 'Selector’s Chair is by invitation for now. It opens to every subscriber soon.');
+        return;
+      }
       console.error('Selector\'s Chair leaderboard load error:', err);
       state('The selectors are in a meeting', 'The leaderboard couldn&rsquo;t be loaded. Please try again shortly.');
       return;

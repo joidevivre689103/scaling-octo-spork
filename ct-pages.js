@@ -556,47 +556,6 @@
             ]
           ],
           "cta": "See the leaderboard"
-        },
-        {
-          "key": "selectors-chair",
-          "title": "Selector’s Chair",
-          "href": "/selectors-chair.html",
-          "gate": "selectors-chair",
-          "tier": "paid",
-          "blurb": "Pick both XIs, the result and the margin before every Test.",
-          "questions": [
-            "Would you have picked the same side?"
-          ],
-          "inside": [
-            [
-              "Every Test",
-              "open until 48 hours before the first day"
-            ],
-            [
-              "Points",
-              "25 for each player who plays, 250 more for all eleven, 600 for the result and 400 more for the margin"
-            ]
-          ],
-          "note": "No prizes: points are for the leaderboard only.",
-          "cta": "Pick your XIs"
-        },
-        {
-          "key": "selectors-chair-leaderboard",
-          "title": "Selector’s Chair Leaderboard",
-          "href": "/selectors-chair-leaderboard.html",
-          "gate": "selectors-chair-leaderboard",
-          "tier": "paid",
-          "blurb": "Every subscriber who picked the XIs, ranked by their total.",
-          "questions": [
-            "Who reads the selectors best?"
-          ],
-          "inside": [
-            [
-              "The board",
-              "each Test’s points and the total, updated every day"
-            ]
-          ],
-          "cta": "See the leaderboard"
         }
       ]
     }

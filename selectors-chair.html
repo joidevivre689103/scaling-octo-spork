@@ -147,6 +147,10 @@
   //   playerIndex/all       every Test player: [pid, name, full, country,
   //                         first, last, tests, profile]
   //   selectorsPicks where uid == me   this reader's own entries and scores
+  // BY INVITATION FIRST (IJ, 2026-12-14): until config/selectorsChair.open
+  // is true, only readers with selectorsInvites/{emailKey} (and admins) see
+  // the game; everyone else gets "Coming soon". The function and the rules
+  // enforce the same thing; this is only what the page shows.
   // WRITES: only through the selectorsChairPick callable, which checks the
   // paid entitlement, the 48-hour close and every pick (functions/
   // selectorsChair.js). The key and close time below mirror that file.
@@ -185,6 +189,7 @@
   ];
   const bandLabel = (b) => (BANDS.find((x) => x[0] === b) || [, ''])[1];
 
+  let meEmail = '';
   let me = null, tests = [], off = new Set(), players = [], byPid = new Map(), mine = {};
   let current = null;   // { t, key, host: [...], visitor: [...], result, margin, locked, entry }
 
@@ -381,6 +386,16 @@
   }
 
   // ── Load ────────────────────────────────────────────────────────────────
+  // Invited (their own selectorsInvites doc exists) or an admin.
+  async function mayPlay() {
+    const key = meEmail.toLowerCase().replace(/[.@]/g, '_');
+    try { if (key && (await getDoc(doc(db, 'selectorsInvites', key))).exists()) return true; } catch (e) { /* not invited */ }
+    try {
+      const FF = window.CTFeatureFlags;
+      const role = FF && FF.getUserRole ? await FF.getUserRole(db, meEmail, auth.currentUser) : 'none';
+      return role === 'admin' || role === 'superadmin';
+    } catch (e) { return false; }
+  }
   async function load() {
     try {
       const [fx, cfg, idx, own] = await Promise.all([
@@ -389,6 +404,11 @@
         getDoc(doc(db, 'playerIndex', 'all')),
         getDocs(query(collection(db, 'selectorsPicks'), where('uid', '==', me))),
       ]);
+      const isOpen = !!(cfg && cfg.exists() && cfg.data().open === true);
+      if (!isOpen && !(await mayPlay())) {
+        state('Coming soon', 'Selector’s Chair is by invitation for now. It opens to every subscriber soon.');
+        return;
+      }
       tests = fx.exists() ? (fx.data().tests || []) : [];
       off = new Set(cfg && cfg.exists() && Array.isArray(cfg.data().off) ? cfg.data().off : []);
       const raw = idx.exists() ? JSON.parse(idx.data().json || '[]') : [];
@@ -410,6 +430,7 @@
     stop();
     if (!user) { state('Sign in to play', '<a href="/login.html?returnUrl=%2Fselectors-chair.html">Sign in</a> with your subscription.'); return; }
     me = user.uid;
+    meEmail = user.email || '';
     load();
   });
 </script>

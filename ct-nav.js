@@ -47,10 +47,11 @@
     // Yorker Leaderboard: footer only (added 2026-08-14, removed 2026-10-21 while
     // the page was unbuilt, back 2026-11-25 with the page).
     { href: '/yorker-leaderboard.html', label: 'Yorker Leaderboard', footerOnly: true },
-    // Selector's Chair (2026-12-14, IJ): the subscribers' XI game and its
-    // leaderboard. Footer only, under Play.
-    { href: '/selectors-chair.html', label: 'Selector\u2019s Chair', footerOnly: true },
-    { href: '/selectors-chair-leaderboard.html', label: 'Selector\u2019s Chair Leaderboard', footerOnly: true },
+    // Selector's Chair (2026-12-14, IJ) is by invitation first, so it is not
+    // in the footer yet. When it opens to every subscriber, add here:
+    //   { href: '/selectors-chair.html', label: 'Selector\u2019s Chair', footerOnly: true },
+    //   { href: '/selectors-chair-leaderboard.html', label: 'Selector\u2019s Chair Leaderboard', footerOnly: true },
+    // and both hrefs to FOOTER_GROUPS 'Play' and FOOTER_PAID below.
     // The Dispatch archive (2026-11-26): every newsletter issue. Footer only.
     { href: '/dispatch/', label: 'The Dispatch', footerOnly: true },
     // All stories (2026-12-04, IJ): every published article, free and plain,
@@ -314,14 +315,13 @@
   var FOOTER_GROUPS = [
     { title: 'Read',  hrefs: ['/', '/all-stories/', '/dispatch/', '/audio.html', '/players.html', '/honours.html', '/different.html'] },
     { title: 'Stats', hrefs: ['/countries.html', '/batting.html', '/bowling.html', '/keeping.html', '/captaincy.html', '/compare.html', '/simulations.html', '/scores.html', '/fixtures.html', '/wtc.html'] },
-    { title: 'Play',  hrefs: ['/yorker.html', '/yorker-archives.html', '/yorker-leaderboard.html', '/selectors-chair.html', '/selectors-chair-leaderboard.html'] },
+    { title: 'Play',  hrefs: ['/yorker.html', '/yorker-archives.html', '/yorker-leaderboard.html'] },
     { title: 'Members', hrefs: ['/archive.html', '/bts.html', '/subscribe.html', '/manage.html'] },
     { title: 'The Grass Bank', hrefs: ['/about.html', '/contributors/', '/submit.html', '/pages.html', 'mailto:contact@thegrassbank.com', '/advertise.html', '/servicearea.html', '/terms.html', '/privacy.html'] }
   ];
   // Pages a subscription opens (featureGates' Paid bucket). Marked ✦.
   var FOOTER_PAID = ['/countries.html', '/batting.html', '/bowling.html', '/keeping.html', '/captaincy.html', '/compare.html',
-    '/simulations.html', '/archive.html', '/audio.html', '/yorker-archives.html', '/selectors-chair.html', '/selectors-chair-leaderboard.html',
-    '/bts.html', '/manage.html'];
+    '/simulations.html', '/archive.html', '/audio.html', '/yorker-archives.html', '/bts.html', '/manage.html'];
 
   function renderFooter(el) {
     var all = NAV_ITEMS.concat(FOOTER_EXTRAS);
