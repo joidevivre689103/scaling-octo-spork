@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+<!-- CT_7G_INJECT:START (auto-injected by deploy tool — do not edit by hand) -->
+<style id="ct-7g-hide">body{visibility:hidden}</style>
+<script>window.CT_PAGE_ID="game-plan";</script>
+<script src="/auth-status.js"></script>
+<script>setTimeout(function(){if(!window.__ctFlagsLoaded){location.replace("/comingsoon.html");}},2500);</script>
+<script src="/ct-tracker.js" async></script>
+<!-- CT_7G_INJECT:END -->
+<!-- PREREQUISITE: 'game-plan' must sit in the PAID pages bucket of
+     settings/featureGates (admin → Access Tiers) BEFORE this page is deployed.
+     A page in no bucket fail-closes to Coming Soon for everyone. -->
+<script src="/feature-flags.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Game Plan — The Grass Bank™</title>
+<meta name="description" content="Read the game before every Test: name both XIs, the result and the margin. For subscribers.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Grass Bank">
+<meta property="og:title" content="Game Plan — The Grass Bank">
+<meta property="og:description" content="Read the game before every Test: name both XIs, the result and the margin. For subscribers.">
+<meta property="og:url" content="https://thegrassbank.com/game-plan.html">
+<meta property="og:image" content="https://thegrassbank.com/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://thegrassbank.com/game-plan.html">
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <style>
+    :root {
+      --cream: #f5f0e8; --cream-dark: #ede6d4; --cream-border: #d4c9b0;
+      --crimson: #8b1a1a; --crimson-dark: #6b1212;
+      --ink: #1a1208; --ink-mid: #3d3020; --ink-light: #6b5e4a; --ink-faint: #9a8f7a;
+      --gold: #c8a44a; --paper: #fffdf8;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--cream); color: var(--ink); font-family: 'Source Serif 4', Georgia, serif; font-size: 16px; line-height: 1.6; }
+    a { color: var(--crimson); }
+
+    .page-header { text-align: center; padding: 44px 20px 8px; max-width: 860px; margin: 0 auto; }
+    .page-header h1 { font-family: 'Playfair Display', serif; font-weight: 900; font-size: clamp(30px, 5vw, 44px); }
+    .page-header .deck { font-family: 'IM Fell English', serif; font-style: italic; font-size: 17px; color: var(--ink-light); margin-top: 6px; }
+    .rule-ornament { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 18px auto 0; max-width: 320px; color: var(--crimson); }
+    .rule-ornament::before, .rule-ornament::after { content: ''; flex: 1; height: 1px; background: var(--cream-border); }
+
+    .wrap { max-width: 960px; margin: 24px auto 70px; padding: 0 20px; }
+    .rules { border: 1px solid var(--cream-border); background: var(--paper); padding: 14px 18px; font-size: 15px; color: var(--ink-mid); }
+    .rules p + p { margin-top: 6px; }
+    .section-label { font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-light);
+      border-bottom: 1px solid var(--cream-border); padding-bottom: 8px; margin: 28px 0 12px; }
+
+    .tests { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+    .tcard { text-align: left; border: 1px solid var(--cream-border); background: var(--paper); padding: 10px 14px; cursor: pointer; font: inherit; color: inherit; }
+    .tcard:hover, .tcard.on { border-color: var(--crimson); box-shadow: 3px 3px 0 var(--cream-dark); }
+    .tcard .t { font-family: 'Playfair Display', serif; font-weight: 700; font-size: 17px; }
+    .tcard .m { font-size: 13.5px; color: var(--ink-light); }
+    .tcard .s { font-size: 13px; font-style: italic; color: var(--crimson); margin-top: 2px; }
+    .tcard .s.done { color: var(--ink-light); }
+
+    .editor { border: 2px solid var(--crimson); background: var(--paper); padding: 18px 20px; margin-top: 18px; box-shadow: 4px 4px 0 var(--cream-dark); }
+    .editor h2 { font-family: 'Playfair Display', serif; font-size: 24px; }
+    .editor .when { color: var(--ink-light); font-style: italic; font-size: 14.5px; }
+    .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 16px; }
+    .side h3 { font-family: 'Playfair Display', serif; font-size: 18px; display: flex; justify-content: space-between; align-items: baseline; }
+    .side h3 .n { font-family: 'Source Serif 4', serif; font-size: 14px; color: var(--ink-light); font-weight: 400; }
+    .side h3 .n.full { color: var(--crimson); font-weight: 700; }
+    ol.xi { list-style: none; counter-reset: xi; margin: 8px 0; min-height: 30px; }
+    ol.xi li { counter-increment: xi; display: flex; justify-content: space-between; gap: 8px; align-items: center;
+      padding: 4px 8px; border-bottom: 1px solid var(--cream-dark); font-size: 15px; }
+    ol.xi li::before { content: counter(xi) '.'; color: var(--ink-faint); width: 1.8em; flex: none; }
+    ol.xi li span { flex: 1; }
+    ol.xi li em { font-size: 12.5px; color: var(--ink-faint); }
+    .x { background: none; border: none; color: var(--crimson); cursor: pointer; font-size: 18px; line-height: 1; padding: 0 4px; }
+    input[type=search], input[type=text] { width: 100%; font: inherit; font-size: 16px; padding: 7px 10px; border: 1px solid var(--cream-border); background: #fff; color: var(--ink); }
+    .pool { max-height: 230px; overflow-y: auto; border: 1px solid var(--cream-border); border-top: none; background: #fff; }
+    .pool button { display: flex; justify-content: space-between; width: 100%; text-align: left; background: none; border: none; border-bottom: 1px solid var(--cream-dark);
+      padding: 6px 10px; font: inherit; font-size: 15px; cursor: pointer; color: var(--ink); }
+    .pool button:hover { background: var(--cream); }
+    .pool button small { color: var(--ink-faint); font-size: 12.5px; }
+    .pool .msg { padding: 8px 10px; color: var(--ink-faint); font-style: italic; font-size: 14px; }
+    .newp { display: flex; gap: 6px; margin-top: 8px; }
+    .newp input { flex: 1; }
+    .hint { font-size: 13px; color: var(--ink-faint); font-style: italic; margin-top: 4px; }
+
+    fieldset { border: none; margin-top: 18px; }
+    legend { font-family: 'Playfair Display', serif; font-weight: 700; font-size: 18px; margin-bottom: 6px; }
+    .opts { display: flex; flex-wrap: wrap; gap: 8px; }
+    .opts label { border: 1px solid var(--cream-border); background: #fff; padding: 6px 12px; cursor: pointer; font-size: 15px; }
+    .opts input { margin-right: 6px; accent-color: var(--crimson); }
+    .opts label:has(input:checked) { border-color: var(--crimson); background: #f6e9cf; }
+
+    .actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 20px; }
+    .btn { font-family: 'Source Serif 4', serif; font-size: 12.5px; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--cream); background: var(--crimson); border: none; padding: 10px 18px; cursor: pointer; }
+    .btn:hover { background: var(--crimson-dark); }
+    .btn[disabled] { background: var(--cream-border); color: var(--ink-faint); cursor: default; }
+    .btn.ghost { background: transparent; color: var(--crimson); border: 1px solid var(--crimson); }
+    .msg-line { font-size: 14.5px; font-style: italic; color: var(--ink-light); }
+    .msg-line.err { color: var(--crimson); font-style: normal; }
+
+    .calls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; }
+    .call { display: flex; flex-direction: column; font-size: 14.5px; }
+    .call em { color: var(--ink-light); font-size: 13px; }
+    .call select { font: inherit; font-size: 16px; padding: 6px 8px; border: 1px solid var(--cream-border); background: #fff; color: var(--ink); margin-top: 3px; }
+    .mark { font-weight: 700; color: var(--crimson); }
+    legend .sub { font-family: 'Source Serif 4', serif; font-weight: 400; font-size: 13.5px; color: var(--ink-light); font-style: italic; }
+    @media (max-width: 680px) { .calls { grid-template-columns: 1fr; } }
+    .score { margin-top: 14px; font-size: 15px; }
+    .score table { border-collapse: collapse; margin-top: 6px; }
+    .score td { padding: 3px 14px 3px 0; }
+    .score td.p { text-align: right; font-weight: 600; }
+    .score tr.tot td { border-top: 1px solid var(--cream-border); font-weight: 700; padding-top: 6px; }
+
+    .state { text-align: center; padding: 40px 20px; color: var(--ink-light); }
+    .state h3 { font-family: 'Playfair Display', serif; color: var(--ink-mid); margin-bottom: 6px; }
+    @media (max-width: 680px) { .sides { grid-template-columns: 1fr; } }
+    /* Invisible until the reader may play (by invitation, IJ 2026-12-14). */
+    body:not(.sc-ok) .page-header, body:not(.sc-ok) main { visibility: hidden; }
+  </style>
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<script src="/ct-refresh.js" defer></script>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Grass Bank">
+<meta name="theme-color" content="#fbf8f1">
+</head>
+<body>
+
+<header data-ct-nav="masthead"></header>
+<nav data-ct-nav="primary"></nav>
+
+<div class="page-header">
+  <h1>Game Plan</h1>
+  <p class="deck">Read the game before every Test</p>
+  <div class="rule-ornament"><span>✦</span></div>
+</div>
+
+<main class="wrap">
+  <div class="rules">
+    <p>Before every Test, name both XIs, the result and the margin. The points are for reading the match before it starts, not for adding up runs and wickets.</p>
+    <p><strong>25 points</strong> for each player you pick who plays, and <strong>250 more</strong> if you get all eleven. <strong>600</strong> for the result and <strong>400 more</strong> for the margin. A draw called right is worth 1,000. <strong>100</strong> for each of eight calls: most runs and wickets, and the hundreds.</p>
+    <p>Picks close 48 hours before the first day. No prizes &mdash; this is for the <a href="/game-plan-leaderboard.html">leaderboard</a> only.</p>
+  </div>
+  <div id="app"><div class="state"><p>Loading the Tests&hellip;</p></div></div>
+</main>
+
+<footer data-ct-nav="footer"></footer>
+
+<script type="module">
+  // ───────────────────────────────────────────────────────────────────────
+  // GAME PLAN (2026-12-14, IJ; built as Selector's Chair). The subscribers' pre-Test game.
+  //
+  // READS (all public or own-only):
+  //   liveScores/fixtures   the Tests (scripts/publish_fixtures.py)
+  //   config/gamePlan .off: Test keys IJ has switched off
+  //   playerIndex/all       every Test player: [pid, name, full, country,
+  //                         first, last, tests, profile]
+  //   gamePlanPicks where uid == me   this reader's own entries and scores
+  // BY INVITATION FIRST (IJ, 2026-12-14): until config/gamePlan.open
+  // is true, only readers with gamePlanInvites/{emailKey} (and admins) see
+  // the game; everyone else is sent to the 404 page, as if it didn't exist. The function and the rules
+  // enforce the same thing; this is only what the page shows.
+  // WRITES: only through the gamePlanPick callable, which checks the
+  // paid entitlement, the 48-hour close and every pick (functions/
+  // gamePlan.js). The key and close time below mirror that file.
+  // ───────────────────────────────────────────────────────────────────────
+  import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js';
+  import { getFirestore, doc, getDoc, collection, query, where, getDocs } from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js';
+  import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js';
+  import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-functions.js';
+
+  const app = getApps().length ? getApp() : initializeApp({
+    apiKey: "AIzaSyBnfn9hK0y-p6nvIZ_AwoJnWD7DfDuIQd4",
+    authDomain: "hitwicket-cba02.firebaseapp.com",
+    projectId: "hitwicket-cba02",
+    storageBucket: "hitwicket-cba02.firebasestorage.app",
+    messagingSenderId: "196915483829",
+    appId: "1:196915483829:web:071c47af79914aec88dafc"
+  });
+  const db = getFirestore(app);
+  const auth = getAuth(app);
+  const save = httpsCallable(getFunctions(app, 'us-central1'), 'gamePlanPick');
+
+  const box = document.getElementById('app');
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fold = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const slug = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const keyOf = (t) => `${t.start}-${slug([t.host, t.visitor].sort().join('-v-'))}`;
+  const lockAt = (start) => { const [y, m, d] = start.split('-').map(Number); return Date.UTC(y, m - 1, d) - 2 * 86400e3; };
+  const day = (start) => new Date(start + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const closes = (ms) => new Date(ms).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  const THIS_YEAR = new Date().getUTCFullYear();
+  const RECENT = 3;   // "recent" = played a Test in the last three years
+
+  const BANDS = [
+    ['inn', 'By an innings'], ['runs-lt100', 'By under 100 runs'], ['runs-100', 'By 100 runs or more'],
+    ['wkts-1-4', 'By 1–4 wickets'], ['wkts-5-10', 'By 5–10 wickets'],
+  ];
+  // The eight calls (functions/gamePlan.js CALLS). side null = either XI.
+  const CALL_ROWS = [
+    ['wktsHost', 'host', 'Most wickets', false], ['wktsVisitor', 'visitor', 'Most wickets', false],
+    ['runsHost', 'host', 'Most runs', false], ['runsVisitor', 'visitor', 'Most runs', false],
+    ['tonHost', 'host', 'A hundred', true], ['tonVisitor', 'visitor', 'A hundred', true],
+    ['wktsMatch', null, 'Most wickets in the match', false], ['runsMatch', null, 'Most runs in the match', false],
+  ];
+  const callVal = (side, p) => side + '|' + (p.pid != null ? 'p' + p.pid : 'n' + p.name);
+  const callOf = (v) => {
+    if (!v) return null;
+    if (v === 'none') return { none: true };
+    const i = v.indexOf('|'), side = v.slice(0, i), rest = v.slice(i + 1);
+    return rest[0] === 'p' ? { side, pid: Number(rest.slice(1)) } : { side, name: rest.slice(1) };
+  };
+  const bandLabel = (b) => (BANDS.find((x) => x[0] === b) || [, ''])[1];
+
+  let meEmail = '';
+  let me = null, tests = [], off = new Set(), players = [], byPid = new Map(), mine = {};
+  let current = null;   // { t, key, host: [...], visitor: [...], result, margin, locked, entry }
+
+  function state(title, body) { box.innerHTML = `<div class="state"><h3>${title}</h3><p>${body}</p></div>`; }
+
+  // ── The Test list ───────────────────────────────────────────────────────
+  function lists() {
+    const now = Date.now();
+    const open = tests.filter((t) => t.start && !t.cancelled && !off.has(keyOf(t)) && now < lockAt(t.start))
+      .sort((a, b) => a.start.localeCompare(b.start));
+    const entries = Object.values(mine).filter((e) => !off.has(e.test))
+      .filter((e) => !open.some((t) => keyOf(t) === e.test))
+      .sort((a, b) => b.start.localeCompare(a.start));
+    return { open, entries };
+  }
+
+  function card(t, key, status, done) {
+    return `<button type="button" class="tcard${current && current.key === key ? ' on' : ''}" data-key="${esc(key)}">` +
+      `<div class="t">${esc(t.host)} v ${esc(t.visitor)}</div>` +
+      `<div class="m">${esc(t.match || '')}${t.match ? ' · ' : ''}${esc(day(t.start))}</div>` +
+      `<div class="s${done ? ' done' : ''}">${status}</div></button>`;
+  }
+
+  function render() {
+    const { open, entries } = lists();
+    const openHtml = open.length
+      ? `<div class="tests">${open.map((t) => {
+          const k = keyOf(t);
+          return card(t, k, mine[k] ? 'Your XIs are in · change them until ' + esc(closes(lockAt(t.start))) : 'Open · closes ' + esc(closes(lockAt(t.start))), !!mine[k]);
+        }).join('')}</div>`
+      : '<p class="msg-line">No Test is open for picks right now. Tests open as soon as their dates are on the <a href="/fixtures.html">fixtures list</a>.</p>';
+    const pastHtml = entries.length
+      ? `<div class="section-label">Your picks</div><div class="tests">${entries.map((e) => card(e, e.test,
+          e.score ? `${e.score.total.toLocaleString('en-GB')} points` : e.void ? 'Not played: doesn’t count' : 'Closed · scored once the result is in', true)).join('')}</div>`
+      : '';
+    box.innerHTML = `<div class="section-label">Open for picks</div>${openHtml}<div id="editor"></div>${pastHtml}`;
+    if (current) renderEditor();
+  }
+
+  function openTest(key) {
+    const t = tests.find((x) => x.start && keyOf(x) === key) || mine[key];
+    if (!t) return;
+    const e = mine[key];
+    const fromEntry = (side) => (e && e.picks && e.picks[side] || []).map((p) => p.pid != null ? { pid: p.pid } : { name: p.name });
+    current = {
+      t: { host: t.host, visitor: t.visitor, start: t.start, match: t.match, venue: t.venue },
+      key, entry: e || null,
+      host: fromEntry('host'), visitor: fromEntry('visitor'),
+      result: e ? e.result : null, margin: e ? e.margin : null,
+      calls: Object.assign({}, e && e.calls || {}),
+      locked: Date.now() >= lockAt(t.start) || off.has(key),
+      q: { host: '', visitor: '' }, msg: '', err: false,
+    };
+    render();
+    document.getElementById('editor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // ── The editor ──────────────────────────────────────────────────────────
+  const pname = (p) => p.pid != null ? ((byPid.get(p.pid) || {}).name || 'Player') : p.name;
+
+  function poolFor(team, side) {
+    const picked = new Set(current[side].filter((p) => p.pid != null).map((p) => p.pid));
+    const q = fold(current.q[side]);
+    let rows = players.filter((p) => p.country === team && !picked.has(p.pid));
+    if (q) rows = rows.filter((p) => q.split(' ').every((w) => p.search.includes(w)));
+    else rows = rows.filter((p) => p.last >= THIS_YEAR - RECENT);
+    rows.sort((a, b) => b.last - a.last || b.tests - a.tests || a.name.localeCompare(b.name));
+    return rows.slice(0, 60);
+  }
+
+  function sideHtml(side) {
+    const team = current.t[side], list = current[side], n = list.length;
+    const xi = list.map((p, i) => `<li><span>${esc(pname(p))}${p.pid == null ? ' <em>yet to play a Test</em>' : ''}</span>` +
+      (current.locked ? '' : `<button type="button" class="x" data-side="${side}" data-rm="${i}" aria-label="Remove">×</button>`) + '</li>').join('');
+    if (current.locked) {
+      return `<div class="side"><h3>${esc(team)} <span class="n">${n} picked</span></h3><ol class="xi">${xi}</ol></div>`;
+    }
+    const pool = n >= 11 ? '<div class="msg">Your eleven is full. Remove a player to change it.</div>'
+      : (() => {
+          const rows = poolFor(team, side);
+          return rows.length ? rows.map((p) => `<button type="button" data-side="${side}" data-add="${p.pid}">${esc(p.name)}<small>${p.first === p.last ? p.last : p.first + '–' + p.last} · ${p.tests} Test${p.tests === 1 ? '' : 's'}</small></button>`).join('')
+            : `<div class="msg">${current.q[side] ? 'No Test player by that name. Add them below if they haven’t played a Test.' : 'No recent players found. Search by name.'}</div>`;
+        })();
+    return `<div class="side"><h3>${esc(team)} <span class="n${n === 11 ? ' full' : ''}">${n} of 11</span></h3>` +
+      `<ol class="xi">${xi}</ol>` +
+      `<input type="search" data-q="${side}" placeholder="Search ${esc(team)} players" value="${esc(current.q[side])}" aria-label="Search ${esc(team)} players"${n >= 11 ? ' disabled' : ''}>` +
+      `<div class="pool">${pool}</div>` +
+      `<div class="newp"><input type="text" data-new="${side}" maxlength="60" placeholder="Yet to play a Test? Type the name"${n >= 11 ? ' disabled' : ''}>` +
+      `<button type="button" class="btn ghost" data-addname="${side}"${n >= 11 ? ' disabled' : ''}>Add</button></div>` +
+      `<p class="hint">Recent players are listed first; search finds anyone who has played for ${esc(team)}.</p></div>`;
+  }
+
+  function scoreHtml(sc) {
+    const row = (label, pts) => `<tr><td>${label}</td><td class="p">${pts.toLocaleString('en-GB')}</td></tr>`;
+    const a = sc.actual || {};
+    const res = a.result === 'draw' ? 'Draw' : a.result === 'tie' ? 'Tie' : a.result === 'host' ? `${current.t.host} won` : a.result === 'visitor' ? `${current.t.visitor} won` : '';
+    return `<div class="score"><strong>Result:</strong> ${esc(res)}${a.margin ? ', ' + esc(bandLabel(a.margin).toLowerCase()) : ''}` +
+      `<table>${row(`${esc(current.t.host)}: ${sc.host.right} of 11 played`, sc.host.points)}` +
+      row(`${esc(current.t.visitor)}: ${sc.visitor.right} of 11 played`, sc.visitor.points) +
+      row('Result', sc.result) + row('Margin', sc.margin) +
+      (sc.calls ? row(`Calls: ${Object.values(sc.calls.right || {}).filter(Boolean).length} right`, sc.calls.points) : '') +
+      `<tr class="tot"><td>Total</td><td class="p">${sc.total.toLocaleString('en-GB')}</td></tr></table></div>`;
+  }
+
+  // Drop calls whose player has left the reader's XIs.
+  function tidyCalls() {
+    const c = current;
+    for (const [k] of CALL_ROWS) {
+      const v = c.calls[k];
+      if (!v || v.none) continue;
+      const ok = (c[v.side] || []).some((p) => (v.pid != null && p.pid === v.pid) || (v.name && p.name && fold(p.name) === fold(v.name)));
+      if (!ok) delete c.calls[k];
+    }
+  }
+
+  function callsHtml() {
+    const c = current;
+    tidyCalls();
+    const opts = (side, none, sel) => {
+      const sides = side ? [side] : ['host', 'visitor'];
+      const cur = sel ? (sel.none ? 'none' : callVal(sel.side, sel)) : '';
+      let h = `<option value="">Pick a player</option>` + (none ? `<option value="none"${cur === 'none' ? ' selected' : ''}>None</option>` : '');
+      for (const sd of sides) {
+        const grp = c[sd].map((p) => { const v = callVal(sd, p); return `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(pname(p))}</option>`; }).join('');
+        h += side ? grp : `<optgroup label="${esc(c.t[sd])}">${grp}</optgroup>`;
+      }
+      return h;
+    };
+    const row = ([k, side, label, none]) => {
+      const who = side ? c.t[side] : '';
+      return `<label class="call"><span>${esc(label)}${who ? ` <em>${esc(who)}</em>` : ''}</span>` +
+        `<select data-call="${k}"${c.locked ? ' disabled' : ''}>${opts(side, none, c.calls[k])}</select></label>`;
+    };
+    const right = c.entry && c.entry.score && c.entry.score.calls ? c.entry.score.calls.right || {} : null;
+    return `<fieldset><legend>Calls <span class="sub">100 points each, from your XIs</span></legend>` +
+      `<div class="calls">${CALL_ROWS.map((r) => row(r) + (right && r[0] in right ? `<span class="mark">${right[r[0]] ? '✓' : '✗'}</span>` : '')).join('')}</div>` +
+      `<p class="hint">Ties count: anyone level at the top is right. “None” for a hundred is right if that side makes none.</p></fieldset>`;
+  }
+
+  function renderEditor() {
+    const el = document.getElementById('editor');
+    if (!el || !current) return;
+    const c = current, t = c.t, lock = lockAt(t.start);
+    const radio = (name, value, label, checked) => `<label><input type="radio" name="${name}" value="${value}"${checked ? ' checked' : ''}${c.locked ? ' disabled' : ''}>${esc(label)}</label>`;
+    const win = c.result === 'host' || c.result === 'visitor';
+    const ready = c.host.length === 11 && c.visitor.length === 11 && c.result && (c.result === 'draw' || c.margin);
+    el.innerHTML = `<section class="editor" aria-label="Your picks">` +
+      `<h2>${esc(t.host)} v ${esc(t.visitor)}</h2>` +
+      `<p class="when">${esc(t.match || '')}${t.match ? ' · ' : ''}${esc(day(t.start))}${t.venue ? ' · ' + esc(t.venue) : ''}<br>` +
+      (off.has(c.key) ? 'This Test isn’t in the game.' : c.locked ? 'Picks closed ' : 'Picks close ') + (off.has(c.key) ? '' : esc(closes(lock))) + '</p>' +
+      `<div class="sides">${sideHtml('host')}${sideHtml('visitor')}</div>` +
+      `<fieldset><legend>Result</legend><div class="opts">` +
+      radio('result', 'host', `${t.host} win`, c.result === 'host') + radio('result', 'visitor', `${t.visitor} win`, c.result === 'visitor') +
+      radio('result', 'draw', 'Draw', c.result === 'draw') + `</div></fieldset>` +
+      (win ? `<fieldset><legend>Margin</legend><div class="opts">${BANDS.map(([v, l]) => radio('margin', v, l, c.margin === v)).join('')}</div></fieldset>` : '') +
+      callsHtml() +
+      (c.entry && c.entry.score ? scoreHtml(c.entry.score) : '') +
+      (c.locked ? '' : `<div class="actions"><button type="button" class="btn" id="save"${ready ? '' : ' disabled'}>${c.entry ? 'Save changes' : 'Save my picks'}</button>` +
+        `<span class="msg-line${c.err ? ' err' : ''}" id="msg">${esc(c.msg || (ready ? '' : 'Pick eleven for each side, the result and, for a win, the margin.'))}</span></div>`) +
+      `</section>`;
+
+  }
+
+  // ── One set of listeners for the whole page (the HTML is redrawn often) ──
+  box.addEventListener('click', (ev) => {
+    const b = ev.target.closest('button');
+    if (!b) return;
+    const c = current;
+    if (b.classList.contains('tcard')) { openTest(b.dataset.key); return; }
+    if (!c) return;
+    if (b.id === 'save') { submit(); return; }
+    if (b.dataset.add) {
+      const side = b.dataset.side;
+      if (c[side].length < 11) { c[side].push({ pid: Number(b.dataset.add) }); c.q[side] = ''; c.msg = ''; c.err = false; }
+      renderEditor(); return;
+    }
+    if (b.dataset.rm != null) { c[b.dataset.side].splice(Number(b.dataset.rm), 1); c.msg = ''; c.err = false; renderEditor(); return; }
+    if (b.dataset.addname) addName(b.dataset.addname);
+  });
+  box.addEventListener('input', (ev) => {
+    const inp = ev.target;
+    if (!current || !inp.dataset || !inp.dataset.q) return;
+    const side = inp.dataset.q, pos = inp.selectionStart;
+    current.q[side] = inp.value;
+    renderEditor();
+    const again = box.querySelector(`input[data-q="${side}"]`);
+    if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch (e) { /* fine */ } }
+  });
+  box.addEventListener('keydown', (ev) => {
+    const inp = ev.target;
+    if (ev.key === 'Enter' && inp.dataset && inp.dataset.new) { ev.preventDefault(); addName(inp.dataset.new); }
+  });
+  box.addEventListener('change', (ev) => {
+    const r = ev.target, c = current;
+    if (!c || r.type !== 'radio') return;
+    if (r.name === 'result') { c.result = r.value; if (c.result === 'draw') c.margin = null; }
+    if (r.name === 'margin') c.margin = r.value;
+    c.msg = ''; c.err = false;
+    renderEditor();
+  });
+  box.addEventListener('change', (ev) => {
+    const el = ev.target, c = current;
+    if (!c || !el.dataset || !el.dataset.call) return;
+    const v = callOf(el.value);
+    if (v) c.calls[el.dataset.call] = v; else delete c.calls[el.dataset.call];
+    c.msg = ''; c.err = false;
+  });
+
+  function addName(side) {
+    const c = current;
+    const inp = document.querySelector(`input[data-new="${side}"]`);
+    const name = (inp ? inp.value : '').replace(/\s+/g, ' ').trim();
+    if (!name) return;
+    if (!/^[\p{L}][\p{L}\p{M} .'’-]{1,59}$/u.test(name)) { c.msg = 'A name should be letters only.'; c.err = true; renderEditor(); return; }
+    if (c[side].some((p) => fold(pname(p)) === fold(name))) { c.msg = 'That player is already in your eleven.'; c.err = true; renderEditor(); return; }
+    const f = fold(name);
+    const capped = players.find((p) => p.country === c.t[side] && (fold(p.full) === f || fold(p.name) === f));
+    if (capped && c[side].some((p) => p.pid === capped.pid)) { c.msg = 'That player is already in your eleven.'; c.err = true; renderEditor(); return; }
+    if (capped) c[side].push({ pid: capped.pid }); else c[side].push({ name });
+    c.msg = capped ? `${capped.name} has played a Test, so they were added from the list.` : ''; c.err = false;
+    renderEditor();
+  }
+
+  async function submit() {
+    const c = current, btn = document.getElementById('save');
+    btn.disabled = true;
+    document.getElementById('msg').textContent = 'Saving…';
+    try {
+      tidyCalls();
+      await save({ test: c.key, host: c.host, visitor: c.visitor, result: c.result, margin: c.result === 'draw' ? null : c.margin, calls: c.calls });
+      mine[c.key] = { test: c.key, uid: me, host: c.t.host, visitor: c.t.visitor, start: c.t.start, match: c.t.match,
+        picks: { host: c.host.slice(), visitor: c.visitor.slice() }, result: c.result, margin: c.margin, calls: Object.assign({}, c.calls) };
+      c.entry = mine[c.key];
+      c.msg = 'Saved. You can change your picks until they close.'; c.err = false;
+      render();
+    } catch (e) {
+      c.msg = (e && e.message) || 'Couldn’t save. Please try again.'; c.err = true;
+      renderEditor();
+    }
+  }
+
+  // ── Load ────────────────────────────────────────────────────────────────
+  // Not invited: the page behaves as if it doesn't exist (IJ, 2026-12-14:
+  // promise nothing, not even "coming soon").
+  function notHere() { location.replace('/404.html'); }
+  // Invited (their own gamePlanInvites doc exists) or an admin.
+  async function mayPlay() {
+    const key = meEmail.toLowerCase().replace(/[.@]/g, '_');
+    try { if (key && (await getDoc(doc(db, 'gamePlanInvites', key))).exists()) return true; } catch (e) { /* not invited */ }
+    try {
+      const FF = window.CTFeatureFlags;
+      const role = FF && FF.getUserRole ? await FF.getUserRole(db, meEmail, auth.currentUser) : 'none';
+      return role === 'admin' || role === 'superadmin';
+    } catch (e) { return false; }
+  }
+  async function load() {
+    try {
+      const [fx, cfg, idx, own] = await Promise.all([
+        getDoc(doc(db, 'liveScores', 'fixtures')),
+        getDoc(doc(db, 'config', 'gamePlan')).catch(() => null),
+        getDoc(doc(db, 'playerIndex', 'all')),
+        getDocs(query(collection(db, 'gamePlanPicks'), where('uid', '==', me))),
+      ]);
+      const isOpen = !!(cfg && cfg.exists() && cfg.data().open === true);
+      if (!isOpen && !(await mayPlay())) { notHere(); return; }
+      document.body.classList.add('sc-ok');
+      tests = fx.exists() ? (fx.data().tests || []) : [];
+      off = new Set(cfg && cfg.exists() && Array.isArray(cfg.data().off) ? cfg.data().off : []);
+      const raw = idx.exists() ? JSON.parse(idx.data().json || '[]') : [];
+      players = raw.map((r) => ({ pid: r[0], name: r[1] || '', full: r[2] || '', country: r[3] || '', first: r[4] || 0, last: r[5] || 0, tests: r[6] || 0,
+        search: fold((r[1] || '') + ' ' + (r[2] || '')) }));
+      byPid = new Map(players.map((p) => [p.pid, p]));
+      mine = {};
+      own.forEach((d) => { const e = d.data(); mine[e.test] = e; });
+      const want = new URLSearchParams(location.search).get('test');
+      render();
+      if (want && (mine[want] || tests.some((t) => t.start && keyOf(t) === want))) openTest(want);
+    } catch (e) {
+      console.error('[game-plan] load failed', e);
+      document.body.classList.add('sc-ok');
+      state('The selectors are in a meeting', 'The Tests couldn’t be loaded. Please try again shortly.');
+    }
+  }
+
+  const stop = onAuthStateChanged(auth, (user) => {
+    stop();
+    if (!user) { notHere(); return; }
+    me = user.uid;
+    meEmail = user.email || '';
+    load();
+  });
+</script>
+
+<script src="/ct-nav.js"></script>
+</body>
+</html>

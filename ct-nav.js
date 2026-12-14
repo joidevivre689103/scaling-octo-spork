@@ -47,6 +47,12 @@
     // Yorker Leaderboard: footer only (added 2026-08-14, removed 2026-10-21 while
     // the page was unbuilt, back 2026-11-25 with the page).
     { href: '/yorker-leaderboard.html', label: 'Yorker Leaderboard', footerOnly: true },
+    // Game Plan (2026-12-14, IJ): by invitation first. Nobody is sent
+    // a link: the two footer links stay hidden and appear only once an
+    // invited reader is signed in (revealGamePlanLinks below). When the game
+    // opens (config/gamePlan.open) every subscriber sees them.
+    { href: '/game-plan.html', label: 'Game Plan', footerOnly: true, gated: 'gamePlan' },
+    { href: '/game-plan-leaderboard.html', label: 'Game Plan Leaderboard', footerOnly: true, gated: 'gamePlan' },
     // The Dispatch archive (2026-11-26): every newsletter issue. Footer only.
     { href: '/dispatch/', label: 'The Dispatch', footerOnly: true },
     // All stories (2026-12-04, IJ): every published article, free and plain,
@@ -310,13 +316,14 @@
   var FOOTER_GROUPS = [
     { title: 'Read',  hrefs: ['/', '/all-stories/', '/dispatch/', '/audio.html', '/players.html', '/honours.html', '/different.html'] },
     { title: 'Stats', hrefs: ['/countries.html', '/batting.html', '/bowling.html', '/keeping.html', '/captaincy.html', '/compare.html', '/simulations.html', '/scores.html', '/fixtures.html', '/wtc.html'] },
-    { title: 'Play',  hrefs: ['/yorker.html', '/yorker-archives.html', '/yorker-leaderboard.html'] },
+    { title: 'Play',  hrefs: ['/yorker.html', '/yorker-archives.html', '/yorker-leaderboard.html', '/game-plan.html', '/game-plan-leaderboard.html'] },
     { title: 'Members', hrefs: ['/archive.html', '/bts.html', '/subscribe.html', '/manage.html'] },
     { title: 'The Grass Bank', hrefs: ['/about.html', '/contributors/', '/submit.html', '/pages.html', 'mailto:contact@thegrassbank.com', '/advertise.html', '/servicearea.html', '/terms.html', '/privacy.html'] }
   ];
   // Pages a subscription opens (featureGates' Paid bucket). Marked ✦.
   var FOOTER_PAID = ['/countries.html', '/batting.html', '/bowling.html', '/keeping.html', '/captaincy.html', '/compare.html',
-    '/simulations.html', '/archive.html', '/audio.html', '/yorker-archives.html', '/bts.html', '/manage.html'];
+    '/simulations.html', '/archive.html', '/audio.html', '/yorker-archives.html', '/game-plan.html', '/game-plan-leaderboard.html',
+    '/bts.html', '/manage.html'];
 
   function renderFooter(el) {
     var all = NAV_ITEMS.concat(FOOTER_EXTRAS);
@@ -606,6 +613,58 @@
     });
   }
 
+  // ── Game Plan links: invited readers only (IJ, 2026-12-14) ────────
+  // Shown when the signed-in reader has their own gamePlanInvites/{emailKey}
+  // document (firestore.rules lets them get only that one), when the game is
+  // open to all (config/gamePlan.open, public), or to an admin. Anything
+  // else, signed out, an error or a timeout leaves them hidden. When the game
+  // is open the page's own paid gate still applies.
+  function revealGamePlanLinks() {
+    var links = document.querySelectorAll('.ct-footer-nav a[data-ct-gated="gamePlan"]');
+    if (!links.length) return;
+    whenFlagsReady(function(ready) {
+      var CTFF = window.CTFeatureFlags;
+      if (!ready || !CTFF || !CTFF.firebaseReady || typeof CTFF.firebaseReady.then !== 'function') return;
+      var settled = false;
+      var timer = setTimeout(function() { settled = true; }, GATE_WAIT_MS);
+      var app;
+      CTFF.firebaseReady
+        .then(function(a) { app = a; return import(FB_AUTH_URL); })
+        .then(function(authMod) {
+          return new Promise(function(resolve) {
+            var unsub = authMod.onAuthStateChanged(authMod.getAuth(app), function(user) {
+              if (typeof unsub === 'function') unsub();
+              resolve(user);
+            });
+          });
+        })
+        .then(function(user) {
+          if (!user || !user.email) return false;
+          return user.getIdTokenResult().then(function(r) {
+            var role = r && r.claims && r.claims.role;
+            if (role === 'admin' || role === 'superadmin') return true;
+            return import(FB_FIRESTORE_URL).then(function(fs) {
+              var db = fs.getFirestore(app);
+              var key = String(user.email).toLowerCase().replace(/[.@]/g, '_');
+              return fs.getDoc(fs.doc(db, 'config', 'gamePlan'))
+                .then(function(c) { return c.exists() && c.data().open === true; }, function() { return false; })
+                .then(function(isOpen) {
+                  if (isOpen) return true;
+                  return fs.getDoc(fs.doc(db, 'gamePlanInvites', key))
+                    .then(function(d) { return d.exists(); }, function() { return false; });
+                });
+            });
+          });
+        })
+        .then(function(show) {
+          if (settled) return;
+          settled = true; clearTimeout(timer);
+          if (show) for (var i = 0; i < links.length; i++) links[i].removeAttribute('data-ct-gated');
+        })
+        .catch(function() { settled = true; clearTimeout(timer); });
+    });
+  }
+
   // ── Wide tables on a phone (IJ, 2026-11-01) ─────────────────────────────
   // Any data table wider than its sideways-scrolling box gets:
   //  • its leading column(s) pinned while you scroll sideways: the name
@@ -739,6 +798,7 @@
     for (var b = 0; b < primaries.length; b++) renderPrimary(primaries[b]);
     for (var c = 0; c < footers.length;   c++) renderFooter(footers[c]);
     if (footers.length) revealGatedLinks();
+    if (footers.length) { try { revealGamePlanLinks(); } catch (e) { /* hidden is fine */ } }
     if (mastheads.length) applyTaglineOverride();
     if (mastheads.length) { try { renderNotice(mastheads[0]); } catch (e) { /* a notice must never break a page */ } }
   }
