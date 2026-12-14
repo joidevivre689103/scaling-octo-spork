@@ -193,7 +193,7 @@
   // GAME PLAN LEADERBOARD (2026-12-14, IJ). Built from the Yorker
   // leaderboard page.
   //
-  // DATA: leaderboards/game-plan, rebuilt every morning by super-
+  // DATA: leaderboards/game-plan, rebuilt hourly by super-
   // fortnight's publishGamePlan from gamePlanPicks (which readers can
   // only list for themselves). Shape:
   //   { updatedAt, readers, tests: [{ key, host, visitor, match, start }]
@@ -307,11 +307,11 @@
 
     box.innerHTML =
       `<div class="you">${youHtml}</div>` +
-      `<div class="section-label"><span>All Tests</span>${upd ? `<span class="upd">Updated ${esc(upd)}, every day</span>` : ''}</div>` +
+      `<div class="section-label"><span>All Tests</span>${upd ? `<span class="upd">Updated ${esc(upd)}</span>` : ''}</div>` +
       `<div class="scroller"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>` +
       `<div class="pager">${pager}</div>` +
       `<p class="note">25 points for each player picked who played, 250 more for all eleven. 600 for the result, 400 more for the margin; ` +
-      `1,000 for a draw called right; 100 for each of eight calls. During a Test, a hundred you called counts the day after it&rsquo;s made; ` +
+      `1,000 for a draw called right; 100 for each of eight calls. During a Test, a hundred you called counts within the hour; ` +
       `everything else is added once the result reaches our stats. No prizes: this board is the game.</p>` +
       `<div class="share"><div class="section-label"><span>Share the leaderboard</span></div>` +
       `<textarea id="shareMsg" aria-label="Your message">Think you can read a Test before it starts? See the Game Plan leaderboard.</textarea>` +
