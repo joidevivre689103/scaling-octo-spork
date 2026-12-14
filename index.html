@@ -415,12 +415,29 @@ body{
 .wtc-pointer-kicker{ font-family:'Inter',sans-serif; font-size:11px; letter-spacing:0.14em; text-transform:uppercase; color:var(--accent); margin:0 0 8px; }
 .wtc-pointer-body{ font-size:17px; line-height:1.6; color:var(--text2); margin:0 0 10px; max-width:820px; }
 .wtc-pointer:not([hidden]){ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:40px; align-items:center; }
+/* The middle column (IJ, 2026-12-14): who is still in the race and where and
+   when the final is, filling the space between the story and the figures. */
+.wtc-pointer:not([hidden]):has(.wtc-pointer-race:not([hidden])){ grid-template-columns:minmax(0,1fr) minmax(220px,280px) auto; gap:32px; }
+.wtc-pointer-race[hidden]{ display:none; }
+.wtc-pointer-race{ padding-left:28px; border-left:1px solid var(--surface3); }
+.wtc-race-label{ font-family:'Inter',sans-serif; font-size:11px; letter-spacing:0.12em; text-transform:uppercase; color:var(--text3); margin:0 0 8px; }
+.wtc-race-teams{ list-style:none; margin:0 0 6px; padding:0; display:flex; flex-wrap:wrap; gap:6px; }
+.wtc-race-teams li{ font-family:'Inter',sans-serif; font-size:12.5px; font-weight:600; color:var(--text); background:var(--surface2,#F5F0EA);
+  border:1px solid var(--border); border-radius:12px; padding:3px 10px; }
+.wtc-race-teams li.through{ border-color:var(--accent); color:var(--accent); }
+.wtc-race-out{ font-family:'Inter',sans-serif; font-size:12px; color:var(--text3); margin:0 0 14px; }
+.wtc-race-final{ font-family:'Playfair Display',serif; font-size:19px; font-weight:700; color:var(--text); line-height:1.3; margin:0; }
+.wtc-race-when{ font-family:'Source Serif 4',serif; font-size:15px; color:var(--text2); margin:2px 0 0; }
 .wtc-pointer-stats{ margin:0; padding:0 0 0 36px; border-left:1px solid var(--surface3); display:flex; flex-direction:column; gap:14px; min-width:190px; }
 .wtc-pointer-stats div{ display:flex; align-items:baseline; gap:12px; }
+.wtc-pointer-stats div[hidden]{ display:none; }
 .wtc-pointer-stats dt{ font-family:'Playfair Display',serif; font-size:44px; font-weight:700; line-height:1; color:var(--text); min-width:1.6ch; text-align:right; font-variant-numeric:lining-nums tabular-nums; }
+/* With a three-figure day count, every figure takes its width so the labels line up. */
+.wtc-pointer-stats:has(#wtcStatDaysRow:not([hidden])) dt{ min-width:3ch; }
 .wtc-pointer-stats dd{ margin:0; font-family:'Inter',sans-serif; font-size:11px; letter-spacing:0.12em; text-transform:uppercase; color:var(--text3); }
 @media (max-width:900px){
   .wtc-pointer:not([hidden]){ display:block; }
+  .wtc-pointer-race{ padding:16px 0 0; margin-top:16px; border-left:none; border-top:1px solid var(--surface3); }
   .wtc-pointer-stats{ flex-direction:row; flex-wrap:wrap; gap:22px; border-left:none; padding:16px 0 0; margin-top:16px; border-top:1px solid var(--surface3); min-width:0; }
   .wtc-pointer-stats dt{ font-size:32px; min-width:0; }
 }
@@ -1210,10 +1227,22 @@ body.articles-loading .analysis-section{ visibility:hidden; }
     </div>
     <!-- The figures that set up the race (2026-10-27, IJ: option 1) — never
          the table itself, which stays at the bottom of the page. -->
+    <!-- Who is still in it, and the final (IJ, 2026-12-14). Teams from the
+         same liveScores/wtc status as the table (alive / through / out), never
+         their percentages, which stay in the table at the bottom. -->
+    <div class="wtc-pointer-race" id="wtcPointerRace" hidden>
+      <p class="wtc-race-label" id="wtcRaceLabel">Still in the race</p>
+      <ul class="wtc-race-teams" id="wtcRaceTeams"></ul>
+      <p class="wtc-race-out" id="wtcRaceOut" hidden></p>
+      <p class="wtc-race-label">The final</p>
+      <p class="wtc-race-final" id="wtcRaceVenue"></p>
+      <p class="wtc-race-when" id="wtcRaceWhen"></p>
+    </div>
     <dl class="wtc-pointer-stats" aria-label="The race in numbers">
       <div><dt id="wtcStatTeams">9</dt><dd>teams</dd></div>
       <div><dt>2</dt><dd>places in the final</dd></div>
       <div><dt id="wtcStatLeft">—</dt><dd>Tests left</dd></div>
+      <div id="wtcStatDaysRow" hidden><dt id="wtcStatDays">—</dt><dd>days to the final</dd></div>
     </dl>
   </section>
 
@@ -2395,6 +2424,42 @@ async function refreshFeedRow() {
       'West Indies, green seamers in England and New Zealand, and the pace and bounce of Australia and ' +
       'South Africa. Every result counts, and only the top two reach the final' +
       (venue ? ' at ' + venue : '') + (when ? ' in ' + when : '') + '. ' + tail;
+    // Still in the race, and the final (IJ, 2026-12-14). The final's dates
+    // are fixed per cycle here (ICC, 23 Jul 2026: the Oval, 9–13 June 2027);
+    // a later cycle without an entry shows the venue and month from d.final.
+    try {
+      const FINALS = { '2025-27': { venue: 'The Oval, London', start: '2027-06-09', end: '2027-06-13' } };
+      const fin = FINALS[d.cycle || '2025-27'];
+      const inRace = all.filter(r => r.status !== 'out'), out = all.filter(r => r.status === 'out');
+      const ul = document.getElementById('wtcRaceTeams');
+      ul.innerHTML = '';
+      inRace.forEach(r => {
+        const li = document.createElement('li');
+        li.textContent = r.team + (r.status === 'through' ? ' ✓' : '');
+        if (r.status === 'through') { li.className = 'through'; li.title = 'Through to the final'; }
+        ul.appendChild(li);
+      });
+      document.getElementById('wtcRaceLabel').textContent =
+        inRace.length === all.length ? 'All ' + words(all.length) + ' still in the race' : 'Still in the race';
+      const outEl = document.getElementById('wtcRaceOut');
+      outEl.textContent = out.length ? 'Out: ' + out.map(r => r.team).join(', ') : '';
+      outEl.hidden = !out.length;
+      document.getElementById('wtcRaceVenue').textContent = fin ? fin.venue : cap(venue || 'England');
+      let whenTxt = when || '';
+      if (fin) {
+        const a = new Date(fin.start + 'T12:00:00Z'), b = new Date(fin.end + 'T12:00:00Z');
+        whenTxt = a.getUTCDate() + '–' + b.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+        const today = new Date(); today.setHours(12, 0, 0, 0);
+        const days = Math.round((Date.UTC(a.getUTCFullYear(), a.getUTCMonth(), a.getUTCDate()) -
+          Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) / 864e5);
+        if (days > 0) {
+          document.getElementById('wtcStatDays').textContent = String(days);
+          document.getElementById('wtcStatDaysRow').hidden = false;
+        }
+      }
+      document.getElementById('wtcRaceWhen').textContent = whenTxt;
+      if (inRace.length) document.getElementById('wtcPointerRace').hidden = false;
+    } catch (e) { console.warn('[wtc-pointer] race column not shown:', e && e.message); }
     document.getElementById('wtcPointer').hidden = false;
   } catch (err) {
     console.warn('[wtc-strip] not shown:', err && err.message);
