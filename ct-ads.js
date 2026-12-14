@@ -99,6 +99,8 @@
       '.ct-ad-square.ct-ad-home{margin:24px auto 0}',
       '.ct-ad-band{display:flex;justify-content:center;padding:28px 0;border-bottom:1px solid var(--border,#e5ddd0)}',
       '.ct-ad-band .ct-ad-square.ct-ad-home{margin:0 auto}',
+      '.ct-ad-band-with-card{justify-content:space-between;align-items:stretch;gap:32px}',
+      '.ct-ad-band-with-card .ct-ad-square.ct-ad-home{margin:0;flex-shrink:0}',
       '@media print{.ct-ad{display:none!important}}'
     ].join('\n');
     document.head.appendChild(st);
@@ -299,6 +301,14 @@
     if (!main || !grid || typeof ResizeObserver !== 'function') return;
     var band = document.createElement('div');
     band.className = 'ct-ad-band';
+    // Beside the ad, a story from the archive fills the rest of the band
+    // (IJ, 2026-12-14): index.html's ctArchiveCard, once its articles load.
+    function fillBand() {
+      if (band.querySelector('.archive-card') || typeof window.ctArchiveCard !== 'function') return;
+      var card = window.ctArchiveCard();
+      if (card) { band.insertBefore(card, band.firstChild); band.classList.add('ct-ad-band-with-card'); }
+    }
+    document.addEventListener('ct:archive-ready', fillBand);
     var pending = false;
     function check() {
       pending = false;
@@ -312,7 +322,7 @@
       for (var c = main.firstElementChild; c; c = c.nextElementSibling) mainH = Math.max(mainH, c.getBoundingClientRect().bottom - top);
       var fits = window.innerWidth <= 900 || sideNoSq + sqH <= mainH + 24;
       if (fits && !inSide) { side.appendChild(sq); if (band.parentNode) band.parentNode.removeChild(band); }
-      if (!fits && inSide) { band.appendChild(sq); grid.parentNode.insertBefore(band, grid.nextSibling); }
+      if (!fits && inSide) { band.appendChild(sq); fillBand(); grid.parentNode.insertBefore(band, grid.nextSibling); }
     }
     function soon() { if (!pending) { pending = true; requestAnimationFrame(check); } }
     // Both columns are stretched to the row, so their own size can stay the
