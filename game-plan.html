@@ -98,6 +98,13 @@
     .msg-line { font-size: 14.5px; font-style: italic; color: var(--ink-light); }
     .msg-line.err { color: var(--crimson); font-style: normal; }
 
+    .calls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; }
+    .call { display: flex; flex-direction: column; font-size: 14.5px; }
+    .call em { color: var(--ink-light); font-size: 13px; }
+    .call select { font: inherit; font-size: 16px; padding: 6px 8px; border: 1px solid var(--cream-border); background: #fff; color: var(--ink); margin-top: 3px; }
+    .mark { font-weight: 700; color: var(--crimson); }
+    legend .sub { font-family: 'Source Serif 4', serif; font-weight: 400; font-size: 13.5px; color: var(--ink-light); font-style: italic; }
+    @media (max-width: 680px) { .calls { grid-template-columns: 1fr; } }
     .score { margin-top: 14px; font-size: 15px; }
     .score table { border-collapse: collapse; margin-top: 6px; }
     .score td { padding: 3px 14px 3px 0; }
@@ -131,8 +138,8 @@
 
 <main class="wrap">
   <div class="rules">
-    <p>Before every Test, name both XIs, the result and the margin. This isn&rsquo;t fantasy cricket: there are no points for runs or wickets, only for reading the match before it starts.</p>
-    <p><strong>25 points</strong> for each player you pick who plays, and <strong>250 more</strong> if you get all eleven. <strong>600</strong> for the result and <strong>400 more</strong> for the margin. A draw called right is worth 1,000.</p>
+    <p>Before every Test, name both XIs, the result and the margin. This isn&rsquo;t fantasy cricket: the points are for reading the match before it starts, not for adding up runs and wickets.</p>
+    <p><strong>25 points</strong> for each player you pick who plays, and <strong>250 more</strong> if you get all eleven. <strong>600</strong> for the result and <strong>400 more</strong> for the margin. A draw called right is worth 1,000. <strong>100</strong> for each of eight calls: most runs and wickets, and the hundreds.</p>
     <p>Picks close 48 hours before the first day. No prizes &mdash; this is for the <a href="/game-plan-leaderboard.html">leaderboard</a> only.</p>
   </div>
   <div id="app"><div class="state"><p>Loading the Tests&hellip;</p></div></div>
@@ -190,6 +197,20 @@
     ['inn', 'By an innings'], ['runs-lt100', 'By under 100 runs'], ['runs-100', 'By 100 runs or more'],
     ['wkts-1-4', 'By 1–4 wickets'], ['wkts-5-10', 'By 5–10 wickets'],
   ];
+  // The eight calls (functions/gamePlan.js CALLS). side null = either XI.
+  const CALL_ROWS = [
+    ['wktsHost', 'host', 'Most wickets', false], ['wktsVisitor', 'visitor', 'Most wickets', false],
+    ['runsHost', 'host', 'Most runs', false], ['runsVisitor', 'visitor', 'Most runs', false],
+    ['tonHost', 'host', 'A hundred', true], ['tonVisitor', 'visitor', 'A hundred', true],
+    ['wktsMatch', null, 'Most wickets in the match', false], ['runsMatch', null, 'Most runs in the match', false],
+  ];
+  const callVal = (side, p) => side + '|' + (p.pid != null ? 'p' + p.pid : 'n' + p.name);
+  const callOf = (v) => {
+    if (!v) return null;
+    if (v === 'none') return { none: true };
+    const i = v.indexOf('|'), side = v.slice(0, i), rest = v.slice(i + 1);
+    return rest[0] === 'p' ? { side, pid: Number(rest.slice(1)) } : { side, name: rest.slice(1) };
+  };
   const bandLabel = (b) => (BANDS.find((x) => x[0] === b) || [, ''])[1];
 
   let meEmail = '';
@@ -242,6 +263,7 @@
       key, entry: e || null,
       host: fromEntry('host'), visitor: fromEntry('visitor'),
       result: e ? e.result : null, margin: e ? e.margin : null,
+      calls: Object.assign({}, e && e.calls || {}),
       locked: Date.now() >= lockAt(t.start) || off.has(key),
       q: { host: '', visitor: '' }, msg: '', err: false,
     };
@@ -292,7 +314,43 @@
       `<table>${row(`${esc(current.t.host)}: ${sc.host.right} of 11 played`, sc.host.points)}` +
       row(`${esc(current.t.visitor)}: ${sc.visitor.right} of 11 played`, sc.visitor.points) +
       row('Result', sc.result) + row('Margin', sc.margin) +
+      (sc.calls ? row(`Calls: ${Object.values(sc.calls.right || {}).filter(Boolean).length} right`, sc.calls.points) : '') +
       `<tr class="tot"><td>Total</td><td class="p">${sc.total.toLocaleString('en-GB')}</td></tr></table></div>`;
+  }
+
+  // Drop calls whose player has left the reader's XIs.
+  function tidyCalls() {
+    const c = current;
+    for (const [k] of CALL_ROWS) {
+      const v = c.calls[k];
+      if (!v || v.none) continue;
+      const ok = (c[v.side] || []).some((p) => (v.pid != null && p.pid === v.pid) || (v.name && p.name && fold(p.name) === fold(v.name)));
+      if (!ok) delete c.calls[k];
+    }
+  }
+
+  function callsHtml() {
+    const c = current;
+    tidyCalls();
+    const opts = (side, none, sel) => {
+      const sides = side ? [side] : ['host', 'visitor'];
+      const cur = sel ? (sel.none ? 'none' : callVal(sel.side, sel)) : '';
+      let h = `<option value="">Pick a player</option>` + (none ? `<option value="none"${cur === 'none' ? ' selected' : ''}>None</option>` : '');
+      for (const sd of sides) {
+        const grp = c[sd].map((p) => { const v = callVal(sd, p); return `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(pname(p))}</option>`; }).join('');
+        h += side ? grp : `<optgroup label="${esc(c.t[sd])}">${grp}</optgroup>`;
+      }
+      return h;
+    };
+    const row = ([k, side, label, none]) => {
+      const who = side ? c.t[side] : '';
+      return `<label class="call"><span>${esc(label)}${who ? ` <em>${esc(who)}</em>` : ''}</span>` +
+        `<select data-call="${k}"${c.locked ? ' disabled' : ''}>${opts(side, none, c.calls[k])}</select></label>`;
+    };
+    const right = c.entry && c.entry.score && c.entry.score.calls ? c.entry.score.calls.right || {} : null;
+    return `<fieldset><legend>Calls <span class="sub">100 points each, from your XIs</span></legend>` +
+      `<div class="calls">${CALL_ROWS.map((r) => row(r) + (right && r[0] in right ? `<span class="mark">${right[r[0]] ? '✓' : '✗'}</span>` : '')).join('')}</div>` +
+      `<p class="hint">Ties count: anyone level at the top is right. “None” for a hundred is right if that side makes none.</p></fieldset>`;
   }
 
   function renderEditor() {
@@ -311,6 +369,7 @@
       radio('result', 'host', `${t.host} win`, c.result === 'host') + radio('result', 'visitor', `${t.visitor} win`, c.result === 'visitor') +
       radio('result', 'draw', 'Draw', c.result === 'draw') + `</div></fieldset>` +
       (win ? `<fieldset><legend>Margin</legend><div class="opts">${BANDS.map(([v, l]) => radio('margin', v, l, c.margin === v)).join('')}</div></fieldset>` : '') +
+      callsHtml() +
       (c.entry && c.entry.score ? scoreHtml(c.entry.score) : '') +
       (c.locked ? '' : `<div class="actions"><button type="button" class="btn" id="save"${ready ? '' : ' disabled'}>${c.entry ? 'Save changes' : 'Save my picks'}</button>` +
         `<span class="msg-line${c.err ? ' err' : ''}" id="msg">${esc(c.msg || (ready ? '' : 'Pick eleven for each side, the result and, for a win, the margin.'))}</span></div>`) +
@@ -355,6 +414,13 @@
     c.msg = ''; c.err = false;
     renderEditor();
   });
+  box.addEventListener('change', (ev) => {
+    const el = ev.target, c = current;
+    if (!c || !el.dataset || !el.dataset.call) return;
+    const v = callOf(el.value);
+    if (v) c.calls[el.dataset.call] = v; else delete c.calls[el.dataset.call];
+    c.msg = ''; c.err = false;
+  });
 
   function addName(side) {
     const c = current;
@@ -376,9 +442,10 @@
     btn.disabled = true;
     document.getElementById('msg').textContent = 'Saving…';
     try {
-      await save({ test: c.key, host: c.host, visitor: c.visitor, result: c.result, margin: c.result === 'draw' ? null : c.margin });
+      tidyCalls();
+      await save({ test: c.key, host: c.host, visitor: c.visitor, result: c.result, margin: c.result === 'draw' ? null : c.margin, calls: c.calls });
       mine[c.key] = { test: c.key, uid: me, host: c.t.host, visitor: c.t.visitor, start: c.t.start, match: c.t.match,
-        picks: { host: c.host.slice(), visitor: c.visitor.slice() }, result: c.result, margin: c.margin };
+        picks: { host: c.host.slice(), visitor: c.visitor.slice() }, result: c.result, margin: c.margin, calls: Object.assign({}, c.calls) };
       c.entry = mine[c.key];
       c.msg = 'Saved. You can change your picks until they close.'; c.err = false;
       render();

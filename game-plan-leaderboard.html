@@ -278,7 +278,7 @@
       : `You&rsquo;re not on the board yet. <a href="/game-plan.html">Make your Game Plan for the next Test</a> and you will be once it&rsquo;s played.`;
 
     const head = th('rank', '#', 'rank') + th('name', 'Reader', 'name pin-left') +
-      tests.map((t) => th(t.key, `${short(t.host)} v ${short(t.visitor)}`, '', [t.match, when(t.start)].filter(Boolean).join(' · '))).join('') +
+      tests.map((t) => th(t.key, `${short(t.host)} v ${short(t.visitor)}`, '', t.live ? 'in play' : [t.match, when(t.start)].filter(Boolean).join(' · '))).join('') +
       th('total', 'Total', 'pin-right');
     const body = slice.map((r) => {
       const cells = tests.map((t) => (t.key in r.scores)
@@ -311,7 +311,8 @@
       `<div class="scroller"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>` +
       `<div class="pager">${pager}</div>` +
       `<p class="note">25 points for each player picked who played, 250 more for all eleven. 600 for the result, 400 more for the margin; ` +
-      `1,000 for a draw called right. A Test joins the board the day after its result reaches our stats. No prizes: this board is the game.</p>` +
+      `1,000 for a draw called right; 100 for each of eight calls. During a Test, a hundred you called counts the day after it&rsquo;s made; ` +
+      `everything else is added once the result reaches our stats. No prizes: this board is the game.</p>` +
       `<div class="share"><div class="section-label"><span>Share the leaderboard</span></div>` +
       `<textarea id="shareMsg" aria-label="Your message">Think you can read a Test before it starts? See the Game Plan leaderboard.</textarea>` +
       `<div class="row"><button class="btn" id="copy">Copy message and link</button>` +
