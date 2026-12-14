@@ -215,6 +215,7 @@
 
   let meEmail = '';
   let me = null, tests = [], off = new Set(), players = [], byPid = new Map(), mine = {};
+  let lastXI = {};   // config/gamePlanLastXI.teams: { team: { xi: [pid], vs, start } }
   let current = null;   // { t, key, host: [...], visitor: [...], result, margin, locked, entry }
 
   function state(title, body) { box.innerHTML = `<div class="state"><h3>${title}</h3><p>${body}</p></div>`; }
@@ -258,10 +259,20 @@
     if (!t) return;
     const e = mine[key];
     const fromEntry = (side) => (e && e.picks && e.picks[side] || []).map((p) => p.pid != null ? { pid: p.pid } : { name: p.name });
+    // No entry yet: start each side from its XI in its last Test (IJ,
+    // 2026-12-14), so the reader only changes the players they'd change.
+    const prefill = {};
+    const start = (side) => {
+      if (e) return fromEntry(side);
+      const l = lastXI[t[side]];
+      if (!l || !Array.isArray(l.xi) || l.xi.length !== 11 || !l.xi.every((pid) => byPid.has(pid))) return [];
+      prefill[side] = l;
+      return l.xi.map((pid) => ({ pid }));
+    };
     current = {
       t: { host: t.host, visitor: t.visitor, start: t.start, match: t.match, venue: t.venue },
       key, entry: e || null,
-      host: fromEntry('host'), visitor: fromEntry('visitor'),
+      host: start('host'), visitor: start('visitor'), prefill,
       result: e ? e.result : null, margin: e ? e.margin : null,
       calls: Object.assign({}, e && e.calls || {}),
       locked: Date.now() >= lockAt(t.start) || off.has(key),
@@ -298,6 +309,7 @@
             : `<div class="msg">${current.q[side] ? 'No Test player by that name. Add them below if they haven’t played a Test.' : 'No recent players found. Search by name.'}</div>`;
         })();
     return `<div class="side"><h3>${esc(team)} <span class="n${n === 11 ? ' full' : ''}">${n} of 11</span></h3>` +
+      (current.prefill && current.prefill[side] ? `<p class="hint">Their XI from the last Test, v ${esc(current.prefill[side].vs)} (${esc(day(current.prefill[side].start).replace(/^\w+, /, ''))}). Change anyone you like.</p>` : '') +
       `<ol class="xi">${xi}</ol>` +
       `<input type="search" data-q="${side}" placeholder="Search ${esc(team)} players" value="${esc(current.q[side])}" aria-label="Search ${esc(team)} players"${n >= 11 ? ' disabled' : ''}>` +
       `<div class="pool">${pool}</div>` +
@@ -369,7 +381,8 @@
       radio('result', 'host', `${t.host} win`, c.result === 'host') + radio('result', 'visitor', `${t.visitor} win`, c.result === 'visitor') +
       radio('result', 'draw', 'Draw', c.result === 'draw') + `</div></fieldset>` +
       (win ? `<fieldset><legend>Margin</legend><div class="opts">${BANDS.map(([v, l]) => radio('margin', v, l, c.margin === v)).join('')}</div></fieldset>` : '') +
-      callsHtml() +
+      (c.host.length === 11 && c.visitor.length === 11 ? callsHtml()
+        : '<fieldset><legend>Calls</legend><p class="hint">Once both XIs are picked, the calls (most runs, most wickets and hundreds) are chosen from them.</p></fieldset>') +
       (c.entry && c.entry.score ? scoreHtml(c.entry.score) : '') +
       (c.locked ? '' : `<div class="actions"><button type="button" class="btn" id="save"${ready ? '' : ' disabled'}>${c.entry ? 'Save changes' : 'Save my picks'}</button>` +
         `<span class="msg-line${c.err ? ' err' : ''}" id="msg">${esc(c.msg || (ready ? '' : 'Pick eleven for each side, the result and, for a win, the margin.'))}</span></div>`) +
@@ -471,12 +484,14 @@
   }
   async function load() {
     try {
-      const [fx, cfg, idx, own] = await Promise.all([
+      const [fx, cfg, idx, own, lx] = await Promise.all([
         getDoc(doc(db, 'liveScores', 'fixtures')),
         getDoc(doc(db, 'config', 'gamePlan')).catch(() => null),
         getDoc(doc(db, 'playerIndex', 'all')),
         getDocs(query(collection(db, 'gamePlanPicks'), where('uid', '==', me))),
+        getDoc(doc(db, 'config', 'gamePlanLastXI')).catch(() => null),
       ]);
+      lastXI = lx && lx.exists() ? (lx.data().teams || {}) : {};
       const isOpen = !!(cfg && cfg.exists() && cfg.data().open === true);
       if (!isOpen && !(await mayPlay())) { notHere(); return; }
       document.body.classList.add('sc-ok');
