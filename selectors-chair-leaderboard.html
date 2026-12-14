@@ -150,6 +150,8 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
+    /* Invisible until the board loads (by invitation, IJ 2026-12-14). */
+    body:not(.sc-ok) .page-header, body:not(.sc-ok) .lb-wrap { visibility: hidden; }
     @media (max-width: 520px) {
       th, td { padding: 8px 9px; }
       table { font-size: 14px; }
@@ -345,15 +347,14 @@
       snap = await getDoc(doc(db, 'leaderboards', 'selectors-chair'));
     } catch (err) {
       // By invitation first (IJ, 2026-12-14): the rules refuse the board to
-      // subscribers who aren't invited yet.
-      if (err && err.code === 'permission-denied') {
-        state('Coming soon', 'Selector’s Chair is by invitation for now. It opens to every subscriber soon.');
-        return;
-      }
+      // subscribers who aren't invited; for them the page doesn't exist.
+      if (err && err.code === 'permission-denied') { location.replace('/404.html'); return; }
       console.error('Selector\'s Chair leaderboard load error:', err);
+      document.body.classList.add('sc-ok');
       state('The selectors are in a meeting', 'The leaderboard couldn&rsquo;t be loaded. Please try again shortly.');
       return;
     }
+    document.body.classList.add('sc-ok');
     const d = snap.exists() ? snap.data() : null;
     if (!d || !Array.isArray(d.rows) || !d.rows.length) {
       state('No scores yet', 'The board fills once a Test with picks has been played. <a href="/selectors-chair.html">Pick the XIs for the next Test</a>.');
@@ -373,7 +374,7 @@
   const stop = onAuthStateChanged(auth, (user) => {
     stop();
     me = user ? user.uid : null;
-    if (!user) { state('Sign in to see the leaderboard', '<a href="/login.html?returnUrl=%2Fselectors-chair-leaderboard.html">Sign in</a> with your subscription.'); return; }
+    if (!user) { location.replace('/404.html'); return; }
     load();
   });
 </script>

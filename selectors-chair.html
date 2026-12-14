@@ -107,6 +107,8 @@
     .state { text-align: center; padding: 40px 20px; color: var(--ink-light); }
     .state h3 { font-family: 'Playfair Display', serif; color: var(--ink-mid); margin-bottom: 6px; }
     @media (max-width: 680px) { .sides { grid-template-columns: 1fr; } }
+    /* Invisible until the reader may play (by invitation, IJ 2026-12-14). */
+    body:not(.sc-ok) .page-header, body:not(.sc-ok) main { visibility: hidden; }
   </style>
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -149,7 +151,7 @@
   //   selectorsPicks where uid == me   this reader's own entries and scores
   // BY INVITATION FIRST (IJ, 2026-12-14): until config/selectorsChair.open
   // is true, only readers with selectorsInvites/{emailKey} (and admins) see
-  // the game; everyone else gets "Coming soon". The function and the rules
+  // the game; everyone else is sent to the 404 page, as if it didn't exist. The function and the rules
   // enforce the same thing; this is only what the page shows.
   // WRITES: only through the selectorsChairPick callable, which checks the
   // paid entitlement, the 48-hour close and every pick (functions/
@@ -386,6 +388,9 @@
   }
 
   // ── Load ────────────────────────────────────────────────────────────────
+  // Not invited: the page behaves as if it doesn't exist (IJ, 2026-12-14:
+  // promise nothing, not even "coming soon").
+  function notHere() { location.replace('/404.html'); }
   // Invited (their own selectorsInvites doc exists) or an admin.
   async function mayPlay() {
     const key = meEmail.toLowerCase().replace(/[.@]/g, '_');
@@ -405,10 +410,8 @@
         getDocs(query(collection(db, 'selectorsPicks'), where('uid', '==', me))),
       ]);
       const isOpen = !!(cfg && cfg.exists() && cfg.data().open === true);
-      if (!isOpen && !(await mayPlay())) {
-        state('Coming soon', 'Selector’s Chair is by invitation for now. It opens to every subscriber soon.');
-        return;
-      }
+      if (!isOpen && !(await mayPlay())) { notHere(); return; }
+      document.body.classList.add('sc-ok');
       tests = fx.exists() ? (fx.data().tests || []) : [];
       off = new Set(cfg && cfg.exists() && Array.isArray(cfg.data().off) ? cfg.data().off : []);
       const raw = idx.exists() ? JSON.parse(idx.data().json || '[]') : [];
@@ -422,13 +425,14 @@
       if (want && (mine[want] || tests.some((t) => t.start && keyOf(t) === want))) openTest(want);
     } catch (e) {
       console.error('[selectors-chair] load failed', e);
+      document.body.classList.add('sc-ok');
       state('The selectors are in a meeting', 'The Tests couldn’t be loaded. Please try again shortly.');
     }
   }
 
   const stop = onAuthStateChanged(auth, (user) => {
     stop();
-    if (!user) { state('Sign in to play', '<a href="/login.html?returnUrl=%2Fselectors-chair.html">Sign in</a> with your subscription.'); return; }
+    if (!user) { notHere(); return; }
     me = user.uid;
     meEmail = user.email || '';
     load();
