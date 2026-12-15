@@ -829,6 +829,21 @@ body{
 @media(max-width:900px){ .analysis-grid > .bts-card{ grid-column:auto; } }
 /* MORE STORIES (IJ, 2026-12-12): under each category's five, a box saying
    how many more there are, with the free list and the subscribers' archive. */
+/* FROM THE ARCHIVE (IJ, 2026-12-14): beside the square ad in its band, an
+   older story filling the rest of the width, as tall as the ad. */
+.archive-card{ flex:1; min-width:0; display:flex; gap:22px; align-items:stretch; text-decoration:none; color:inherit;
+  background:var(--surface,#fff); border:1px solid var(--border); border-radius:6px; overflow:hidden; }
+.archive-card:hover .archive-card-headline{ color:var(--accent); }
+.archive-card-image{ width:38%; max-width:340px; object-fit:cover; background:var(--surface3); flex-shrink:0; }
+.archive-card-body{ padding:20px 22px 20px 0; display:flex; flex-direction:column; gap:8px; min-width:0; }
+.archive-card:not(:has(img)) .archive-card-body{ padding-left:22px; }
+.archive-card-kicker{ font-family:'Inter',sans-serif; font-size:10px; font-weight:700; letter-spacing:1.4px; text-transform:uppercase; color:var(--gold); margin:0; }
+.archive-card-headline{ font-family:'Playfair Display',serif; font-size:24px; font-weight:700; line-height:1.2; margin:0; }
+.archive-card-text{ font-size:15px; line-height:1.55; color:var(--text2); margin:0;
+  display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+.archive-card-meta{ font-family:'Inter',sans-serif; font-size:11px; color:var(--text3); margin:0; }
+.archive-card-link{ font-family:'Inter',sans-serif; font-size:13px; font-weight:700; color:var(--accent); margin-top:auto; }
+
 /* The three category columns are the same height (grid rows stretch), so
    their More stories boxes line up along the bottom (IJ, 2026-12-14). */
 .content-col{ display:flex; flex-direction:column; }
@@ -1682,6 +1697,29 @@ function parseArticleDate(dateStr) {
   return m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(dateStr);
 }
 
+// The "From the archive" card for the ad band (IJ, 2026-12-14). Returns an
+// element for one random story off the front page, or null if there is none
+// yet. Called by ct-ads.js.
+window.ctArchiveCard = function () {
+  const pool = window._ctArchivePool || [];
+  if (!pool.length) return null;
+  const a = pool[Math.floor(Math.random() * pool.length)];
+  const img = a.imageEnabled !== false && (a.imageUrl || a.image);
+  const cat = a.category ? a.category.charAt(0).toUpperCase() + a.category.slice(1) : '';
+  const el = document.createElement('a');
+  el.className = 'archive-card';
+  el.href = `/a/${a.id}/`;
+  el.innerHTML = `${img ? `<img class="archive-card-image" src="${escapeHTML(img)}" alt="" loading="lazy">` : ''}
+    <div class="archive-card-body">
+      <p class="archive-card-kicker">From the archive</p>
+      <h3 class="archive-card-headline">${escapeHTML(a.headline)}</h3>
+      ${cardLine(a) ? `<p class="archive-card-text${teaserOf(a) ? ' is-teaser' : ''}">${escapeHTML(cardLine(a))}</p>` : ''}
+      <p class="archive-card-meta">${escapeHTML([cat, formatArticleDate(a.date), a.readTime ? a.readTime + ' min read' : ''].filter(Boolean).join(' · '))}</p>
+      <span class="archive-card-link">Read it &rarr;</span>
+    </div>`;
+  return el;
+};
+
 function formatArticleDate(dateStr) {
   if (!dateStr) return '';
   return parseArticleDate(dateStr).toLocaleDateString('en-US', { month:'long', day:'numeric', year:'numeric' });
@@ -2062,6 +2100,18 @@ function cardLine(a) { return teaserOf(a) || (a && a.summary) || ''; }
         </div>` : '')
         + moreStoriesBox('analysis', 'Deep Analysis', analysisArticles);
     }
+
+    // FROM THE ARCHIVE (IJ, 2026-12-14): the stories not on the front page,
+    // for the card beside the square ad when the ad sits in its own band
+    // (ct-ads.js homeFit). Any published piece that isn't linked from the
+    // main story, the categories or Analysis; one is picked at random.
+    try {
+      const onFront = new Set();
+      document.querySelectorAll('.hero-main a[href^="/a/"], .content-grid a[href^="/a/"], .analysis-section a[href^="/a/"]')
+        .forEach(el => { const m = /^\/a\/([^/]+)\//.exec(el.getAttribute('href')); if (m) onFront.add(m[1]); });
+      window._ctArchivePool = allPublished.filter(a => a.id != null && !onFront.has(String(a.id)) && a.headline);
+      document.dispatchEvent(new CustomEvent('ct:archive-ready'));
+    } catch (e) { console.warn('[archive card]', e && e.message); }
 
     // All sections populated — reveal them and hide the loading indicator.
     hideArticlesStatus();
