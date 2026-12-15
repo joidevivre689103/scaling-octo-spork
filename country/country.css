@@ -1,0 +1,29 @@
+/* Country and series pages (/country/, /series/). Written by super-fortnight
+   scripts/country_pages.mjs; do not edit by hand. Builds on /scorecard/scorecard.css. */
+.cp-title{font-family:'DM Serif Display',serif;font-size:40px;font-weight:400;line-height:1.1;margin:0 0 10px;border-top:3px solid var(--text);padding-top:12px}
+.cp-intro{font-size:17px;line-height:1.6;color:var(--text2);margin:0 0 10px;max-width:820px}
+.cp-intro a,.cp-history a,.rec-table a,.cp-h3 a,.otd-note a{color:var(--accent);text-decoration:none}
+.cp-intro a:hover,.cp-history a:hover,.rec-table a:hover{text-decoration:underline}
+.cp-next{font-family:'Inter',sans-serif;font-size:13px;color:var(--text2);margin:0 0 10px}
+.cp-next b{color:var(--accent);text-transform:uppercase;letter-spacing:0.6px;font-size:11px;margin-right:6px}
+.cp-next a{color:var(--accent);text-decoration:none}
+.cp-jump{font-family:'Inter',sans-serif;font-size:13px;margin:0 0 8px}
+.cp-jump a{color:var(--accent);text-decoration:none}
+.cp-h3{font-family:'Inter',sans-serif;font-size:12.5px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;color:var(--text2);margin:22px 0 8px}
+.cp-res{text-transform:none;letter-spacing:0;font-weight:600;color:var(--accent)}
+.cp-note{font-family:'Inter',sans-serif;font-size:12.5px;color:var(--text3);margin:0 0 12px}
+.cp-lists{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px 28px}
+.cp-list ol{list-style:none;margin:0;padding:0;counter-reset:cp}
+.cp-list li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--border);font-size:14.5px;counter-increment:cp}
+.cp-list li::before{content:counter(cp);color:var(--text3);width:1.6em;flex:none;font-variant-numeric:tabular-nums}
+.cp-list li span{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600}
+.cp-list li em{font-size:11px;color:var(--gold);font-style:normal;text-transform:uppercase;letter-spacing:0.6px}
+.cp-used li span{font-weight:500;color:var(--text3)}
+.cp-history{font-size:17px;line-height:1.7;color:var(--text);max-width:780px}
+.cp-history p{margin:0 0 14px}
+.cp-history ul{margin:0 0 16px;padding-left:20px}
+.cp-history li{margin:0 0 8px}
+.cp-sources-h{font-family:'Inter',sans-serif;font-size:11px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;color:var(--text3);margin:24px 0 6px}
+.cp-sources{font-family:'Inter',sans-serif;font-size:12.5px;padding-left:18px;color:var(--text3)}
+.rec-table td.left a{white-space:nowrap}
+@media(max-width:600px){.cp-title{font-size:30px}}
