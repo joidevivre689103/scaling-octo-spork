@@ -283,17 +283,30 @@
   var currentPageViewId = null;
   var currentPagePath = null;   // path of the current page_view, stamped onto its
                                 // heartbeats so the server can attribute dwell time per page
+  // The path a view is counted under. Only the path is ever sent (never the
+  // part after "?"), with one exception [2026-12-15, IJ]: a story opened as
+  // article.html?id=57 is counted as /a/57/, its own address, so it counts
+  // towards that story in Most Read instead of a lump called /article.html.
+  // Only a plain story number is read from the address; nothing else is.
+  function pagePath() {
+    var p = location.pathname;
+    if (/^\/article(\.html)?$/.test(p)) {
+      var m = /[?&]id=(\d{1,6})(?:&|$)/.exec(location.search);
+      if (m) return '/a/' + m[1] + '/';
+    }
+    return p;
+  }
   function trackPageView(isSpaNav) {
     touchSession();
     var sid = getSession();
     currentPageViewId = uuid();
-    currentPagePath = location.pathname;
+    currentPagePath = pagePath();
     activeMsUnsent = 0;
     queue({
       event_type:      'page_view',
       session_id:      sid,
       page_view_id:    currentPageViewId,
-      url_path:        location.pathname,
+      url_path:        currentPagePath,
       title:           document.title,
       referrer:        document.referrer || null,
       content_section: meta('ct:section') || sectionFromPath(),
