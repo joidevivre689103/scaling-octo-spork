@@ -19,6 +19,8 @@
 .cp-list li span{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600}
 .cp-list li em{font-size:11px;color:var(--gold);font-style:normal;text-transform:uppercase;letter-spacing:0.6px}
 .cp-used li span{font-weight:500;color:var(--text3)}
+.cp-greats li::before{content:none}
+.cp-greats li span{font-weight:500;color:var(--text3)}
 .cp-history{font-size:17px;line-height:1.7;color:var(--text);max-width:780px}
 .cp-history p{margin:0 0 14px}
 .cp-history ul{margin:0 0 16px;padding-left:20px}
