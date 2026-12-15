@@ -86,6 +86,7 @@
     { href: '/pages.html',                 label: 'Pages' },
     { href: '/honours.html',               label: 'Honours Board' },   // 2026-11-25, IJ: the first hundred, and the caps
     { href: '/players.html',               label: 'Players' },
+    { href: '/country/',                   label: 'Test nations' },   // 2026-12-15, IJ: country and series pages, written by super-fortnight scripts/country_pages.mjs
     { href: '/bts.html',                   label: 'Behind the Scenes' },
     { href: '/about.html',                 label: 'About' },
     { href: '/contributors/',              label: 'Contributors' },   // 2026-12-09, IJ: written by super-fortnight scripts/contributors.mjs
@@ -314,7 +315,7 @@
   // added there but not placed here lands in the last column, so nothing new
   // ever goes missing from the footer.
   var FOOTER_GROUPS = [
-    { title: 'Read',  hrefs: ['/', '/all-stories/', '/dispatch/', '/audio.html', '/players.html', '/honours.html', '/different.html'] },
+    { title: 'Read',  hrefs: ['/', '/all-stories/', '/dispatch/', '/audio.html', '/players.html', '/country/', '/honours.html', '/different.html'] },
     { title: 'Stats', hrefs: ['/countries.html', '/batting.html', '/bowling.html', '/keeping.html', '/captaincy.html', '/compare.html', '/simulations.html', '/scores.html', '/fixtures.html', '/wtc.html'] },
     { title: 'Play',  hrefs: ['/yorker.html', '/yorker-archives.html', '/yorker-leaderboard.html', '/game-plan.html', '/game-plan-leaderboard.html'] },
     { title: 'Members', hrefs: ['/archive.html', '/bts.html', '/subscribe.html', '/manage.html'] },
