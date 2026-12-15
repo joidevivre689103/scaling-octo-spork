@@ -58,6 +58,8 @@ body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-
 .fx-row:first-child{border-top:none}
 .fx-date{font-family:'Inter',sans-serif;font-size:13px;font-weight:600;color:var(--text2)}
 .fx-teams{font-family:'DM Serif Display',serif;font-size:20px;line-height:1.2}
+.fx-teams a{color:inherit;text-decoration:none;border-bottom:1px solid var(--border)}
+.fx-teams a:hover{color:var(--accent);border-bottom-color:var(--accent)}
 .fx-sub{font-size:14px;color:var(--text3);margin-top:3px}
 .fx-tags{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .fx-tag{font-family:'Inter',sans-serif;font-size:11px;font-weight:700;letter-spacing:.3px;padding:3px 9px;border-radius:12px;white-space:nowrap}
@@ -105,6 +107,7 @@ body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-
 </main>
 <footer data-ct-nav="footer"></footer>
 <script src="/ct-nav.js"></script>
+<script src="/ct-nations.js"></script>
 <script src="/ct-ads.js" data-ct-ad-page="fixtures" defer></script>
 <script>
 (function () {
@@ -204,7 +207,11 @@ body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-
       const li = el('li', 'fx-row');
       li.appendChild(el('div', 'fx-date', t.start ? fmtDay(t.start) : 'Date to come'));
       const mid = el('div');
-      mid.appendChild(el('div', 'fx-teams', t.host + ' v ' + t.visitor));
+      // Each side opens its country page (IJ, 2026-12-15, Nations navigation).
+      const teams = el('div', 'fx-teams');
+      const side = n => window.CTNations ? CTNations.link(n) : document.createTextNode(n);
+      teams.appendChild(side(t.host)); teams.appendChild(document.createTextNode(' v ')); teams.appendChild(side(t.visitor));
+      mid.appendChild(teams);
       mid.appendChild(el('div', 'fx-sub', [t.match, t.venue, t.series].filter(Boolean).join(' · ')));
       li.appendChild(mid);
       const tags = el('div', 'fx-tags');

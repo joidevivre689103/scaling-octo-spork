@@ -70,6 +70,8 @@ body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-
 .lc.is-live .lc-tag{color:var(--fmt);font-weight:600}
 .lc.is-live .lc-tag::before{content:'\25CF\00A0'}
 .lc-teams{font-family:'Playfair Display',serif;font-size:16.5px;font-weight:600;line-height:1.25;color:var(--text)}
+.lc-teams a{color:inherit;text-decoration:none;border-bottom:1px solid var(--border)}
+.lc-teams a:hover{color:var(--accent);border-bottom-color:var(--accent)}
 .lc-sub{font-size:12px;color:var(--text3);line-height:1.4}
 .lc-series{font-style:italic}
 .lc-inns{font-size:14px;line-height:1.35;font-variant-numeric:tabular-nums}
@@ -113,6 +115,7 @@ body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-
 </main>
 <footer data-ct-nav="footer"></footer>
 <script src="/ct-nav.js"></script>
+<script src="/ct-nations.js"></script>
 <script src="/ct-ads.js" data-ct-ad-page="scores" defer></script>
 <script>
 (function () {
@@ -173,7 +176,13 @@ body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-
     top.appendChild(el('span', 'lc-fmt', fmtLabel(m)));
     top.appendChild(el('span', 'lc-tag', tag(m)));
     c.appendChild(top);
-    c.appendChild(el('h3', 'lc-teams', (m.teams || []).join(' v ')));
+    // Men's Tests: each side opens its country page (IJ, 2026-12-15, Nations navigation).
+    const h = el('h3', 'lc-teams');
+    (m.teams || []).forEach((t, i) => {
+      if (i) h.appendChild(document.createTextNode(' v '));
+      h.appendChild((m.category || '') === 'test' && window.CTNations ? CTNations.link(t) : document.createTextNode(t));
+    });
+    c.appendChild(h);
     const venue = (m.venue || '').split(',')[0].trim();
     const where = [m.matchLabel, venue].filter(Boolean).join(' · ');
     if (where) c.appendChild(el('p', 'lc-sub', where));
