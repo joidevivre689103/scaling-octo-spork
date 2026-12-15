@@ -67,6 +67,10 @@
 ]}
 </script>
 <link rel="stylesheet" href="/fonts/fonts-opsz.css">
+<!-- PHOTOSTORIES (IJ, 2026-12-15): the slideshow, its full-screen viewer and
+     the "Photostory · N slides" card cover. -->
+<link rel="stylesheet" href="/ct-photostory.css">
+<script src="/ct-photostory.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -615,6 +619,15 @@ body{
   margin-bottom:16px;
   background:var(--surface3);
 }
+/* Photostory card covers (IJ, 2026-12-15): the picture is a button that opens
+   the slideshow; the gap under it moves from the picture to the button so the
+   "Photostory · N slides" label sits on the picture itself. */
+.ps-cover > img{ margin-bottom:0 !important; }
+.ps-cover--hero-image{ margin-bottom:16px; }
+.ps-cover--article-card-image{ margin-bottom:12px; }
+.ps-cover--article-mini-image{ width:80px; flex-shrink:0; align-self:flex-start; }
+.ps-cover--article-mini-image .ps-badge{ left:4px; bottom:4px; padding:2px 5px; font-size:10px; gap:3px; }
+.ps-cover--article-mini-image .ps-badge svg{ width:11px; height:11px; }
 .hero-meta{
   font-family:'Inter',sans-serif;
   font-size:12px;
@@ -1831,6 +1844,40 @@ function teaserOf(a) {
 }
 function cardLine(a) { return teaserOf(a) || (a && a.summary) || ''; }
 
+// PHOTOSTORIES (IJ, 2026-12-15). A photostory is an ordinary article with
+// format 'photostory' and a list of slides, so it follows every homepage rule
+// (one section, can take the main story slot, Most Read, the archive). On a
+// card it shows its first slide with "Photostory · N slides"; tapping the
+// picture opens the slideshow here. The headline still goes to the story's
+// own page, where the slideshow is shown too, with the Coffee shop debate.
+const PS_CAMERA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
+window._ctPsById = new Map();
+function isPhotostory(a) { return !!(window.CTPhotostory && window.CTPhotostory.isPhotostory(a)); }
+function psSlides(a) { return (a.slides || []).filter(s => s && typeof s.image === 'string' && s.image); }
+// The picture for a card: the article's own picture, or for a photostory its
+// cover (the first slide). cls is the card's picture class.
+function cardImage(a, cls) {
+  const ps = isPhotostory(a);
+  const src = ps ? (a.imageUrl || psSlides(a)[0].image)
+                 : (a.imageEnabled !== false && (a.imageUrl || a.image));
+  if (!src) return '';
+  const img = `<img class="${cls}" src="${escapeHTML(src)}" alt="${escapeHTML(a.headline)}" loading="lazy">`;
+  if (!ps) return img;
+  window._ctPsById.set(String(a.id), a);
+  const n = psSlides(a).length;
+  const small = cls === 'article-mini-image';
+  const label = small ? String(n) : `Photostory · ${n} slide${n === 1 ? '' : 's'}`;
+  return `<button type="button" class="ps-cover ps-cover--${cls}" data-ps-open="${escapeHTML(String(a.id))}" aria-label="Open the photostory: ${escapeHTML(a.headline)}, ${n} slide${n === 1 ? '' : 's'}">${img}<span class="ps-badge">${PS_CAMERA}${escapeHTML(label)}</span></button>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-ps-open]');
+  if (!b || !window.CTPhotostory) return;
+  const a = window._ctPsById.get(b.getAttribute('data-ps-open'));
+  if (!a) return;
+  e.preventDefault();
+  window.CTPhotostory.open(window.CTPhotostory.fromArticle(a, { link: `/a/${a.id}/`, linkText: 'Go to the story page' }));
+});
+
 (async function loadArticles() {
   try {
     // Wait briefly for Firestore to be ready (initialised in module script above)
@@ -1909,10 +1956,7 @@ function cardLine(a) { return teaserOf(a) || (a && a.summary) || ''; }
           <div class="hero-category">${escapeHTML(cat)}</div>
           <h2 class="hero-headline"><a href="/a/${heroArticle.id}/">${escapeHTML(heroArticle.headline)}</a></h2>
           <p class="hero-summary${teaserOf(heroArticle) ? ' is-teaser' : ''}">${escapeHTML(cardLine(heroArticle))}</p>
-          ${heroArticle.imageEnabled !== false && (heroArticle.imageUrl || heroArticle.image)
-            ? `<img class="hero-image" src="${escapeHTML(heroArticle.imageUrl || heroArticle.image)}" alt="${escapeHTML(heroArticle.headline)}" loading="lazy">`
-            : ''
-          }
+          ${cardImage(heroArticle, 'hero-image')}
           <div class="hero-meta">
             <span class="hero-author">By ${escapeHTML(heroArticle.author)}</span>
             <span class="hero-time">${heroArticle.readTime} min read</span>
@@ -2071,10 +2115,7 @@ function cardLine(a) { return teaserOf(a) || (a && a.summary) || ''; }
       const colors = ['linear-gradient(135deg,#2a4048,#1a3038)','linear-gradient(135deg,#483828,#382818)','linear-gradient(135deg,#384838,#283828)'];
       analysisGrid.innerHTML = analysisArticles.slice(0, 3).map((a, i) => `
         <article class="analysis-card">
-          ${a.imageEnabled !== false && (a.imageUrl || a.image)
-            ? `<img class="analysis-card-image" src="${escapeHTML(a.imageUrl || a.image)}" alt="${escapeHTML(a.headline)}" loading="lazy">`
-            : ''
-          }
+          ${cardImage(a, 'analysis-card-image')}
           <div class="analysis-card-content">
             <div class="analysis-card-category">${escapeHTML(a.category.charAt(0).toUpperCase() + a.category.slice(1))}</div>
             <h3 class="analysis-card-headline"><a href="/a/${a.id}/">${escapeHTML(a.headline)}</a></h3>
@@ -3425,10 +3466,7 @@ function renderColumn(colEl, title, articles) {
   const rest = articles.slice(1, 5);
   let html = `<h3 class="col-header">${escapeHTML(title)}</h3>
     <article class="article-card">
-      ${lead.imageEnabled !== false && (lead.imageUrl || lead.image)
-        ? `<img class="article-card-image" src="${escapeHTML(lead.imageUrl || lead.image)}" alt="${escapeHTML(lead.headline)}" loading="lazy">`
-        : ''
-      }
+      ${cardImage(lead, 'article-card-image')}
       <h4 class="article-card-headline"><a href="/a/${lead.id}/">${escapeHTML(lead.headline)}</a></h4>
       <p class="article-card-summary${teaserOf(lead) ? ' is-teaser' : ''}">${escapeHTML(cardLine(lead))}</p>
       ${leavingNote(lead)}
@@ -3438,10 +3476,7 @@ function renderColumn(colEl, title, articles) {
     </article>`;
   rest.forEach((a, i) => {
     html += `<article class="article-mini">
-      ${a.imageEnabled !== false && (a.imageUrl || a.image)
-        ? `<img class="article-mini-image" src="${escapeHTML(a.imageUrl || a.image)}" alt="${escapeHTML(a.headline)}" loading="lazy">`
-        : ''
-      }
+      ${cardImage(a, 'article-mini-image')}
       <div class="article-mini-content">
         <h4 class="article-mini-headline"><a href="/a/${a.id}/">${escapeHTML(a.headline)}</a></h4>
         ${cardLine(a) ? `<p class="article-mini-summary${teaserOf(a) ? ' is-teaser' : ''}">${escapeHTML(cardLine(a))}</p>` : ''}

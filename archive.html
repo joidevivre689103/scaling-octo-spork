@@ -643,12 +643,16 @@
     { key: 'stats',   label: 'Statistic', param: 'stat' },
     { key: 'topics',  label: 'Topic',     param: 'topic' },
     { key: 'players', label: 'Player',    param: 'player' },
+    // PHOTOSTORIES (IJ, 2026-12-15): find every photostory. Members' Archive
+    // only, like the other filters.
+    { key: 'kind',    label: 'Type',      param: 'type' },
   ];
   const ERA_ORDER = ['Pre-1950','1950s','1960s','1970s','1980s','1990s','2000s','2010s','2020s'];
   const chosen = {};   // key → value
 
   function tagsOf(a, key) {
     if (key === 'author') return a.author ? [a.author] : [];
+    if (key === 'kind') return isPhotostory(a) ? ['Photostory'] : [];
     const own = a.tags && Array.isArray(a.tags[key]) && a.tags[key].length ? a.tags[key] : null;
     const list = own || (a.autoTags && Array.isArray(a.autoTags[key]) ? a.autoTags[key] : []);
     return list.map(x => (x && typeof x === 'object') ? x.name : x).filter(Boolean);
@@ -664,6 +668,10 @@
     d.innerHTML = String(html).replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]*>/g, ' ');
     a._text = (d.value || '').replace(/\s+/g, ' ').trim();
     return a._text;
+  }
+
+  function isPhotostory(a) {
+    return a.format === 'photostory' && Array.isArray(a.slides) && a.slides.some(s => s && s.image);
   }
 
   function publishedAt(a) {
@@ -875,6 +883,7 @@
     const snip = snippet(a, q);
     const date = formatDate(a.firstPublishedAt) || a.date || formatDate(a.createdAt);
     const hasAudio = !!(a.audioUrl) && a.audioEnabled;
+    const slideCount = isPhotostory(a) ? a.slides.filter(s => s && s.image).length : 0;
     const tagLine = [...tagsOf(a, 'players').slice(0, 3), ...tagsOf(a, 'teams').slice(0, 2), ...tagsOf(a, 'eras')]
       .slice(0, 7).map(escHtml).join(' · ');
 
@@ -890,6 +899,7 @@
         </div>
         <div class="entry-meta">
           ${date ? `<div class="entry-date">${date}</div>` : ''}
+          ${slideCount ? `<div class="entry-audio-badge">📷 Photostory · ${slideCount} slide${slideCount === 1 ? '' : 's'}</div>` : ''}
           ${hasAudio ? `<div class="entry-audio-badge">🎙 Audio</div>` : ''}
         </div>
       </a>`;
