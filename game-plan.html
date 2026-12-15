@@ -140,7 +140,7 @@
   <div class="rules">
     <p>Before every Test, name both XIs, the result and the margin. The points are for reading the match before it starts, not for adding up runs and wickets.</p>
     <p><strong>25 points</strong> for each player you pick who plays, and <strong>250 more</strong> if you get all eleven. <strong>600</strong> for the result and <strong>400 more</strong> for the margin. A draw called right is worth 1,000. <strong>100</strong> for each of eight calls: most runs and wickets, and the hundreds.</p>
-    <p>Picks close 48 hours before the first day. No prizes &mdash; this is for the <a href="/game-plan-leaderboard.html">leaderboard</a> only.</p>
+    <p>Team selection closes 48 hours before the first day; the result, margin and calls stay open until an hour before the first ball. Join after team selection has closed and you play with each side&rsquo;s XI from its last Test. No prizes &mdash; this is for the <a href="/game-plan-leaderboard.html">leaderboard</a> only.</p>
   </div>
   <div id="app"><div class="state"><p>Loading the Tests&hellip;</p></div></div>
 </main>
@@ -188,6 +188,47 @@
   const slug = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const keyOf = (t) => `${t.start}-${slug([t.host, t.visitor].sort().join('-v-'))}`;
   const lockAt = (start) => { const [y, m, d] = start.split('-').map(Number); return Date.UTC(y, m - 1, d) - 2 * 86400e3; };
+  // Result, margin and calls close an hour before the first ball, taken as
+  // 09:30 local at the venue (IJ, 2026-12-14). A copy of functions/gamePlan.js.
+  /** The venue's time zone, from the venue name, else the host country. */
+  const TZ_BY_PLACE = [
+    [/perth|waca|optus/i, "Australia/Perth"], [/adelaide/i, "Australia/Adelaide"],
+    [/brisbane|gabba|cairns|carrara|gold coast/i, "Australia/Brisbane"], [/hobart|bellerive|ninja/i, "Australia/Hobart"],
+    [/darwin/i, "Australia/Darwin"], [/melbourne|mcg|sydney|scg|canberra|manuka|geelong/i, "Australia/Sydney"],
+    [/abu dhabi|dubai|sharjah/i, "Asia/Dubai"], [/kingston|sabina|jamaica/i, "America/Jamaica"],
+    [/chelmsford|edgbaston|lord'?s|oval|trent bridge|southampton|utilita|headingley|old trafford|cardiff|sophia|bristol|taunton/i, "Europe/London"],
+    [/malahide|dublin|stormont|belfast|bready/i, "Europe/Dublin"],
+  ];
+  const TZ_BY_HOST = {
+    "Australia": "Australia/Sydney", "New Zealand": "Pacific/Auckland", "South Africa": "Africa/Johannesburg",
+    "England": "Europe/London", "Ireland": "Europe/Dublin", "India": "Asia/Kolkata", "Sri Lanka": "Asia/Colombo",
+    "Pakistan": "Asia/Karachi", "Bangladesh": "Asia/Dhaka", "West Indies": "America/Port_of_Spain",
+    "Zimbabwe": "Africa/Harare", "Afghanistan": "Asia/Dubai",
+  };
+  function venueTz(t) {
+    const v = String((t && t.venue) || "");
+    for (const [re, tz] of TZ_BY_PLACE) if (re.test(v)) return tz;
+    return TZ_BY_HOST[t && t.host] || "Pacific/Kiritimati";   // UTC+14: earliest, safe
+  }
+  /** ms of a local wall time (YYYY-MM-DD, hh:mm) in a time zone. */
+  function zonedMs(day, hh, mm, tz) {
+    const [y, mo, d] = day.split("-").map(Number);
+    const guess = Date.UTC(y, mo - 1, d, hh, mm);
+    const off = (ms) => {
+      const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23",
+        year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+        .formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+      return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - ms;
+    };
+    const first = guess - off(guess);
+    return guess - off(first);
+  }
+  const FIRST_BALL = [9, 30];   // assumed local start
+  /** When the result, margin and calls close: an hour before the first ball. */
+  function callsLockAt(t) {
+    if (!t || !/^\d{4}-\d{2}-\d{2}$/.test(t.start || "")) return null;
+    return zonedMs(t.start, FIRST_BALL[0], FIRST_BALL[1], venueTz(t)) - 3600e3;
+  }
   const day = (start) => new Date(start + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   const closes = (ms) => new Date(ms).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   const THIS_YEAR = new Date().getUTCFullYear();
@@ -223,7 +264,7 @@
   // ── The Test list ───────────────────────────────────────────────────────
   function lists() {
     const now = Date.now();
-    const open = tests.filter((t) => t.start && !t.cancelled && !off.has(keyOf(t)) && now < lockAt(t.start))
+    const open = tests.filter((t) => t.start && !t.cancelled && !off.has(keyOf(t)) && now < callsLockAt(t))
       .sort((a, b) => a.start.localeCompare(b.start));
     const entries = Object.values(mine).filter((e) => !off.has(e.test))
       .filter((e) => !open.some((t) => keyOf(t) === e.test))
@@ -243,7 +284,11 @@
     const openHtml = open.length
       ? `<div class="tests">${open.map((t) => {
           const k = keyOf(t);
-          return card(t, k, mine[k] ? 'Your XIs are in · change them until ' + esc(closes(lockAt(t.start))) : 'Open · closes ' + esc(closes(lockAt(t.start))), !!mine[k]);
+          const teamsOpen = Date.now() < lockAt(t.start);
+          const st = teamsOpen
+            ? (mine[k] ? 'Your picks are in · teams can change until ' : 'Open · team selection closes ') + esc(closes(lockAt(t.start)))
+            : (mine[k] ? 'Teams locked · change your calls until ' : 'Teams locked: default XIs · calls close ') + esc(closes(callsLockAt(t)));
+          return card(t, k, st, !!mine[k]);
         }).join('')}</div>`
       : '<p class="msg-line">No Test is open for picks right now. Tests open as soon as their dates are on the <a href="/fixtures.html">fixtures list</a>.</p>';
     const pastHtml = entries.length
@@ -258,6 +303,7 @@
     const t = tests.find((x) => x.start && keyOf(x) === key) || mine[key];
     if (!t) return;
     const e = mine[key];
+    const xiLocked = Date.now() >= lockAt(t.start) || off.has(key) || !!(e && e.score);
     const fromEntry = (side) => (e && e.picks && e.picks[side] || []).map((p) => p.pid != null ? { pid: p.pid } : { name: p.name });
     // No entry yet: start each side from its XI in its last Test (IJ,
     // 2026-12-14), so the reader only changes the players they'd change.
@@ -278,9 +324,25 @@
       host: start('host'), visitor: start('visitor'), prefill,
       result: e ? e.result : null, margin: e ? e.margin : null,
       calls: Object.assign({}, e && e.calls || {}),
-      locked: Date.now() >= lockAt(t.start) || off.has(key),
+      // Two closing times (IJ, 2026-12-14): teams 48 hours before the first
+      // day, everything else an hour before the first ball.
+      xiLocked,
+      locked: Date.now() >= callsLockAt(t) || off.has(key) || !!(e && e.score),
+      xiDefault: e ? !!e.xiDefault : xiLocked,
       q: { host: '', visitor: '' }, msg: '', err: false,
     };
+    // Arriving after team selection closed: the frozen default XIs, so the
+    // page shows exactly what the function will use.
+    if (xiLocked && !e) {
+      getDoc(doc(db, 'gamePlanDefaults', key)).then((snap) => {
+        if (!snap.exists() || !current || current.key !== key || current.entry) return;
+        const d = snap.data();
+        current.host = (d.host || []).map((p) => ({ pid: p.pid }));
+        current.visitor = (d.visitor || []).map((p) => ({ pid: p.pid }));
+        current.prefill = { host: d.from && d.from.host, visitor: d.from && d.from.visitor };
+        renderEditor();
+      }).catch(() => { /* lastXI prefill stands */ });
+    }
     render();
     document.getElementById('editor').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -301,8 +363,8 @@
   function sideHtml(side) {
     const team = current.t[side], list = current[side], n = list.length;
     const xi = list.map((p, i) => `<li><span>${esc(pname(p))}${p.pid == null ? ' <em>yet to play a Test</em>' : ''}</span>` +
-      (current.locked ? '' : `<button type="button" class="x" data-side="${side}" data-rm="${i}" aria-label="Remove">×</button>`) + '</li>').join('');
-    if (current.locked) {
+      (current.xiLocked ? '' : `<button type="button" class="x" data-side="${side}" data-rm="${i}" aria-label="Remove">×</button>`) + '</li>').join('');
+    if (current.xiLocked) {
       return `<div class="side"><h3>${esc(team)} <span class="n">${n} picked</span></h3><ol class="xi">${xi}</ol></div>`;
     }
     const pool = n >= 11 ? '<div class="msg">Your eleven is full. Remove a player to change it.</div>'
@@ -371,14 +433,17 @@
   function renderEditor() {
     const el = document.getElementById('editor');
     if (!el || !current) return;
-    const c = current, t = c.t, lock = lockAt(t.start);
+    const c = current, t = c.t, lock = lockAt(t.start), callLock = callsLockAt(t);
     const radio = (name, value, label, checked) => `<label><input type="radio" name="${name}" value="${value}"${checked ? ' checked' : ''}${c.locked ? ' disabled' : ''}>${esc(label)}</label>`;
     const win = c.result === 'host' || c.result === 'visitor';
     const ready = c.host.length === 11 && c.visitor.length === 11 && c.result && (c.result === 'draw' || c.margin);
     el.innerHTML = `<section class="editor" aria-label="Your picks">` +
       `<h2>${esc(t.host)} v ${esc(t.visitor)}</h2>` +
       `<p class="when">${esc(t.match || '')}${t.match ? ' · ' : ''}${esc(day(t.start))}${t.venue ? ' · ' + esc(t.venue) : ''}<br>` +
-      (off.has(c.key) ? 'This Test isn’t in the game.' : c.locked ? 'Picks closed ' : 'Picks close ') + (off.has(c.key) ? '' : esc(closes(lock))) + '</p>' +
+      (off.has(c.key) ? 'This Test isn’t in the game.'
+        : (c.xiLocked ? 'Team selection closed ' : 'Team selection closes ') + esc(closes(lock)) + ' · ' +
+          (c.locked ? 'Result and calls closed ' : 'Result and calls close ') + esc(closes(callLock))) + '</p>' +
+      (c.xiLocked && c.xiDefault && !c.locked ? `<p class="hint">Team selection has closed, so you play with each side&rsquo;s XI from its last Test. The result, margin and calls are still yours to make.</p>` : '') +
       `<div class="sides">${sideHtml('host')}${sideHtml('visitor')}</div>` +
       `<fieldset><legend>Result</legend><div class="opts">` +
       radio('result', 'host', `${t.host} win`, c.result === 'host') + radio('result', 'visitor', `${t.visitor} win`, c.result === 'visitor') +
@@ -388,7 +453,7 @@
         : '<fieldset><legend>Calls</legend><p class="hint">Once both XIs are picked, the calls (most runs, most wickets and hundreds) are chosen from them.</p></fieldset>') +
       (c.entry && c.entry.score ? scoreHtml(c.entry.score) : '') +
       (c.locked ? '' : `<div class="actions"><button type="button" class="btn" id="save"${ready ? '' : ' disabled'}>${c.entry ? 'Save changes' : 'Save my picks'}</button>` +
-        `<span class="msg-line${c.err ? ' err' : ''}" id="msg">${esc(c.msg || (ready ? '' : 'Pick eleven for each side, the result and, for a win, the margin.'))}</span></div>`) +
+        `<span class="msg-line${c.err ? ' err' : ''}" id="msg">${esc(c.msg || (ready ? '' : c.xiLocked ? 'Pick the result and, for a win, the margin.' : 'Pick eleven for each side, the result and, for a win, the margin.'))}</span></div>`) +
       `</section>`;
 
   }
@@ -461,9 +526,9 @@
       tidyCalls();
       await save({ test: c.key, host: c.host, visitor: c.visitor, result: c.result, margin: c.result === 'draw' ? null : c.margin, calls: c.calls });
       mine[c.key] = { test: c.key, uid: me, host: c.t.host, visitor: c.t.visitor, start: c.t.start, match: c.t.match,
-        picks: { host: c.host.slice(), visitor: c.visitor.slice() }, result: c.result, margin: c.margin, calls: Object.assign({}, c.calls) };
+        picks: { host: c.host.slice(), visitor: c.visitor.slice() }, xiDefault: c.xiDefault && c.xiLocked, result: c.result, margin: c.margin, calls: Object.assign({}, c.calls) };
       c.entry = mine[c.key];
-      c.msg = 'Saved. You can change your picks until they close.'; c.err = false;
+      c.msg = c.xiLocked ? 'Saved. You can change the result and calls until they close.' : 'Saved. You can change your picks until they close.'; c.err = false;
       render();
     } catch (e) {
       c.msg = (e && e.message) || 'Couldn’t save. Please try again.'; c.err = true;
