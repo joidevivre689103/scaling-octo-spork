@@ -80,4 +80,10 @@ a.tp-p:hover{color:var(--accent);border-bottom-color:currentColor}
 .tp-sum .rec-table td.otd-total{text-align:left}
 .tp-nav{display:flex;justify-content:space-between;margin-top:30px;padding-top:14px;border-top:1px solid var(--border);font-family:'Inter',sans-serif;font-size:13px}
 .tp-nav a{color:var(--accent);text-decoration:none}
+.tp-nav-mid{text-align:center}
+.otd-match-title a{color:inherit;text-decoration:none;border-bottom:1px solid var(--border)}
+.otd-match-title a:hover{border-bottom-color:var(--accent);color:var(--accent)}
+.otd-match-sub a{color:var(--accent);text-decoration:none}
+.tp-nations{font-family:'Inter',sans-serif;font-size:13px;margin:12px 0 0;color:var(--text3)}
+.tp-nations a{color:var(--accent);text-decoration:none}
 @media(max-width:600px){.main{padding:20px 16px 48px}.otd-match-year{font-size:26px}}
