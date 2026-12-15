@@ -374,7 +374,9 @@
     const series = rawSeries.map((s) => {
       const ts = tests.filter((t) => (Array.isArray(d.series) ? (t.series || `${t.host} v ${t.visitor}, ${String(t.start || '').slice(0, 4)}`) : t.key) === s.name);
       const t0 = ts[ts.length - 1] || {};
-      const label = t0.host ? `${short(t0.host)} v ${short(t0.visitor)}` : s.name;
+      // The WTC final is a one-Test series of its own; name it as such.
+      const final = /\bfinal\b/i.test(s.name);
+      const label = final ? 'WTC final' : t0.host ? `${short(t0.host)} v ${short(t0.visitor)}` : s.name;
       const sub = s.live ? `${s.played} of ${s.of} · in play` : s.done ? `${s.of === 1 ? '1 Test' : s.of + ' Tests'} · finished` : `${s.played} of ${s.of} Tests`;
       return { name: s.name, label, sub: (t0.start ? new Date(t0.start + 'T12:00:00Z').getUTCFullYear() + ' · ' : '') + sub, top: Array.isArray(s.top) ? s.top : [] };
     });
