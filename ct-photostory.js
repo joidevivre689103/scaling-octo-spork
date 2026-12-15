@@ -1,0 +1,289 @@
+/* ct-photostory.js — The Grass Bank photostory slideshow
+ *
+ * Usage:
+ *   CTPhotostory.mount(element, story)
+ *
+ * story = {
+ *   kicker: "Photostory",                 // optional small label above the title
+ *   title:  "The Year in Review",         // optional
+ *   dek:    "Twelve months in twelve frames", // optional
+ *   aspect: "4/3",                        // optional, frame shape for every slide (default 4/3)
+ *   slides: [                             // as many as you like
+ *     {
+ *       image:      "https://…/1.jpg",    // required
+ *       alt:        "Banky and Cranky at the nets", // describe the image for screen readers
+ *       title:      "January",            // optional heading for this slide
+ *       caption:    "Text under the image", // optional
+ *       credit:     "Getty Images",       // optional — source of the image
+ *       creditUrl:  "https://…",          // optional — link for the credit (http/https only)
+ *       creditLabel:"Photo",              // optional — word before the credit (default "Photo")
+ *       fit:        "contain" | "cover"   // optional, default contain (never crops)
+ *     }
+ *   ]
+ * }
+ *
+ *   CTPhotostory.open(story)      // full-screen viewer (homepage cards)
+ *   CTPhotostory.fromArticle(a)   // story object from an article doc (format 'photostory')
+ *   CTPhotostory.isPhotostory(a)  // true if the article is a photostory with slides
+ *
+ * story.link / story.linkText (optional): a link shown on the last slide,
+ * e.g. to the story's own page.
+ *
+ * Moves with: the arrow buttons, swiping, or the ← → keys when the slideshow has focus.
+ * All text is inserted as text (never as HTML), so nothing in a caption can run as code.
+ */
+(function () {
+  'use strict';
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null && text !== '') n.textContent = String(text);
+    return n;
+  }
+
+  function safeUrl(u) {
+    if (typeof u !== 'string') return null;
+    try {
+      var p = new URL(u, location.href);
+      return (p.protocol === 'https:' || p.protocol === 'http:') ? p.href : null;
+    } catch (e) { return null; }
+  }
+
+  // Images may also be inline data:image/… (shown in <img>, which never runs scripts).
+  function safeImg(u) {
+    if (typeof u === 'string' && /^data:image\/(png|jpe?g|gif|webp|avif|svg\+xml)[;,]/i.test(u)) return u;
+    return safeUrl(u);
+  }
+
+  function mount(root, story) {
+    if (!root || !story || !Array.isArray(story.slides)) return null;
+    var slides = story.slides.filter(function (s) { return s && safeImg(s.image); });
+    if (!slides.length) { root.hidden = true; return null; }
+
+    root.textContent = '';
+    root.classList.add('ct-ps');
+    root.setAttribute('role', 'region');
+    root.setAttribute('aria-roledescription', 'slideshow');
+    root.setAttribute('aria-label', story.title ? String(story.title) : 'Photostory');
+    root.tabIndex = 0;
+    if (story.aspect && /^\d+(\.\d+)?\s*\/\s*\d+(\.\d+)?$/.test(story.aspect)) {
+      root.style.setProperty('--ps-aspect', story.aspect);
+    }
+
+    // Header
+    if (story.kicker || story.title || story.dek) {
+      var head = el('div', 'ct-ps-head');
+      if (story.kicker) head.appendChild(el('p', 'ct-ps-kicker', story.kicker));
+      if (story.title) head.appendChild(el('h2', 'ct-ps-title', story.title));
+      if (story.dek) head.appendChild(el('p', 'ct-ps-dek', story.dek));
+      root.appendChild(head);
+    }
+
+    var progress = el('div', 'ct-ps-progress');
+    var bar = el('span');
+    progress.appendChild(bar);
+    root.appendChild(progress);
+
+    // Stage
+    var stage = el('div', 'ct-ps-stage');
+    var track = el('div', 'ct-ps-track');
+    var imgs = [];
+    slides.forEach(function (s, i) {
+      var sl = el('div', 'ct-ps-slide' + (s.fit === 'cover' ? ' is-cover' : ''));
+      sl.setAttribute('role', 'group');
+      sl.setAttribute('aria-roledescription', 'slide');
+      sl.setAttribute('aria-label', (i + 1) + ' of ' + slides.length);
+      var img = document.createElement('img');
+      img.alt = s.alt ? String(s.alt) : (s.title ? String(s.title) : '');
+      img.decoding = 'async';
+      img.draggable = false;
+      img.dataset.src = safeImg(s.image);
+      sl.appendChild(img);
+      track.appendChild(sl);
+      imgs.push(img);
+    });
+    stage.appendChild(track);
+
+    var prev = el('button', 'ct-ps-btn ct-ps-prev', '‹');
+    prev.type = 'button'; prev.setAttribute('aria-label', 'Previous slide');
+    var next = el('button', 'ct-ps-btn ct-ps-next', '›');
+    next.type = 'button'; next.setAttribute('aria-label', 'Next slide');
+    stage.appendChild(prev); stage.appendChild(next);
+    root.appendChild(stage);
+
+    // Caption area
+    var foot = el('div', 'ct-ps-foot');
+    var count = el('div', 'ct-ps-count');
+    var text = el('div', 'ct-ps-text');
+    text.setAttribute('aria-live', 'polite');
+    foot.appendChild(count); foot.appendChild(text);
+    root.appendChild(foot);
+
+    var idx = 0;
+
+    function load(i) {
+      var im = imgs[i];
+      if (im && !im.src && im.dataset.src) im.src = im.dataset.src;
+    }
+
+    function renderText() {
+      var s = slides[idx];
+      text.textContent = '';
+      if (s.title) text.appendChild(el('h3', 'ct-ps-stitle', s.title));
+      if (s.caption) text.appendChild(el('p', 'ct-ps-caption', s.caption));
+      if (s.credit) {
+        var c = el('p', 'ct-ps-credit');
+        var label = (s.creditLabel ? String(s.creditLabel) : 'Photo') + ': ';
+        c.appendChild(document.createTextNode(label));
+        var href = safeUrl(s.creditUrl);
+        if (href) {
+          var a = el('a', null, s.credit);
+          a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer nofollow';
+          c.appendChild(a);
+        } else {
+          c.appendChild(document.createTextNode(String(s.credit)));
+        }
+        text.appendChild(c);
+      }
+      if (idx === slides.length - 1) {
+        var row = el('div', 'ct-ps-endrow');
+        if (slides.length > 1) {
+          var r = el('button', 'ct-ps-restart', 'Back to the start');
+          r.type = 'button';
+          r.addEventListener('click', function () { go(0); root.focus(); });
+          row.appendChild(r);
+        }
+        var lh = safeUrl(story.link);
+        if (lh) {
+          var a2 = el('a', 'ct-ps-pagelink', story.linkText || 'Go to the story page');
+          a2.href = lh;
+          row.appendChild(a2);
+        }
+        if (row.firstChild) text.appendChild(row);
+      }
+    }
+
+    function go(i) {
+      idx = Math.max(0, Math.min(slides.length - 1, i));
+      track.style.transform = 'translateX(' + (-idx * 100) + '%)';
+      load(idx); load(idx + 1); load(idx - 1);
+      count.textContent = (idx + 1) + ' / ' + slides.length;
+      bar.style.width = ((idx + 1) / slides.length * 100) + '%';
+      prev.disabled = idx === 0;
+      next.disabled = idx === slides.length - 1;
+      renderText();
+    }
+
+    prev.addEventListener('click', function () { go(idx - 1); });
+    next.addEventListener('click', function () { go(idx + 1); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('a, input, textarea')) return;
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(idx - 1); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); go(idx + 1); }
+    });
+
+    // Swipe (touch, pen, mouse drag)
+    var startX = 0, startY = 0, dx = 0, dragging = false, decided = false, horizontal = false;
+    stage.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('.ct-ps-btn')) return;
+      dragging = true; decided = false; horizontal = false;
+      startX = e.clientX; startY = e.clientY; dx = 0;
+    });
+    stage.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      var mx = e.clientX - startX, my = e.clientY - startY;
+      if (!decided && (Math.abs(mx) > 8 || Math.abs(my) > 8)) {
+        decided = true; horizontal = Math.abs(mx) > Math.abs(my);
+        if (horizontal) { track.classList.add('is-dragging'); try { stage.setPointerCapture(e.pointerId); } catch (_) {} }
+      }
+      if (!horizontal) return;
+      dx = mx;
+      // resist at the ends
+      if ((idx === 0 && dx > 0) || (idx === slides.length - 1 && dx < 0)) dx = dx / 3;
+      track.style.transform = 'translateX(calc(' + (-idx * 100) + '% + ' + dx + 'px))';
+    });
+    function end() {
+      if (!dragging) return;
+      dragging = false;
+      track.classList.remove('is-dragging');
+      if (horizontal) {
+        var threshold = Math.min(80, (stage.clientWidth || 300) * 0.18);
+        if (dx < -threshold) go(idx + 1);
+        else if (dx > threshold) go(idx - 1);
+        else go(idx);
+      }
+    }
+    stage.addEventListener('pointerup', end);
+    stage.addEventListener('pointercancel', end);
+    stage.addEventListener('lostpointercapture', end);
+
+    go(0);
+    return { go: go, get index() { return idx; }, get length() { return slides.length; } };
+  }
+
+  function isPhotostory(a) {
+    return !!(a && a.format === 'photostory' && Array.isArray(a.slides) &&
+      a.slides.some(function (s) { return s && safeImg(s.image); }));
+  }
+
+  function fromArticle(a, opts) {
+    opts = opts || {};
+    var teaser = (typeof a.teaser === 'string' && a.teaser.trim()) ? a.teaser.trim()
+      : (a.autoTeaser && a.autoTeaser.text) || '';
+    return {
+      kicker: 'Photostory',
+      title: opts.noTitle ? '' : a.headline,
+      dek: opts.noTitle ? '' : (teaser || a.summary || ''),
+      slides: Array.isArray(a.slides) ? a.slides : [],
+      link: opts.link || null,
+      linkText: opts.linkText || null
+    };
+  }
+
+  // Full-screen viewer. One at a time; Esc, the close button or a tap on
+  // the dark background closes it and puts focus back where it was.
+  var overlay = null, lastFocus = null;
+  function close() {
+    if (!overlay) return;
+    overlay.remove(); overlay = null;
+    document.documentElement.classList.remove('ct-ps-locked');
+    document.removeEventListener('keydown', onKey, true);
+    if (lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) {} }
+  }
+  function onKey(e) {
+    if (e.key === 'Escape') { e.preventDefault(); close(); }
+    else if (e.key === 'Tab' && overlay) {
+      var f = overlay.querySelectorAll('button:not([disabled]), a[href], [tabindex="0"]');
+      if (!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  }
+  function open(story) {
+    close();
+    lastFocus = document.activeElement;
+    overlay = el('div', 'ct-ps-overlay');
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', story && story.title ? String(story.title) : 'Photostory');
+    var dialog = el('div', 'ct-ps-dialog');
+    var x = el('button', 'ct-ps-close', '\u00D7');
+    x.type = 'button'; x.setAttribute('aria-label', 'Close');
+    x.addEventListener('click', close);
+    var fig = document.createElement('figure');
+    dialog.appendChild(x); dialog.appendChild(fig);
+    overlay.appendChild(dialog);
+    overlay.addEventListener('click', function (e) { if (e.target === overlay) close(); });
+    document.body.appendChild(overlay);
+    document.documentElement.classList.add('ct-ps-locked');
+    document.addEventListener('keydown', onKey, true);
+    var api = mount(fig, story);
+    if (!api) { close(); return null; }
+    fig.focus();
+    return api;
+  }
+
+  window.CTPhotostory = { mount: mount, open: open, close: close, fromArticle: fromArticle, isPhotostory: isPhotostory };
+})();
