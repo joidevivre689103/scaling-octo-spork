@@ -47,9 +47,15 @@
 </main>
 <footer data-ct-nav="footer"></footer>
 <script src="/ct-nav.js"></script>
+<script src="/ct-nations.js"></script>
 <script>
 function otdEsc(v) {
   return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+// A side's name, linked to its country page (IJ, 2026-12-15, Nations navigation).
+function otdTeam(name) {
+  const p = window.CTNations && CTNations.path(name);
+  return p ? `<a href="${p}">${otdEsc(name)}</a>` : otdEsc(name);
 }
 function otdOrdinal(n) { return ['', '1st', '2nd', '3rd', '4th'][n] || (n + 'th'); }
 function liveScorecardHTML(r) {
@@ -57,7 +63,7 @@ function liveScorecardHTML(r) {
   const when = r.start ? new Date(r.start + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }) : '';
   let html = `<div class="otd-match">
     <div class="otd-match-head"><span class="otd-match-year">${otdEsc(String(r.start || '').slice(0, 4))}</span>
-      <h1 class="otd-match-title">${otdEsc(a)} v ${otdEsc(b)}</h1></div>
+      <h1 class="otd-match-title">${otdTeam(a)} v ${otdTeam(b)}</h1></div>
     <p class="otd-match-sub">${[r.matchName, [r.ground, r.city].filter(Boolean).join(', '), when].filter(Boolean).map(otdEsc).join(' · ')}</p>
     <p class="otd-match-result">${otdEsc(r.result || ('In progress' + (r.asOf ? ': ' + r.asOf.charAt(0).toLowerCase() + r.asOf.slice(1) : '')))}</p>${r.toss
       ? `<p class="otd-match-toss">${otdEsc(r.toss.team)} won the toss and chose to ${r.toss.choice === 'bat' ? 'bat' : 'field'}</p>` : ''}
