@@ -115,6 +115,7 @@
     tbody tr.me { background: #f6e9cf; }
     tbody tr.me td.name::after { content: ' (you)'; font-weight: 400; font-style: italic; color: var(--crimson); }
     td.dash { color: var(--ink-faint); }
+    td.top { font-weight: 700; color: var(--crimson); }
 
     .pager { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
     .pager .count { color: var(--ink-light); font-size: 14px; font-style: italic; }
@@ -250,7 +251,7 @@
 
   function sortedRows() {
     const rows = board.rows.slice();
-    const val = (r) => sortKey === 'total' ? r.total : (r.scores[sortKey] ?? -1);
+    const val = (r) => sortKey === 'total' ? r.total : (r.series[sortKey] ?? -1);
     rows.sort((a, b) => {
       const c = sortKey === 'name' ? byName(a, b) : sortKey === 'rank' ? a.rank - b.rank : val(a) - val(b);
       return (c * sortDir) || byName(a, b) || (b.total - a.total);
@@ -265,7 +266,8 @@
   }
 
   function render() {
-    const tests = board.tests;
+    // One column per series (IJ, 2026-12-15), like the Yorker's months.
+    const series = board.series;
     const rows = sortedRows();
     const total = rows.length;
     const start = shown === FIRST ? 0 : page * PAGE;
@@ -278,11 +280,14 @@
       : `You&rsquo;re not on the board yet. <a href="/game-plan.html">Make your Game Plan for the next Test</a> and you will be once it&rsquo;s played.`;
 
     const head = th('rank', '#', 'rank') + th('name', 'Reader', 'name pin-left') +
-      tests.map((t) => th(t.key, `${short(t.host)} v ${short(t.visitor)}`, '', t.live ? 'in play' : [t.match, when(t.start)].filter(Boolean).join(' · '))).join('') +
+      series.map((s) => th(s.name, s.label, '', s.sub)).join('') +
       th('total', 'Total', 'pin-right');
     const body = slice.map((r) => {
-      const cells = tests.map((t) => (t.key in r.scores)
-        ? `<td>${fmt(r.scores[t.key])}</td>` : '<td class="dash" aria-label="did not pick">–</td>').join('');
+      const cells = series.map((s) => (s.name in r.series)
+        ? (s.top.includes(r.uid)
+          ? `<td class="top" title="Top of the series">${fmt(r.series[s.name])} <span aria-hidden="true">★</span></td>`
+          : `<td>${fmt(r.series[s.name])}</td>`)
+        : '<td class="dash" aria-label="did not play">–</td>').join('');
       return `<tr class="${r.uid === me ? 'me' : ''}">` +
         `<td class="rank">${r.tied ? '=' : ''}${r.rank}</td>` +
         `<td class="name pin-left">${esc(r.name)}${crown(r.crowns)}</td>` +
@@ -307,11 +312,12 @@
 
     box.innerHTML =
       `<div class="you">${youHtml}</div>` +
-      `<div class="section-label"><span>All Tests</span>${upd ? `<span class="upd">Updated ${esc(upd)}</span>` : ''}</div>` +
+      `<div class="section-label"><span>Every series</span>${upd ? `<span class="upd">Updated ${esc(upd)}</span>` : ''}</div>` +
       `<div class="scroller"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>` +
       `<div class="pager">${pager}</div>` +
-      `<p class="note">25 points for each player picked who played, 250 more for all eleven. 600 for the result, 400 more for the margin; ` +
-      `1,000 for a draw called right; 100 for each of ten calls. During a Test, a hundred or five-for you called counts within the hour; ` +
+      `<p class="note">Each series shows its points, however many Tests it has; Total adds up every series. ` +
+      `★ marks the top of a finished series. Up to 3,000 a Test: 25 for each player picked who played and 225 more for all eleven; ` +
+      `600 for the result and 400 more for the margin, or 1,000 for a draw called right; 100 for each of ten calls. During a Test, a hundred or five-for you called counts within the hour; ` +
       `everything else is added once the result reaches our stats. No prizes: this board is the game.</p>` +
       `<div class="share"><div class="section-label"><span>Share the leaderboard</span></div>` +
       `<textarea id="shareMsg" aria-label="Your message">Think you can read a Test before it starts? See the Game Plan leaderboard.</textarea>` +
@@ -361,12 +367,23 @@
       state('No scores yet', 'The board fills once a Test with picks has been played. <a href="/game-plan.html">Make your Game Plan for the next Test</a>.');
       return;
     }
+    const tests = Array.isArray(d.tests) ? d.tests : [];
+    // A board written before series existed: each Test is its own column.
+    const rawSeries = Array.isArray(d.series) ? d.series
+      : tests.map((t) => ({ name: t.key, start: t.start, played: 1, of: 1, live: !!t.live, done: !t.live, top: [] }));
+    const series = rawSeries.map((s) => {
+      const ts = tests.filter((t) => (Array.isArray(d.series) ? (t.series || `${t.host} v ${t.visitor}, ${String(t.start || '').slice(0, 4)}`) : t.key) === s.name);
+      const t0 = ts[ts.length - 1] || {};
+      const label = t0.host ? `${short(t0.host)} v ${short(t0.visitor)}` : s.name;
+      const sub = s.live ? `${s.played} of ${s.of} · in play` : s.done ? `${s.of === 1 ? '1 Test' : s.of + ' Tests'} · finished` : `${s.played} of ${s.of} Tests`;
+      return { name: s.name, label, sub: (t0.start ? new Date(t0.start + 'T12:00:00Z').getUTCFullYear() + ' · ' : '') + sub, top: Array.isArray(s.top) ? s.top : [] };
+    });
     board = {
       updatedAt: d.updatedAt || null,
-      tests: Array.isArray(d.tests) ? d.tests : [],
+      series,
       rows: withRanks(d.rows.map((r) => ({
         uid: r.uid, name: String(r.name || 'Reader'), crowns: Number(r.crowns) || 0,
-        scores: r.scores || {}, total: Number(r.total) || 0,
+        series: r.series || (Array.isArray(d.series) ? {} : (r.scores || {})), total: Number(r.total) || 0,
       }))),
     };
     render();
