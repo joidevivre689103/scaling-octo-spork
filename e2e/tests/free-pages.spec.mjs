@@ -35,7 +35,18 @@ test('subscribe, signed out: the account prompt appears right under the Subscrib
   await btn.click();
   const prompt = page.locator('#signin-prompt');
   await expect(prompt).toBeVisible();
-  const b = await btn.boundingBox(), p = await prompt.boundingBox();
+  // The page smooth-scrolls the prompt into view, so two separate
+  // boundingBox() calls can land either side of the scroll. Wait for the
+  // scroll to settle, then measure both boxes in one go.
+  await expect.poll(async () => {
+    const a = await page.evaluate(() => scrollY);
+    await page.waitForTimeout(150);
+    return a === await page.evaluate(() => scrollY);
+  }).toBe(true);
+  const { b, p } = await page.evaluate(() => {
+    const r = id => { const x = document.getElementById(id).getBoundingClientRect(); return { y: x.top, height: x.height }; };
+    return { b: r('subscribe-btn'), p: r('signin-prompt') };
+  });
   expect(p.y).toBeGreaterThanOrEqual(b.y + b.height - 1);
   expect(p.y - (b.y + b.height)).toBeLessThan(60);
 });
