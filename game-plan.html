@@ -139,7 +139,7 @@
 <main class="wrap">
   <div class="rules">
     <p>Before every Test, name both XIs, the result and the margin. The points are for reading the match before it starts, not for adding up runs and wickets.</p>
-    <p><strong>25 points</strong> for each player you pick who plays, and <strong>250 more</strong> if you get all eleven. <strong>600</strong> for the result and <strong>400 more</strong> for the margin. A draw called right is worth 1,000. <strong>100</strong> for each of eight calls: most runs and wickets, and the hundreds.</p>
+    <p><strong>25 points</strong> for each player you pick who plays, and <strong>250 more</strong> if you get all eleven. <strong>600</strong> for the result and <strong>400 more</strong> for the margin. A draw called right is worth 1,000. <strong>100</strong> for each of ten calls: most runs and wickets, the hundreds and the five-fors.</p>
     <p>Team selection closes 48 hours before the first day; the result, margin and calls stay open until an hour before the first ball. Join after team selection has closed and you play with each side&rsquo;s XI from its last Test. No prizes &mdash; this is for the <a href="/game-plan-leaderboard.html">leaderboard</a> only.</p>
   </div>
   <div id="app"><div class="state"><p>Loading the Tests&hellip;</p></div></div>
@@ -238,11 +238,12 @@
     ['inn', 'By an innings'], ['runs-lt100', 'By under 100 runs'], ['runs-100', 'By 100 runs or more'],
     ['wkts-1-4', 'By 1–4 wickets'], ['wkts-5-10', 'By 5–10 wickets'],
   ];
-  // The eight calls (functions/gamePlan.js CALLS). side null = either XI.
+  // The ten calls (functions/gamePlan.js CALLS). side null = either XI.
   const CALL_ROWS = [
     ['wktsHost', 'host', 'Most wickets', false], ['wktsVisitor', 'visitor', 'Most wickets', false],
     ['runsHost', 'host', 'Most runs', false], ['runsVisitor', 'visitor', 'Most runs', false],
     ['tonHost', 'host', 'A hundred', true], ['tonVisitor', 'visitor', 'A hundred', true],
+    ['fiveHost', 'host', 'Five wickets in an innings', true], ['fiveVisitor', 'visitor', 'Five wickets in an innings', true],
     ['wktsMatch', null, 'Most wickets in the match', false], ['runsMatch', null, 'Most runs in the match', false],
   ];
   const callVal = (side, p) => side + '|' + (p.pid != null ? 'p' + p.pid : 'n' + p.name);
@@ -427,7 +428,7 @@
     const right = c.entry && c.entry.score && c.entry.score.calls ? c.entry.score.calls.right || {} : null;
     return `<fieldset><legend>Calls <span class="sub">100 points each, from your XIs</span></legend>` +
       `<div class="calls">${CALL_ROWS.map((r) => row(r) + (right && r[0] in right ? `<span class="mark">${right[r[0]] ? '✓' : '✗'}</span>` : '')).join('')}</div>` +
-      `<p class="hint">Ties count: anyone level at the top is right. “None” for a hundred is right if that side makes none.</p></fieldset>`;
+      `<p class="hint">Ties count: anyone level at the top is right. “None” is right if that side makes no hundred, or takes no five-for.</p></fieldset>`;
   }
 
   function renderEditor() {
@@ -450,7 +451,7 @@
       radio('result', 'draw', 'Draw', c.result === 'draw') + `</div></fieldset>` +
       (win ? `<fieldset><legend>Margin</legend><div class="opts">${BANDS.map(([v, l]) => radio('margin', v, l, c.margin === v)).join('')}</div></fieldset>` : '') +
       (c.host.length === 11 && c.visitor.length === 11 ? callsHtml()
-        : '<fieldset><legend>Calls</legend><p class="hint">Once both XIs are picked, the calls (most runs, most wickets and hundreds) are chosen from them.</p></fieldset>') +
+        : '<fieldset><legend>Calls</legend><p class="hint">Once both XIs are picked, the calls (most runs, most wickets, hundreds and five-fors) are chosen from them.</p></fieldset>') +
       (c.entry && c.entry.score ? scoreHtml(c.entry.score) : '') +
       (c.locked ? '' : `<div class="actions"><button type="button" class="btn" id="save"${ready ? '' : ' disabled'}>${c.entry ? 'Save changes' : 'Save my picks'}</button>` +
         `<span class="msg-line${c.err ? ' err' : ''}" id="msg">${esc(c.msg || (ready ? '' : c.xiLocked ? 'Pick the result and, for a win, the margin.' : 'Pick eleven for each side, the result and, for a win, the margin.'))}</span></div>`) +
