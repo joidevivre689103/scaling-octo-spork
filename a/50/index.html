@@ -46,6 +46,9 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Imbalance Wins","description":"The myth of balance Somewhere along the way, \"balance\" became the most comforting word in team selection. A balanced side has depth in the batting, a bit of everything in the bowling, and someone at…","image":["https://firebasestorage.googleapis.com/v0/b/hitwicket-cba02.firebasestorage.app/o/article-images%2F50.jpg?alt=media&token=07b7918c-c751-4a62-967a-929d1c6724a1&v=1796249383161"],"mainEntityOfPage":"https://thegrassbank.com/a/50/","url":"https://thegrassbank.com/a/50/","datePublished":"2026-12-02T22:09:43.922Z","dateModified":"2026-12-02T22:09:43.922Z","author":[{"@type":"Person","name":"Ivan Joseph"}],"publisher":{"@type":"Organization","name":"The Grass Bank","logo":{"@type":"ImageObject","url":"https://thegrassbank.com/icons/icon-512.png"}},"isAccessibleForFree":true}</script>
 <script>window.TGB_ARTICLE_ID=50;</script>
 <link rel="stylesheet" href="/fonts/fonts-opsz.css">
+<!-- PHOTOSTORIES (IJ, 2026-12-15): a photostory's slides are shown as a slideshow. -->
+<link rel="stylesheet" href="/ct-photostory.css">
+<script src="/ct-photostory.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -411,6 +414,9 @@ body{
 .article-transcript summary{ cursor:pointer; font-family:'Inter',sans-serif; font-size:13px; font-weight:600; letter-spacing:0.04em; color:var(--accent); }
 .article-transcript .transcript-note{ font-family:'Inter',sans-serif; font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:var(--text3); margin:14px 0 10px; }
 .article-transcript p{ font-size:17px; line-height:1.7; margin:0 0 14px; }
+/* Photostory slideshow on the story page (IJ, 2026-12-15) */
+.article-photostory{ margin:8px 0 28px; }
+.article-photostory:empty{ display:none; }
 .article-body{
   font-size:19px;
   line-height:1.8;
@@ -1604,7 +1610,10 @@ function renderArticle(container, article, related, archiveNote) {
     ? article.category.charAt(0).toUpperCase() + article.category.slice(1) : '';
   const authorInitials = getInitials(article.author);
   const formattedDate  = formatDate(article.date);
-  const bodyHTML       = renderArticleBody(article);
+  // A photostory (IJ, 2026-12-15) shows its slides as a slideshow in place
+  // of the text and the top picture (its cover is the first slide).
+  const isPs           = !!(window.CTPhotostory && window.CTPhotostory.isPhotostory(article));
+  const bodyHTML       = isPs ? '' : renderArticleBody(article);
 
   // Other Stories — shares the end-of-article row with the newsletter.
   const archiveLine = archiveNote
@@ -1648,7 +1657,7 @@ function renderArticle(container, article, related, archiveNote) {
         <h1 class="article-headline">${esc(article.headline)}</h1>
         ${articleTopLine(article)}
 
-        ${article.imageEnabled && (article.imageUrl || article.image)
+        ${!isPs && article.imageEnabled && (article.imageUrl || article.image)
           ? `<img class="article-hero-image" src="${esc(article.imageUrl || article.image)}" alt="${esc(article.headline)}">`
           : ''}
 
@@ -1724,6 +1733,7 @@ function renderArticle(container, article, related, archiveNote) {
           </div>`
         : ''}
 
+      ${isPs ? '<figure class="article-photostory" id="photostory"></figure>' : ''}
       <div class="article-body">${bodyHTML}</div>
       ${article.transcript && String(article.transcript).trim() ? `
       <details class="article-transcript" id="transcript">
@@ -1746,6 +1756,10 @@ function renderArticle(container, article, related, archiveNote) {
     </main>`;
 
   layoutPictures(container.querySelector('.article-body'));
+  if (isPs) {
+    window.CTPhotostory.mount(container.querySelector('#photostory'),
+      window.CTPhotostory.fromArticle(article, { noTitle: true }));
+  }
 
   // A link straight to a section (thegrassbank.com/a/55/#playing-xi): the
   // story is drawn after the page loads, so the browser couldn't find the

@@ -10,6 +10,7 @@
 }
 body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-height:100vh;overflow-x:hidden}
 .main{max-width:860px;margin:0 auto;padding:28px 32px 64px}
+.kicker a{color:inherit;text-decoration:none;border-bottom:1px solid currentColor}
 .kicker{font-family:'Inter',sans-serif;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
 .name{font-family:'DM Serif Display',serif;font-size:40px;line-height:1.08;letter-spacing:-0.5px}
 .meta{font-family:'Inter',sans-serif;font-size:13px;color:var(--text3);margin-top:10px;line-height:1.6}
