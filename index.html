@@ -1208,8 +1208,8 @@ body.articles-loading .analysis-section{ visibility:hidden; }
 </nav>
 
 <!-- TICKER — MANUAL ONLY (2026-10-27, IJ). Shows only the lines saved in the
-     CMS Ticker tab (config/ticker), and only for 24 hours after they were
-     saved; the CMS on/off switch hides it at once. The automatic lines from
+     CMS Ticker tab (config/ticker), each for the number of hours set
+     beside it in the CMS (2026-12-16; before that, 24 hours from the save); the CMS on/off switch hides it at once. The automatic lines from
      the stats data were dropped: a Test reaches the data days after it ends,
      so they read as stale news. Hidden whenever there is nothing current. -->
 <div class="ticker" id="tickerBar" style="display:none">
@@ -2393,9 +2393,17 @@ async function refreshFeedRow() {
     if (!snap.exists()) return;
     const c = snap.data();
     if (c.enabled === false) return;
-    const saved = Date.parse(c.updatedAt || '');
-    if (!saved || Date.now() - saved > 24 * 3600 * 1000) return;   // older than 24 hours: off by itself
-    const items = (c.items || []).filter(t => typeof t === 'string' && t.trim());
+    // Each item has its own end time (IJ, 2026-12-16: hours per item, set in
+    // the CMS). Older saves without them: every item for 24 hours from the save.
+    const now = Date.now();
+    let items;
+    if (Array.isArray(c.entries)) {
+      items = c.entries.filter(e => e && typeof e.text === 'string' && e.text.trim() && Date.parse(e.until || '') > now).map(e => e.text);
+    } else {
+      const saved = Date.parse(c.updatedAt || '');
+      if (!saved || now - saved > 24 * 3600 * 1000) return;   // older than 24 hours: off by itself
+      items = (c.items || []).filter(t => typeof t === 'string' && t.trim());
+    }
     if (!items.length) return;
     const el = document.getElementById('tickerContent');
     el.textContent = items.join('  •  ');
