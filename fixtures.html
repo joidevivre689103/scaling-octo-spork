@@ -68,6 +68,8 @@ body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-
 .fx-live{background:var(--accent);color:#fff;text-decoration:none}
 .fx-note{font-family:'Inter',sans-serif;font-size:12.5px;color:var(--text3);margin-top:26px;line-height:1.5}
 .fx-empty{font-size:15px;color:var(--text2);margin-top:24px}
+/* A pick made from The Dispatch's buttons: its Test, briefly marked (IJ, 2026-12-16) */
+.fx-row.fx-focus{background:rgba(155,28,28,0.06);box-shadow:inset 3px 0 0 var(--accent,#9b1c1c);scroll-margin-top:80px}
 /* "Who will win?" (IJ, 2026-11-25): the State of play picker, on the next Tests */
 .fx-pick{margin-top:8px;font-family:'Inter',sans-serif}
 .fx-q{display:inline;font-size:13px;font-weight:600;color:var(--text);margin-right:8px}
@@ -178,6 +180,35 @@ body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-
     return wrap;
   }
 
+  // A pick made by tapping a button in The Dispatch (IJ, 2026-12-16).
+  // The email links to /fixtures.html?test=<first day>-<host>-v-<visitor>&pick=<side|draw>,
+  // e.g. ?test=2026-12-17-south-africa-v-england&pick=england. The pick is
+  // saved exactly as if the button here had been pressed (this browser only,
+  // nothing sent), but only for a Test the page itself offers a pick on, and
+  // never over an earlier pick: a call, once made, is held to. The address is
+  // then tidied so a reload doesn't repeat it, and the Test is scrolled to.
+  const slugOf = x => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  let focusKey = null;
+  function applyEmailPick() {
+    const q = new URLSearchParams(location.search);
+    const want = q.get('test'), side = slugOf(q.get('pick'));
+    if (!want) return;
+    try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* fine */ }
+    const t = TESTS.find(x => x.start && (x.start + '-' + slugOf(x.host) + '-v-' + slugOf(x.visitor)) === slugOf(want));
+    if (!t) return;
+    focusKey = pickKey(t);
+    if (/tentative/i.test(t.status || '')) return;
+    const live = liveFor(t);
+    if ((Date.parse(t.start) - Date.parse(today)) > PICK_DAYS * 864e5 && !live) return;
+    if (t.start < today && !live) return;
+    const p = side === slugOf(t.host) ? t.host : side === slugOf(t.visitor) ? t.visitor : side === 'draw' ? 'draw' : null;
+    if (!p) return;
+    const sop = sopFor(t);
+    const keys = [pickKey(t)].concat(sop ? ['tgb-sop-pick-' + sop.matchId] : []);
+    if (getPick(keys)) return;
+    keys.forEach(k => { try { localStorage.setItem(k, p); } catch (e) { /* private mode */ } });
+  }
+
   // The same Test on State of play (upcoming or live), for its pick key.
   function sopFor(t) {
     const k = [t.host, t.visitor].map(x => String(x).toLowerCase()).sort().join('|');
@@ -204,7 +235,7 @@ body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-
         ul = el('ul', 'fx-list');
         box.appendChild(ul);
       }
-      const li = el('li', 'fx-row');
+      const li = el('li', 'fx-row' + (t.start && pickKey(t) === focusKey ? ' fx-focus' : ''));
       li.appendChild(el('div', 'fx-date', t.start ? fmtDay(t.start) : 'Date to come'));
       const mid = el('div');
       // Each side opens its country page (IJ, 2026-12-15, Nations navigation).
@@ -246,7 +277,10 @@ body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-
           new Date(d.checked + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) + '.';
         $('fxNote').hidden = false;
       }
+      applyEmailPick();
       render();
+      const f = document.querySelector('.fx-row.fx-focus');
+      if (f) f.scrollIntoView({ block: 'center' });
     } catch (e) {
       $('fxList').textContent = '';
       $('fxList').appendChild(el('p', 'fx-empty', 'The fixtures could not be loaded. Please try again in a moment.'));
