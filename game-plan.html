@@ -72,11 +72,15 @@
     ol.xi li em { font-size: 12.5px; color: var(--ink-faint); }
     .x { background: none; border: none; color: var(--crimson); cursor: pointer; font-size: 18px; line-height: 1; padding: 0 4px; }
     input[type=search], input[type=text] { width: 100%; font: inherit; font-size: 16px; padding: 7px 10px; border: 1px solid var(--cream-border); background: #fff; color: var(--ink); }
-    .pool { max-height: 230px; overflow-y: auto; border: 1px solid var(--cream-border); border-top: none; background: #fff; }
+    .pool { max-height: 320px; overflow-y: auto; border: 1px solid var(--cream-border); border-top: none; background: #fff; }
     .pool button { display: flex; justify-content: space-between; width: 100%; text-align: left; background: none; border: none; border-bottom: 1px solid var(--cream-dark);
       padding: 6px 10px; font: inherit; font-size: 15px; cursor: pointer; color: var(--ink); }
     .pool button:hover { background: var(--cream); }
-    .pool button small { color: var(--ink-faint); font-size: 12.5px; }
+    .pool button small { color: var(--ink-faint); font-size: 12.5px; white-space: nowrap; }
+    .pool button .pn { display: flex; flex-direction: column; min-width: 0; }
+    /* Recent form, the player's last 10 Tests (IJ, 2026-12-16) */
+    .form { display: block; font-size: 12.5px; color: var(--ink-faint); font-style: normal; line-height: 1.4; margin-top: 1px; }
+    ol.xi li .form { font-size: 12px; }
     .pool .msg { padding: 8px 10px; color: var(--ink-faint); font-style: italic; font-size: 14px; }
     .newp { display: flex; gap: 6px; margin-top: 8px; }
     .newp input { flex: 1; }
@@ -258,6 +262,30 @@
   let meEmail = '';
   let me = null, tests = [], off = new Set(), players = [], byPid = new Map(), mine = {};
   let lastXI = {};   // config/gamePlanLastXI.teams: { team: { xi: [pid], vs, start } }
+  // Recent form (IJ, 2026-12-16): each recent player's last 10 Tests, from
+  // gamePlanForm/current (publishGamePlan's 07:00 Pacific run). pid -> object.
+  let formByPid = new Map();
+  function formLine(pid) {
+    const f = pid != null ? formByPid.get(pid) : null;
+    if (!f) return '';
+    const bits = [];
+    if (f.inns) {
+      const outs = f.inns - f.notOuts;
+      let b = `${f.runs.toLocaleString()} run${f.runs === 1 ? '' : 's'}${outs ? ' at ' + (f.runs / outs).toFixed(1) : ''}`;
+      const tons = [f.hundreds ? `${f.hundreds}×100` : '', f.fifties ? `${f.fifties}×50` : ''].filter(Boolean).join(', ');
+      if (tons) b += ` (${tons})`;
+      bits.push(b);
+    }
+    if (f.wkts || f.balls >= 60) {
+      let w = `${f.wkts} wkt${f.wkts === 1 ? '' : 's'}${f.wkts ? ' at ' + (f.conceded / f.wkts).toFixed(1) : ''}`;
+      if (f.fives) w += ` (${f.fives}×5w)`;
+      else if (f.bestW >= 3) w += ` (best ${f.bestW}/${f.bestR})`;
+      bits.push(w);
+    }
+    if (!bits.length) return '';
+    const span = f.fromYear && f.toYear && f.fromYear !== f.toYear ? ` (${f.fromYear}–${String(f.toYear).slice(-2)})` : f.toYear ? ` (${f.toYear})` : '';
+    return `<span class="form">Last ${f.tests} Test${f.tests === 1 ? '' : 's'}${span}: ${esc(bits.join(' · '))}</span>`;
+  }
   let current = null;   // { t, key, host: [...], visitor: [...], result, margin, locked, entry }
 
   function state(title, body) { box.innerHTML = `<div class="state"><h3>${title}</h3><p>${body}</p></div>`; }
@@ -363,7 +391,7 @@
 
   function sideHtml(side) {
     const team = current.t[side], list = current[side], n = list.length;
-    const xi = list.map((p, i) => `<li><span>${esc(pname(p))}${p.pid == null ? ' <em>yet to play a Test</em>' : ''}</span>` +
+    const xi = list.map((p, i) => `<li><span>${esc(pname(p))}${p.pid == null ? ' <em>yet to play a Test</em>' : ''}${formLine(p.pid)}</span>` +
       (current.xiLocked ? '' : `<button type="button" class="x" data-side="${side}" data-rm="${i}" aria-label="Remove">×</button>`) + '</li>').join('');
     if (current.xiLocked) {
       return `<div class="side"><h3>${esc(team)} <span class="n">${n} picked</span></h3><ol class="xi">${xi}</ol></div>`;
@@ -371,7 +399,7 @@
     const pool = n >= 11 ? '<div class="msg">Your eleven is full. Remove a player to change it.</div>'
       : (() => {
           const rows = poolFor(team, side);
-          return rows.length ? rows.map((p) => `<button type="button" data-side="${side}" data-add="${p.pid}">${esc(p.name)}<small>${p.first === p.last ? p.last : p.first + '–' + p.last} · ${p.tests} Test${p.tests === 1 ? '' : 's'}</small></button>`).join('')
+          return rows.length ? rows.map((p) => `<button type="button" data-side="${side}" data-add="${p.pid}"><span class="pn">${esc(p.name)}${formLine(p.pid)}</span><small>${p.first === p.last ? p.last : p.first + '–' + p.last} · ${p.tests} Test${p.tests === 1 ? '' : 's'}</small></button>`).join('')
             : `<div class="msg">${current.q[side] ? 'No Test player by that name. Add them below if they haven’t played a Test.' : 'No recent players found. Search by name.'}</div>`;
         })();
     return `<div class="side"><h3>${esc(team)} <span class="n${n === 11 ? ' full' : ''}">${n} of 11</span></h3>` +
@@ -381,7 +409,7 @@
       `<div class="pool">${pool}</div>` +
       `<div class="newp"><input type="text" data-new="${side}" maxlength="60" placeholder="Yet to play a Test? Type the name"${n >= 11 ? ' disabled' : ''}>` +
       `<button type="button" class="btn ghost" data-addname="${side}"${n >= 11 ? ' disabled' : ''}>Add</button></div>` +
-      `<p class="hint">Recent players are listed first; search finds anyone who has played for ${esc(team)}.</p></div>`;
+      `<p class="hint">Recent players are listed first, with their last 10 Tests; search finds anyone who has played for ${esc(team)}.</p></div>`;
   }
 
   function scoreHtml(sc) {
@@ -553,13 +581,20 @@
   }
   async function load() {
     try {
-      const [fx, cfg, idx, own, lx] = await Promise.all([
+      const [fx, cfg, idx, own, lx, fm] = await Promise.all([
         getDoc(doc(db, 'liveScores', 'fixtures')),
         getDoc(doc(db, 'config', 'gamePlan')).catch(() => null),
         getDoc(doc(db, 'playerIndex', 'all')),
         getDocs(query(collection(db, 'gamePlanPicks'), where('uid', '==', me))),
         getDoc(doc(db, 'config', 'gamePlanLastXI')).catch(() => null),
+        getDoc(doc(db, 'gamePlanForm', 'current')).catch(() => null),
       ]);
+      try {
+        const fd = fm && fm.exists() ? fm.data() : null;
+        const F = (fd && fd.fields) || [];
+        formByPid = new Map(Object.entries(fd ? JSON.parse(fd.json || '{}') : {})
+          .map(([pid, a]) => [Number(pid), Object.fromEntries(F.map((k, i) => [k, a[i]]))]));
+      } catch (e) { formByPid = new Map(); }
       lastXI = lx && lx.exists() ? (lx.data().teams || {}) : {};
       const isOpen = !!(cfg && cfg.exists() && cfg.data().open === true);
       if (!isOpen && !(await mayPlay())) { notHere(); return; }
