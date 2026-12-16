@@ -3003,10 +3003,22 @@ window.ctToolRow = function (links, cap) {
     // 10:30". The ground's time zone comes from the weather document; without
     // it the line is the usual "Starts Thu 17 Dec, 10:30" (reader's time).
     const SOON_MS = 24 * 3600e3;
+    // The forecast for this card's Test (2026-12-16): by matchId, else the
+    // same two teams with a first ball within 36 hours. Our fixture card
+    // (ours-fx-…) is replaced by CricketData's, with a new matchId, once the
+    // feed lists the Test; this keeps its weather on the new card until
+    // matchWeather's next run files it under the new id.
+    const weatherFor = m => {
+      if (weather[m.matchId]) return weather[m.matchId];
+      const k = teamKey(m.teams), t0 = Date.parse(m.startsAt || '');
+      if (!k || !Number.isFinite(t0)) return null;
+      return Object.values(weather).find(w => w && teamKey(w.teams) === k
+        && Math.abs(Date.parse(w.startsAt || '') - t0) <= 36 * 3600e3) || null;
+    };
     const startsSoon = m => {
       const d = new Date(m.startsAt);
       if (isNaN(d)) return '';
-      const tz = (weather[m.matchId] || {}).tz;
+      const tz = (weatherFor(m) || {}).tz;
       // A card made from our fixtures list before its start time is known
       // (fetchScores, startApprox): the date at the ground only.
       if (m.startApprox) {
@@ -3032,7 +3044,7 @@ window.ctToolRow = function (links, cap) {
     // One column per day of play still to come: day, sky, top temperature
     // (°C), and rain if 1 mm or more. "—" for a day past the forecast's reach.
     const wxBox = (card, m) => {
-      const w = weather[m.matchId];
+      const w = weatherFor(m);
       if (!w || !Array.isArray(w.days) || !w.days.length) return;
       const wrap = el('div', 'lc-wx');
       const row = el('div', 'lc-wx-days');
