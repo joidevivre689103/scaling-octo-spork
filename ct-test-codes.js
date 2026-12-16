@@ -1,4 +1,4 @@
-/* ct-test-codes.js — readable Test codes in the browser (IJ, 2026-12-16).
+/* ct-test-codes.js — TGB IDs (readable Test codes) in the browser (IJ, 2026-12-16).
  * KEEP IN STEP with super-fortnight scripts/test_codes.mjs, which makes the
  * same codes for the scorecard and series pages.
  *

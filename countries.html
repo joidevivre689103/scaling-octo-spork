@@ -13,7 +13,7 @@
 <script src="/ct-appcheck.js"></script>
 <script src="/ct-data-loader.js"></script>
 <script src="/ct-wtc.js"></script>
-<script src="/ct-test-codes.js"></script><!-- readable Test codes, own column beside Test # (2026-12-16) --><!-- WTC cycles, shared with batting and bowling (2026-12-10) -->
+<script src="/ct-test-codes.js"></script><!-- TGB IDs (readable Test codes), own column beside Test # (2026-12-16) --><!-- WTC cycles, shared with batting and bowling (2026-12-10) -->
 <script src="/ct-urlstate.js"></script><!-- filters kept in the address (2026-10-27) --><!-- Phase 3 §3: gated derived-data loader -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -963,7 +963,7 @@ body.sc-open #ct-auth-status{display:none}
         <thead>
           <tr>
             <th>Test #</th>
-            <th class="left" title="Pair · H home, A away, N neutral · Tests between them there · Tests between them · Test number">Code</th>
+            <th class="left" title="Pair · H home, A away, N neutral · Tests between them there · Tests between them · Test number">TGB ID</th>
             <th>Year</th>
             <th>Date</th>
             <th id="thPeriod" style="display:none">Period</th>
@@ -2287,7 +2287,7 @@ function buildH2HExportModel(){
   }
 
   const twoPeriods = periods.length === 2;
-  const headers = ['Test #','Code','Year','Date','Match','Venue','Home/Away','Result','Margin'];
+  const headers = ['Test #','TGB ID','Year','Date','Match','Venue','Home/Away','Result','Margin'];
   if (twoPeriods) headers.push('Period');
 
   const rows = matches.map(m => {
