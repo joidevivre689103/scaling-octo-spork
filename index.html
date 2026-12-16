@@ -570,14 +570,24 @@ body{
   border-radius:3px;
   flex-shrink:0;
 }
+/* The text scrolls inside its own window to the right of the label, so it
+   disappears at the label's edge instead of running over it (IJ, 2026-12-16).
+   padding-left:100% starts it just off the window's right edge. */
+.ticker-window{
+  flex:1;
+  min-width:0;
+  overflow:hidden;
+}
 .ticker-content{
+  display:inline-block;
+  padding-left:100%;
   font-size:13px;
   font-weight:500;
   white-space:nowrap;
   animation:scroll-left 30s linear infinite;
 }
 @keyframes scroll-left{
-  0%{transform:translateX(100%)}
+  0%{transform:translateX(0)}
   100%{transform:translateX(-100%)}
 }
 /* ─── HERO ─── */
@@ -1204,7 +1214,7 @@ body.articles-loading .analysis-section{ visibility:hidden; }
      so they read as stale news. Hidden whenever there is nothing current. -->
 <div class="ticker" id="tickerBar" style="display:none">
   <span class="ticker-label">Breaking</span>
-  <span class="ticker-content" id="tickerContent"></span>
+  <span class="ticker-window"><span class="ticker-content" id="tickerContent"></span></span>
 </div>
 
 <!-- MAIN -->
