@@ -336,6 +336,17 @@ body{
 .lc-verdict{ margin:2px 0 0; font-size:13px; line-height:1.45; color:var(--text); font-weight:600; }
 .lc-next{ margin:0; font-size:12.5px; line-height:1.45; color:var(--text2); }
 .lc-next b{ font-weight:600; color:var(--text); }
+/* Weather at the ground (IJ, 2026-12-16): one small column per day of the
+   Test, from liveScores/weather (matchWeather, MET Norway's forecast). */
+.lc-wx{ margin:2px 0 0; display:flex; flex-direction:column; gap:3px; }
+.lc-wx-days{ display:flex; gap:4px; }
+.lc-wx-day{ flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center; gap:1px; padding:3px 0; border:1px solid var(--surface3); border-radius:3px; font-variant-numeric:tabular-nums; }
+.lc-wx-n{ font-family:'Inter',sans-serif; font-size:9.5px; letter-spacing:0.08em; color:var(--text3); }
+.lc-wx-i{ font-size:15px; line-height:1.2; }
+.lc-wx-t{ font-size:12px; color:var(--text); }
+.lc-wx-r{ font-size:10.5px; color:var(--text2); white-space:nowrap; }
+.lc-wx-day.is-none .lc-wx-i{ color:var(--text3); font-size:12px; }
+.lc-wx-src a{ color:inherit; }
 .lc-asof{ margin:0; font-size:12px; color:var(--text3); }
 .lc-link{ font-size:13px; line-height:1.4; color:var(--accent); text-decoration:none; font-weight:600; }
 .lc-link:hover{ color:var(--accent-hover); text-decoration:underline; }
@@ -2879,12 +2890,14 @@ window.ctToolRow = function (links, cap) {
       : (m.teams || []).filter(t => TOP.includes(String(t).toLowerCase().replace(/\s+(women|men)$/, ''))).length;
     const rank = m => {
       const live = m.state === 'live' ? 0 : m.state === 'result' ? 1 : 2;
-      // A Test starting within 12 hours, or whose start has passed while the
-      // feed still says upcoming (NZ v India, Wellington, 18 Nov 2026), comes
-      // right after the live Tests and before results (IJ, 2026-11-18).
+      // A Test starting within 24 hours (12 until 2026-12-16, when IJ asked
+      // for the start time and weather of every Test due in the next 24
+      // hours), or whose start has passed while the feed still says upcoming
+      // (NZ v India, Wellington, 18 Nov 2026), comes right after the live
+      // Tests and before results (IJ, 2026-11-18).
       if (m.tier === 'test' && m.state === 'upcoming') {
         const t = Date.parse(m.startsAt || '');
-        return Number.isFinite(t) && t - Date.now() < 12 * 3600e3 ? 0.5 : 4;
+        return Number.isFinite(t) && t - Date.now() < 24 * 3600e3 ? 0.5 : 4;
       }
       if (m.tier === 'test') return live;                                         // 0 live, 1 result
       if (m.tier === 'international') {
@@ -2944,6 +2957,18 @@ window.ctToolRow = function (links, cap) {
       } catch (e) { /* a missing note is normal */ }
     }));
 
+    // Weather at the ground (IJ, 2026-12-16): liveScores/weather, written
+    // every 2 hours by matchWeather for Tests on now or due within 24 hours.
+    // Keyed by matchId; each has the ground's time zone and one entry per
+    // day of play still to come. Older than 12 hours: not shown.
+    let weather = {};
+    try {
+      const wx = await getDoc(doc(window._fsDb, 'liveScores', 'weather'));
+      const wd = wx.exists() ? (wx.data() || {}) : {};
+      const wAt = wd.updatedAt && wd.updatedAt.toDate ? wd.updatedAt.toDate().getTime() : 0;
+      if (Date.now() - wAt < 12 * 3600e3) weather = wd.matches || {};
+    } catch (e) { /* no weather is fine */ }
+
     const { el } = window.lsCard;
     // "d" for a declared innings (hand corrections only; IJ, 2026-11-09).
     const fig = i => ((i.wickets === 10 || i.wickets == null) ? String(i.runs) : i.runs + '/' + i.wickets) + (i.declared ? 'd' : '');
@@ -2971,6 +2996,70 @@ window.ctToolRow = function (links, cap) {
       if (isNaN(d)) return '';
       return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' +
         d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    };
+    // A Test due within 24 hours (IJ, 2026-12-16): the start at the ground,
+    // then in the reader's own time. "Starts 10:30 local time (tomorrow,
+    // 5:00 am your time)". Same clock as the ground: just "Starts tomorrow,
+    // 10:30". The ground's time zone comes from the weather document; without
+    // it the line is the usual "Starts Thu 17 Dec, 10:30" (reader's time).
+    const SOON_MS = 24 * 3600e3;
+    const startsSoon = m => {
+      const d = new Date(m.startsAt);
+      if (isNaN(d)) return '';
+      const tz = (weather[m.matchId] || {}).tz;
+      if (!tz || d.getTime() - Date.now() > SOON_MS) return 'Starts ' + starts(m.startsAt);
+      const hm = { hour: '2-digit', minute: '2-digit' };
+      let local;
+      try { local = d.toLocaleTimeString('en-GB', { ...hm, timeZone: tz }); } catch (e) { return 'Starts ' + starts(m.startsAt); }
+      const yours = d.toLocaleTimeString([], hm);
+      const today = new Date();
+      const tmrw = new Date(today.getTime() + 864e5);
+      const when = d.toDateString() === today.toDateString() ? 'today'
+        : d.toDateString() === tmrw.toDateString() ? 'tomorrow'
+        : d.toLocaleDateString('en-GB', { weekday: 'short' });
+      const sameClock = local === d.toLocaleTimeString('en-GB', hm);
+      return sameClock ? 'Starts ' + when + ', ' + local
+        : 'Starts ' + local + ' local time (' + when + ', ' + yours + ' your time)';
+    };
+    const WX_ICON = { sunny: '\u2600\uFE0F', partly: '\u26C5', cloudy: '\u2601\uFE0F', fog: '\u{1F32B}\uFE0F',
+      showers: '\u{1F326}\uFE0F', rain: '\u{1F327}\uFE0F', storm: '\u26C8\uFE0F', snow: '\u2744\uFE0F' };
+    // One column per day of play still to come: day, sky, top temperature
+    // (°C), and rain if 1 mm or more. "—" for a day past the forecast's reach.
+    const wxBox = (card, m) => {
+      const w = weather[m.matchId];
+      if (!w || !Array.isArray(w.days) || !w.days.length) return;
+      const wrap = el('div', 'lc-wx');
+      const row = el('div', 'lc-wx-days');
+      row.setAttribute('role', 'list');
+      w.days.forEach(d => {
+        const c = el('div', 'lc-wx-day' + (d.none ? ' is-none' : ''));
+        c.setAttribute('role', 'listitem');
+        c.appendChild(el('span', 'lc-wx-n', 'D' + d.n));
+        let say;
+        if (d.none) {
+          c.appendChild(el('span', 'lc-wx-i', '\u2014'));
+          say = 'Day ' + d.n + ': no forecast yet';
+        } else {
+          c.appendChild(el('span', 'lc-wx-i', WX_ICON[d.sky] || '\u2014'));
+          c.appendChild(el('span', 'lc-wx-t', d.tMax != null ? d.tMax + '\u00b0' : ''));
+          if (d.rainMm >= 1) c.appendChild(el('span', 'lc-wx-r', Math.round(d.rainMm) + ' mm'));
+          say = 'Day ' + d.n + ': ' + [d.label, d.tMax != null ? d.tMax + '\u00b0C' : '',
+            d.rainMm >= 1 ? Math.round(d.rainMm) + ' mm of rain' : ''].filter(Boolean).join(', ');
+        }
+        c.title = say;
+        c.setAttribute('aria-label', say);
+        row.appendChild(c);
+      });
+      wrap.appendChild(row);
+      // CC BY 4.0 credit, required by MET Norway.
+      const src = el('span', 'lc-cap lc-wx-src', 'Weather at the ground \u00b7 ');
+      const a = el('a', '', 'MET Norway');
+      a.href = 'https://www.met.no/en';
+      a.target = '_blank';
+      a.rel = 'noopener';
+      src.appendChild(a);
+      wrap.appendChild(src);
+      card.appendChild(wrap);
     };
     // Format for the card colour and label: from fetchScores (m.format), else
     // guessed from the competition name, else from the overs (an innings over
@@ -3194,7 +3283,8 @@ window.ctToolRow = function (links, cap) {
       const series = String(m.competition || '').replace(/,?\s*\d{4}(-\d{2,4})?$/, '').replace(/\bWomens\b/g, "Women's").trim();
       if (series) card.appendChild(el('p', 'lc-sub lc-series', series));
       if (m.state === 'upcoming') {
-        card.appendChild(el('p', 'lc-state', 'Starts ' + starts(m.startsAt)));
+        card.appendChild(el('p', 'lc-state', m.tier === 'test' ? startsSoon(m) : 'Starts ' + starts(m.startsAt)));
+        if (m.tier === 'test') wxBox(card, m);
       } else {
         const rows = byTeam(m);
         if (rows) rows.forEach(r => {
@@ -3220,6 +3310,7 @@ window.ctToolRow = function (links, cap) {
           p.appendChild(document.createTextNode(nd.when + ' (scheduled)'));
           card.appendChild(p);
         }
+        if (m.tier === 'test' && m.state === 'live') wxBox(card, m);
         const isT20Result = m.state === 'result' && fmtOf(m) === 't20';
         const v = isT20Result ? t20Verdict(m) : '';
         if (v) {
