@@ -87,3 +87,6 @@ a.tp-p:hover{color:var(--accent);border-bottom-color:currentColor}
 .tp-nations{font-family:'Inter',sans-serif;font-size:13px;margin:12px 0 0;color:var(--text3)}
 .tp-nations a{color:var(--accent);text-decoration:none}
 @media(max-width:600px){.main{padding:20px 16px 48px}.otd-match-year{font-size:26px}}
+
+/* Readable Test code (test_codes.mjs), beside the Test number or in its own column. */
+.tp-code{white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:.02em}
