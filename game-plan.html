@@ -269,17 +269,19 @@
     const f = pid != null ? formByPid.get(pid) : null;
     if (!f) return '';
     const bits = [];
+    // Hundreds and five-wicket hauls are always shown, even when none
+    // (IJ, 2026-12-16); fifties only when there are some.
+    const count = (n, one, many) => `${n ? n : 'no'} ${n === 1 ? one : many}`;
     if (f.inns) {
       const outs = f.inns - f.notOuts;
       let b = `${f.runs.toLocaleString()} run${f.runs === 1 ? '' : 's'}${outs ? ' at ' + (f.runs / outs).toFixed(1) : ''}`;
-      const tons = [f.hundreds ? `${f.hundreds}×100` : '', f.fifties ? `${f.fifties}×50` : ''].filter(Boolean).join(', ');
-      if (tons) b += ` (${tons})`;
+      b += `, ${count(f.hundreds, 'hundred', 'hundreds')}`;
+      if (f.fifties) b += `, ${count(f.fifties, 'fifty', 'fifties')}`;
       bits.push(b);
     }
     if (f.wkts || f.balls >= 60) {
       let w = `${f.wkts} wkt${f.wkts === 1 ? '' : 's'}${f.wkts ? ' at ' + (f.conceded / f.wkts).toFixed(1) : ''}`;
-      if (f.fives) w += ` (${f.fives}×5w)`;
-      else if (f.bestW >= 3) w += ` (best ${f.bestW}/${f.bestR})`;
+      w += `, ${count(f.fives, 'five-for', 'five-fors')}`;
       bits.push(w);
     }
     if (!bits.length) return '';
