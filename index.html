@@ -3007,6 +3007,12 @@ window.ctToolRow = function (links, cap) {
       const d = new Date(m.startsAt);
       if (isNaN(d)) return '';
       const tz = (weather[m.matchId] || {}).tz;
+      // A card made from our fixtures list before its start time is known
+      // (fetchScores, startApprox): the date at the ground only.
+      if (m.startApprox) {
+        try { return 'Starts ' + d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', ...(tz ? { timeZone: tz } : {}) }); }
+        catch (e) { return 'Starts ' + d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); }
+      }
       if (!tz || d.getTime() - Date.now() > SOON_MS) return 'Starts ' + starts(m.startsAt);
       const hm = { hour: '2-digit', minute: '2-digit' };
       let local;
