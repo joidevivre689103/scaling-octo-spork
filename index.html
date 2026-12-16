@@ -3178,6 +3178,18 @@ window.ctToolRow = function (links, cap) {
           b.addEventListener('click', () => {
             const p = i < 2 ? m.teams[i] : 'draw';
             try { localStorage.setItem(key, p); } catch (err) { /* fine without it */ }
+            // Also under the Fixtures page's key, tgb-pick-<teams>|<first day>
+            // (2026-12-16): the card's matchId changes when CricketData's card
+            // replaces one made from our fixtures list (ours-fx-…), and every
+            // card looks for this key too, so the pick survives the handover.
+            // The first day is the ground's date when its time zone is known.
+            if (isTest && m.startsAt) {
+              const t2 = (m.teams || []).map(x => String(x).toLowerCase()).sort().join('|');
+              const tz = (weatherFor(m) || {}).tz;
+              let day = String(m.startsAt).slice(0, 10);
+              try { if (tz) day = new Date(m.startsAt).toLocaleDateString('en-CA', { timeZone: tz }); } catch (err) { /* UTC date then */ }
+              try { localStorage.setItem('tgb-pick-' + t2 + '|' + day, p); } catch (err) { /* fine without it */ }
+            }
             reply(p);
             window.lsCard.equalize();
           });
