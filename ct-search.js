@@ -742,11 +742,11 @@
   if (root.CTSearch) return;
   root.CTSearch = { _core: core };
   var SDK = 'https://www.gstatic.com/firebasejs/13.0.0/';
-  // On the Members' Archive the page's own article search box becomes Banky's
-  // box (<script ... data-attach="#searchInput">): typing still narrows the
-  // list of stories as before; pressing Ask (or Enter, or speaking) also asks
-  // Banky, which answers a stats question or lists matching players, series
-  // and pages (not stories: the list below already shows those).
+  // On the Members' Archive the page's own article search box gets Banky's
+  // picture and microphone (<script ... data-attach="#searchInput">). There it
+  // searches the archive's stories only (IJ, 2026-12-17): typing or speaking
+  // narrows the story list, as the box always did. No stats answers and no
+  // other pages, and nothing is logged.
   var ATTACH = (document.currentScript && document.currentScript.getAttribute('data-attach')) || '';
   var X = null, loading = null;
 
@@ -780,7 +780,6 @@
       '.cts-kw{margin-top:10px}.cts-kw-h{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text3,#888);margin-bottom:4px}',
       '.cts-kw ul{list-style:none;margin:0;padding:0}.cts-kw li{padding:4px 0;font-size:14px;line-height:1.35}',
       '.cts-attached{max-width:none;margin:0;padding:0}.cts-attached input{font-size:16px!important;width:0!important}',
-      '.cts-out.cts{margin-top:10px;margin-bottom:16px}',
       '.cts-close{float:right;border:0;background:none;font-size:18px;line-height:1;cursor:pointer;color:var(--text3,#888)}'
     ].join('\n');
     document.head.appendChild(st);
@@ -857,7 +856,7 @@
     if (attached) {
       // The archive's own box: Banky's picture before it, microphone and Ask after.
       input = attached;
-      placeholder = 'Ask Banky, or words from any story';
+      placeholder = 'Words from any story, a player, a ground\u2026';
       input.placeholder = placeholder; input.setAttribute('maxlength', '200');
       var row = document.createElement('div');
       row.className = 'cts cts-attached';
@@ -865,14 +864,11 @@
       input.parentNode.insertBefore(row, input);
       var form = row.querySelector('form');
       form.appendChild(input);
-      form.insertAdjacentHTML('beforeend', (Rec ? MIC_HTML : '') + '<button type="submit">Ask</button>');
+      form.insertAdjacentHTML('beforeend', Rec ? MIC_HTML : '');   // the list filters as you type: no Ask button needed
       var lab = document.querySelector('label[for="' + input.id + '"]');
-      if (lab) lab.textContent = 'Ask Banky or search the stories';
+      if (lab) lab.textContent = 'Search the stories';
       box = row;
-      outEl = document.createElement('div');
-      outEl.className = 'cts cts-out'; outEl.hidden = true; outEl.setAttribute('aria-live', 'polite');
-      var bar = input.closest('.controls-bar') || row;
-      bar.parentNode.insertBefore(outEl, bar.nextSibling);
+      outEl = document.createElement('div'); outEl.hidden = true;   // not shown: the story list is the answer
     } else {
       var nav = document.querySelector('nav[data-ct-nav="primary"]');
       box = document.createElement('section');
@@ -889,6 +885,11 @@
 
     function run(q, fromUrl) {
       q = String(q || '').trim();
+      if (attached) {   // archive: just search the stories
+        input.value = q;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        return;
+      }
       if (!q) return;
       if (input.value !== q) {
         input.value = q;
