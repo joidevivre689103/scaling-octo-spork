@@ -548,11 +548,13 @@
 
 <!-- CONTROLS -->
 <div class="controls-bar">
-  <div class="search-field">
+  <!-- The search box and Order menu gave way to Ask Banky at the top, which ranks stories by relevance
+       (IJ, 2026-12-17). Kept hidden because the page's script and ?q= links still use them. -->
+  <div class="search-field" style="display:none">
     <label for="searchInput">Search articles</label>
     <input type="search" id="searchInput" placeholder="Words from any article, a player, a ground…" autocomplete="off" />
   </div>
-  <div class="sort-field">
+  <div class="sort-field" style="display:none">
     <label for="sortSelect">Order</label>
     <select id="sortSelect">
       <option value="new">Newest first</option>
@@ -967,6 +969,6 @@
   loadArticles();
 </script>
 <script src="ct-nav.js"></script>
-<script src="/ct-search.js" data-attach="#searchInput" defer></script><!-- Ask Banky on the story search box: same picture, microphone and Ask, but it finds archive stories only (2026-12-17) -->
+<script src="/ct-search.js" data-mode="stories" defer></script><!-- Ask Banky, the same box as the stats pages, answering with archive stories only, by relevance (2026-12-17) -->
 </body>
 </html>

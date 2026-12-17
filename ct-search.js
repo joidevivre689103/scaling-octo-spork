@@ -742,13 +742,12 @@
   if (root.CTSearch) return;
   root.CTSearch = { _core: core };
   var SDK = 'https://www.gstatic.com/firebasejs/13.0.0/';
-  // On the Members' Archive the page's own article search box becomes Banky's
-  // (<script ... data-attach="#searchInput">), with the same picture,
-  // microphone and Ask button, but Banky searches the archive's stories only
-  // (IJ, 2026-12-17): Ask shows the best-matching stories, ranked, with a line
-  // from each. No stats answers, no other pages. Typing still narrows the list
-  // below as it always did. Nothing is logged.
-  var ATTACH = (document.currentScript && document.currentScript.getAttribute('data-attach')) || '';
+  // On the Members' Archive (<script ... data-mode="stories">) the box is the
+  // same as on the stats pages, under the menu, but Banky answers with archive
+  // stories only, ranked by relevance, each with a line from its summary (IJ,
+  // 2026-12-17). No stats answers, no other pages, nothing logged. The page's
+  // old search box and Order menu are gone; its filters stay for browsing.
+  var STORIES = !!(document.currentScript && document.currentScript.getAttribute('data-mode') === 'stories');
   var X = null, loading = null;
 
   function css() {
@@ -780,8 +779,7 @@
       '.cts-ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.cts-ex button{font:inherit;font-size:13px;padding:5px 10px;border:1px solid var(--border,#e5ddd0);border-radius:14px;background:var(--surface2,#f5f0ea);cursor:pointer}',
       '.cts-kw{margin-top:10px}.cts-kw-h{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text3,#888);margin-bottom:4px}',
       '.cts-kw ul{list-style:none;margin:0;padding:0}.cts-kw li{padding:4px 0;font-size:14px;line-height:1.35}',
-      '.cts-sum{font-size:13px;color:var(--text2,#555);margin-top:2px}.cts-out-attached{margin:10px 0 0;max-width:none}',
-      '.cts-attached{max-width:none;margin:0;padding:0}.cts-attached input{font-size:16px!important;width:0!important}',
+      '.cts-sum{font-size:13px;color:var(--text2,#555);margin-top:2px}',
       '.cts-close{float:right;border:0;background:none;font-size:18px;line-height:1;cursor:pointer;color:var(--text3,#888)}'
     ].join('\n');
     document.head.appendChild(st);
@@ -888,44 +886,23 @@
 
   function mount() {
     var Rec = root.SpeechRecognition || root.webkitSpeechRecognition;
-    var attached = ATTACH ? document.querySelector(ATTACH) : null;
     var box, input, outEl, placeholder;
-    if (attached) {
-      // The archive's own box: Banky's picture before it, microphone and Ask after.
-      input = attached;
-      placeholder = 'Ask Banky, e.g. Kohli\u2019s technique';
-      input.placeholder = placeholder; input.setAttribute('maxlength', '200');
-      var row = document.createElement('div');
-      row.className = 'cts cts-attached';
-      row.innerHTML = '<form role="search">' + BANKY_IMG + '</form>';
-      input.parentNode.insertBefore(row, input);
-      var form = row.querySelector('form');
-      form.appendChild(input);
-      form.insertAdjacentHTML('beforeend', (Rec ? MIC_HTML : '') + '<button type="submit">Ask</button>');
-      var lab = document.querySelector('label[for="' + input.id + '"]');
-      if (lab) lab.textContent = 'Ask Banky about the stories';
-      box = row;
-      outEl = document.createElement('div');
-      outEl.className = 'cts cts-out cts-out-attached'; outEl.hidden = true; outEl.setAttribute('aria-live', 'polite');
-      row.parentNode.insertBefore(outEl, row.nextSibling);   // under the box, within the search field's column
-    } else {
-      var nav = document.querySelector('nav[data-ct-nav="primary"]');
-      box = document.createElement('section');
-      box.className = 'cts'; box.setAttribute('aria-label', 'Ask Banky');
-      placeholder = 'Ask Banky, e.g. Root runs in Australia';
-      box.innerHTML = '<form role="search">' + BANKY_IMG +
-        '<input type="search" name="q" maxlength="200" autocomplete="off" ' +
-        'placeholder="' + placeholder + '" aria-label="Ask Banky a stats question">' +
-        (Rec ? MIC_HTML : '') + '<button type="submit">Ask</button></form><div class="cts-out" hidden aria-live="polite"></div>';
-      if (nav && nav.parentNode) nav.parentNode.insertBefore(box, nav.nextSibling);
-      else document.body.insertBefore(box, document.body.firstChild);
-      input = box.querySelector('input'); outEl = box.querySelector('.cts-out');
-    }
+    var nav = document.querySelector('nav[data-ct-nav="primary"]');
+    box = document.createElement('section');
+    box.className = 'cts'; box.setAttribute('aria-label', 'Ask Banky');
+    placeholder = STORIES ? 'Ask Banky, e.g. Kohli\u2019s technique' : 'Ask Banky, e.g. Root runs in Australia';
+    box.innerHTML = '<form role="search">' + BANKY_IMG +
+      '<input type="search" name="q" maxlength="200" autocomplete="off" ' +
+      'placeholder="' + placeholder + '" aria-label="' + (STORIES ? 'Ask Banky about the stories' : 'Ask Banky a stats question') + '">' +
+      (Rec ? MIC_HTML : '') + '<button type="submit">Ask</button></form><div class="cts-out" hidden aria-live="polite"></div>';
+    if (nav && nav.parentNode) nav.parentNode.insertBefore(box, nav.nextSibling);
+    else document.body.insertBefore(box, document.body.firstChild);
+    input = box.querySelector('input'); outEl = box.querySelector('.cts-out');
 
     function run(q, fromUrl) {
       q = String(q || '').trim();
-      if (attached) {   // archive: Banky finds stories, nothing else
-        if (input.value !== q) { input.value = q; input.dispatchEvent(new Event('input', { bubbles: true })); }
+      if (STORIES) {   // archive: Banky finds stories, nothing else
+        input.value = q;
         if (!q) { outEl.hidden = true; outEl.innerHTML = ''; return; }
         outEl.hidden = false; outEl.innerHTML = '<p class="cts-note">Looking through the stories\u2026</p>';
         archiveStories().then(function (items) {
@@ -937,20 +914,16 @@
         return;
       }
       if (!q) return;
-      if (input.value !== q) {
-        input.value = q;
-        if (attached) input.dispatchEvent(new Event('input', { bubbles: true }));   // the story list follows
-      }
+      input.value = q;
       outEl.hidden = false; outEl.innerHTML = '<p class="cts-note">Working it out\u2026</p>';
       data().then(function (X) {
         var f = parse(q, X), r = answer(X, f);
         var close = '<button type="button" class="cts-close" aria-label="Close">\u00d7</button>';
         outEl.innerHTML = close + (r.kind === 'none' ? '<p class="cts-note">Looking across the site\u2026</p>' : render(X, f, r));
         if (r.kind === 'none') {
-          keywordFallback(X, q, !!attached).then(function (html) {
-            if (attached && !html) { outEl.hidden = true; outEl.innerHTML = ''; return; }   // the story list is the answer
+          keywordFallback(X, q).then(function (html) {
             outEl.innerHTML = close + (html || render(X, f, r));
-          }).catch(function () { if (attached) { outEl.hidden = true; outEl.innerHTML = ''; } else outEl.innerHTML = close + render(X, f, r); });
+          }).catch(function () { outEl.innerHTML = close + render(X, f, r); });
         }
         if (!fromUrl) logQuestion(q, f);
         try {
@@ -975,7 +948,6 @@
         rec.onresult = function (e) {
           said = Array.prototype.map.call(e.results, function (r) { return r[0].transcript; }).join(' ');
           input.value = said;
-          if (attached) input.dispatchEvent(new Event('input', { bubbles: true }));
         };
         rec.onerror = function (e) {
           if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
