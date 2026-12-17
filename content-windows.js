@@ -138,6 +138,10 @@
     const cutoff = Date.now() - n * MS_PER_DAY;
     return items.filter(item => {
       if (item && item.withdrawn === true) return false;
+      // "Leaves front page on" (IJ, 2026-12-16): same rule as article-window-filter.js.
+      const v = item && item.homepageUntil;
+      const m = typeof v === 'string' && v.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (m && Date.now() > new Date(+m[1], +m[2] - 1, +m[3], 23, 59, 59, 999).getTime()) return false;
       const d = getEffectiveDate(item);
       return d && d.getTime() >= cutoff;
     });
