@@ -1,0 +1,125 @@
+// Checks for ct-search.js (the "Ask the stats" box). Run: node --test e2e/unit/
+// Not a Playwright test: it sits outside e2e/tests so the browser checks don't pick it up.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const S = require('../../ct-search.js');
+
+const D = {
+  T: ['England', 'Australia', 'India', 'South Africa'],
+  L: ['England', 'Australia', 'India'],
+  G: ["Lord's", 'Adelaide Oval', 'Eden Gardens'],
+  C: ['London', 'Adelaide', 'Kolkata'],
+  R: ['England won by 5 wickets', 'Australia won by an innings and 10 runs', 'Match drawn', 'India won by 10 runs'],
+  P: [
+    [1, 'JE Root', 'Joseph Edward Root', 'England', 2012, 2026],
+    [2, 'SPD Smith', 'Steven Peter Devereux Smith', 'Australia', 2010, 2026],
+    [3, 'NM Lyon', 'Nathan Michael Lyon', 'Australia', 2011, 2026],
+    [4, 'V Kohli', 'Virat Kohli', 'India', 2011, 2025],
+    [5, 'GC Smith', 'Graeme Craig Smith', 'South Africa', 2002, 2014],
+  ],
+  //       city ground t1 t2 . . host year result
+  M: {
+    1: [0, 0, 0, 1, 0, 0, 0, 2015, 0],
+    2: [1, 1, 1, 0, 0, 0, 1, 2017, 1],
+    3: [2, 2, 2, 0, 0, 0, 2, 2021, 3],
+    4: [1, 1, 1, 2, 0, 0, 1, 2020, 2],
+  },
+  // [test, player, innings, runs, notOut(null = did not bat), -, overs, -, conceded, wickets]
+  S: [
+    [1, 1, 1, 134, 0, 0, 0, 0, 0, 0], [1, 1, 3, 50, 1, 0, 0, 0, 0, 0],
+    [1, 2, 2, 33, 0, 0, 0, 0, 0, 0], [1, 2, 4, 0, 0, 0, 0, 0, 0, 0],
+    [1, 3, 2, 5, 0, 0, 0, 0, 0, 0], [1, 3, 1, 0, null, 0, 30, 0, 80, 3],
+    [2, 1, 1, 9, 0, 0, 0, 0, 0, 0], [2, 1, 3, 120, 0, 0, 0, 0, 0, 0],
+    [2, 2, 2, 200, 0, 0, 0, 0, 0, 0],
+    [2, 3, 1, 0, null, 0, 25, 0, 60, 5], [2, 3, 3, 0, null, 0, 20, 0, 50, 4],
+    [3, 1, 1, 40, 0, 0, 0, 0, 0, 0], [3, 1, 2, 0, null, 0, 8, 0, 30, 1],
+    [3, 4, 2, 110, 1, 0, 0, 0, 0, 0],
+    [4, 2, 1, 60, 0, 0, 0, 0, 0, 0], [4, 4, 2, 8, 0, 0, 0, 0, 0, 0],
+    [4, 3, 2, 0, null, 0, 33, 0, 70, 6],
+  ],
+};
+const X = S.buildIndex(D);
+const ask = (q) => { const f = S.parse(q, X); return { f, r: S.answer(X, f) }; };
+
+test('a player career', () => {
+  const { f, r } = ask('Joe Root');
+  assert.equal(f.kind, 'player'); assert.deepEqual(f.ignored, []);
+  const a = r.rows[0].a;
+  assert.equal(a.nTests, 3); assert.equal(a.inns, 5); assert.equal(a.no, 1); assert.equal(a.runs, 353);
+  assert.equal(a.avg, 88.25); assert.equal(a.hundreds, 2); assert.equal(a.fifties, 1); assert.equal(a.hs, 134);
+  assert.equal(a.wkts, 1);
+});
+
+test('player v a side, and in a country', () => {
+  let { f, r } = ask("Root's runs v Australia");
+  assert.equal(f.opp, 'Australia'); assert.equal(r.rows[0].a.runs, 313);
+  ({ f, r } = ask('Root runs in Australia'));
+  assert.equal(f.host, 'Australia'); assert.equal(r.rows[0].a.runs, 129); assert.equal(r.rows[0].a.nTests, 1);
+  ({ f, r } = ask('Tendulkar Australia'.replace('Tendulkar', 'Root')));
+  assert.equal(f.opp, 'Australia');
+});
+
+test('a player at a ground', () => {
+  const { f, r } = ask('Lyon at Adelaide');
+  assert.equal(f.place.name, 'Adelaide Oval');
+  const a = r.rows[0].a;
+  assert.equal(a.nTests, 2); assert.equal(a.wkts, 15); assert.equal(a.bowlavg, 12); assert.deepEqual(a.bb, [6, 70]); assert.equal(a.fives, 2);
+});
+
+test('years', () => {
+  assert.deepEqual([ask('Root since 2016').f.from, ask('Root since 2016').f.to], [2016, null]);
+  assert.deepEqual([ask('Root 2015-2017').f.from, ask('Root 2015-2017').f.to], [2015, 2017]);
+  assert.deepEqual([ask('Root in the 2010s').f.from, ask('Root in the 2010s').f.to], [2010, 2019]);
+  assert.deepEqual([ask('Root before 2020').f.from, ask('Root before 2020').f.to], [null, 2019]);
+  assert.equal(ask('Root since 2016').r.rows[0].a.runs, 169);
+});
+
+test('leaders', () => {
+  let { f, r } = ask('most wickets');
+  assert.equal(f.kind, 'leaders'); assert.equal(r.rows[0].pid, 3); assert.equal(r.rows[0].wkts, 18);
+  ({ f, r } = ask('most runs v England'));
+  assert.equal(f.opp, 'England'); assert.equal(r.rows[0].pid, 2);
+  ({ f, r } = ask('most hundreds for England'));
+  assert.equal(f.team, 'England'); assert.equal(r.rows[0].pid, 1);
+  ({ f, r } = ask('best bowling average minimum 5 wickets'));
+  assert.equal(f.metric, 'bowlavg'); assert.equal(f.asc, true); assert.equal(r.rows[0].pid, 3);
+});
+
+test('highest scores and best bowling at a ground', () => {
+  let { r } = ask("highest scores at Adelaide");
+  assert.equal(r.kind, 'innings'); assert.equal(r.rows[0].runs, 200);
+  ({ r } = ask('best bowling figures'));
+  assert.equal(r.rows[0].wk, 6);
+});
+
+test('a side\u2019s record', () => {
+  let { f, r } = ask('England v Australia');
+  assert.equal(f.kind, 'team'); assert.equal(r.p, 2); assert.equal(r.w, 1); assert.equal(r.l, 1);
+  ({ f, r } = ask('England in India'));
+  assert.equal(f.host, 'India'); assert.equal(r.p, 1); assert.equal(r.l, 1);
+  ({ f, r } = ask('Australia at home'));
+  assert.equal(r.p, 2); assert.equal(r.w, 1); assert.equal(r.d, 1);
+});
+
+test('same surname: most Tests first, the other offered', () => {
+  const { f } = ask('Smith');
+  assert.equal(f.players[0].id, 2); assert.equal(f.alts[0].id, 5);
+});
+
+test('a Test by number or TGB ID', () => {
+  assert.equal(ask('Test 2').f.test, 2);
+  assert.equal(ask('AUEN-H-001-002-0002').f.test, 2);
+  assert.equal(S.scorecardPath(X, 2), '/scorecard/2-2017-australia-v-england-adelaide/');
+});
+
+test('not understood', () => {
+  const { f, r } = ask('what is the meaning of life');
+  assert.equal(f.kind, null); assert.equal(r.kind, 'none');
+  assert.match(S.render(X, f, r), /couldn\u2019t read/);
+});
+
+test('what readers type is escaped in the answer', () => {
+  const { f, r } = ask('Root <img src=x onerror=alert(1)>');
+  const html = S.render(X, f, r);
+  assert.ok(!/<img/.test(html));
+});
