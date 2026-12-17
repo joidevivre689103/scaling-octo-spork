@@ -6,9 +6,11 @@
  * switch, like the name/email switch on the sign-in pill. The choice is
  * remembered on this browser (localStorage 'tgb_id_view' = 'code' or 'num'),
  * so every table on every page shows the same one. Both labels link to the
- * scorecard. With no choice made, phones (under 700px wide) show the Test
- * number, since the longer ID costs them a column, and wider screens show the
- * TGB ID™ (IJ, 2026-12-17).
+ * scorecard. Until the reader taps, the column follows the screen width:
+ * under 640px (a phone held upright) shows the Test number, since the longer
+ * ID costs it a column; 640px and wider (a phone on its side, tablets,
+ * laptops) shows the TGB ID™, and it changes as the phone turns. Once the
+ * reader taps, their choice holds whatever the orientation (IJ, 2026-12-17).
  *
  * Markup:  heading  <th data-tgbid-toggle><span class="tgbid-a">Test #</span><span class="tgbid-b">TGB ID™</span></th>
  *          cell     <a href="…"><span class="tgbid-a">2650</span><span class="tgbid-b">AUNZ-H-035-063-2650</span></a>
@@ -19,9 +21,20 @@
   var root = document.documentElement;
   var saved = null;
   try { saved = localStorage.getItem(KEY); } catch (e) { /* private mode */ }
-  var startOn = saved === 'code' ? true : saved === 'num' ? false
-              : !!(window.matchMedia && window.matchMedia('(min-width: 700px)').matches);
+  var wide = window.matchMedia ? window.matchMedia('(min-width: 640px)') : null;
+  var chosen = saved === 'code' || saved === 'num';
+  var startOn = chosen ? saved === 'code' : !!(wide && wide.matches);
   if (startOn) root.classList.add('tgbid');
+  // No choice yet: follow the width as the phone turns.
+  function onWidth() {
+    if (chosen) return;
+    root.classList.toggle('tgbid', !!wide.matches);
+    labelAll();
+  }
+  if (wide) {
+    if (wide.addEventListener) wide.addEventListener('change', onWidth);
+    else if (wide.addListener) wide.addListener(onWidth);
+  }
 
   var css = document.createElement('style');
   css.textContent =
@@ -47,6 +60,7 @@
   function labelAll() { document.querySelectorAll('[data-tgbid-toggle]').forEach(label); }
   function flip() {
     var on = !root.classList.contains('tgbid');
+    chosen = true;
     root.classList.toggle('tgbid', on);
     try { localStorage.setItem(KEY, on ? 'code' : 'num'); } catch (e) { /* this page only */ }
     labelAll();
