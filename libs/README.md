@@ -1,12 +1,16 @@
-# vendor/ — outside libraries kept on our own site
+# libs/ — outside libraries kept on our own site
 
 Copied here on 2026-12-17 so the CMS and the admin tools no longer load code from cdnjs or jsdelivr. If one of
 those sites were tampered with, its code would run inside an admin session. Each file is the published npm
 package file for that exact version (the same files the CDNs serve), unchanged except that a trailing
 `//# sourceMappingURL=` comment was removed from `quill.min.js` and `bundle.min.js` (the `.map` files aren't kept).
 
+**Why `libs/`, not `vendor/`:** `_config.yml` leaves any `vendor` folder out of the built site (a Jekyll
+default), so files there are never served. Renamed 2026-12-17 after the first copy went live as "Page not found".
+This README isn't served either (`README.md` is excluded); it lives in the repo only.
+
 **Rules**
-- A path never changes once published: a new version goes in a new folder (`vendor/<lib>/<version>/`).
+- A path never changes once published: a new version goes in a new folder (`libs/<lib>/<version>/`).
 - Every page that loads one of these files carries its `integrity` hash and `crossorigin="anonymous"`, so the
   browser refuses a file that has been changed. If you replace a file, its hash on those pages must change too.
 - The pdf.js worker can't carry a hash (pdf.js loads it itself); it is pinned by its versioned path.
