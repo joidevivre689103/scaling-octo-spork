@@ -720,11 +720,12 @@
     return out;
   }
 
-  function renderKeywords(hits) {
+  function renderKeywords(hits, alsoNote) {
     if (!hits.length) return '';
     var groups = {};
     hits.forEach(function (it) { (groups[it.type] = groups[it.type] || []).push(it); });
-    var h = '<p class="cts-miss">Banky couldn\u2019t turn that into a stats question, but here\u2019s what matches on the site:</p>';
+    var h = alsoNote ? '<p class="cts-miss">Also on the site:</p>'
+      : '<p class="cts-miss">Banky couldn\u2019t turn that into a stats question, but here\u2019s what matches on the site:</p>';
     Object.keys(KW_ORDER).forEach(function (t) {
       if (!groups[t]) return;
       h += '<div class="cts-kw"><div class="cts-kw-h">' + KW_LABEL[t] + '</div><ul>' + groups[t].map(function (it) {
@@ -741,6 +742,12 @@
   if (root.CTSearch) return;
   root.CTSearch = { _core: core };
   var SDK = 'https://www.gstatic.com/firebasejs/13.0.0/';
+  // On the Members' Archive the page's own article search box becomes Banky's
+  // box (<script ... data-attach="#searchInput">): typing still narrows the
+  // list of stories as before; pressing Ask (or Enter, or speaking) also asks
+  // Banky, which answers a stats question or lists matching players, series
+  // and pages (not stories: the list below already shows those).
+  var ATTACH = (document.currentScript && document.currentScript.getAttribute('data-attach')) || '';
   var X = null, loading = null;
 
   function css() {
@@ -772,6 +779,8 @@
       '.cts-ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.cts-ex button{font:inherit;font-size:13px;padding:5px 10px;border:1px solid var(--border,#e5ddd0);border-radius:14px;background:var(--surface2,#f5f0ea);cursor:pointer}',
       '.cts-kw{margin-top:10px}.cts-kw-h{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text3,#888);margin-bottom:4px}',
       '.cts-kw ul{list-style:none;margin:0;padding:0}.cts-kw li{padding:4px 0;font-size:14px;line-height:1.35}',
+      '.cts-attached{max-width:none;margin:0;padding:0}.cts-attached input{font-size:16px!important;width:0!important}',
+      '.cts-out.cts{margin-top:10px;margin-bottom:16px}',
       '.cts-close{float:right;border:0;background:none;font-size:18px;line-height:1;cursor:pointer;color:var(--text3,#888)}'
     ].join('\n');
     document.head.appendChild(st);
@@ -814,10 +823,12 @@
     return extras;
   }
   var kwItems = null;
-  function keywordFallback(X, q) {
+  function keywordFallback(X, q, noStories) {
     return loadExtras().then(function (ex) {
       if (!kwItems) kwItems = keywordItems(X, ex);
-      return renderKeywords(keywordSearch(kwItems, q));
+      var hits = keywordSearch(kwItems, q);
+      if (noStories) hits = hits.filter(function (it) { return it.type !== 'story'; });
+      return renderKeywords(hits, noStories);
     });
   }
 
@@ -835,34 +846,64 @@
     }).catch(function () { /* logging never gets in the way */ });
   }
 
+  var MIC_HTML = '<button type="button" class="cts-mic" aria-label="Ask out loud" title="Ask out loud">' +
+    '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>';
+  var BANKY_IMG = '<img class="cts-banky" src="/comics/banky.webp" alt="Banky" width="46" height="48">';
+
   function mount() {
-    var nav = document.querySelector('nav[data-ct-nav="primary"]');
-    var box = document.createElement('section');
-    box.className = 'cts'; box.setAttribute('aria-label', 'Ask Banky');
     var Rec = root.SpeechRecognition || root.webkitSpeechRecognition;
-    box.innerHTML = '<form role="search"><img class="cts-banky" src="/comics/banky.webp" alt="Banky" width="46" height="48">' +
-      '<input type="search" name="q" maxlength="200" autocomplete="off" ' +
-      'placeholder="Ask Banky, e.g. Root runs in Australia" aria-label="Ask Banky a stats question">' +
-      (Rec ? '<button type="button" class="cts-mic" aria-label="Ask out loud" title="Ask out loud">' +
-        '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>' : '') +
-      '<button type="submit">Ask</button></form><div class="cts-out" hidden aria-live="polite"></div>';
-    if (nav && nav.parentNode) nav.parentNode.insertBefore(box, nav.nextSibling);
-    else document.body.insertBefore(box, document.body.firstChild);
-    var input = box.querySelector('input'), outEl = box.querySelector('.cts-out');
+    var attached = ATTACH ? document.querySelector(ATTACH) : null;
+    var box, input, outEl, placeholder;
+    if (attached) {
+      // The archive's own box: Banky's picture before it, microphone and Ask after.
+      input = attached;
+      placeholder = 'Ask Banky, or words from any story';
+      input.placeholder = placeholder; input.setAttribute('maxlength', '200');
+      var row = document.createElement('div');
+      row.className = 'cts cts-attached';
+      row.innerHTML = '<form role="search">' + BANKY_IMG + '</form>';
+      input.parentNode.insertBefore(row, input);
+      var form = row.querySelector('form');
+      form.appendChild(input);
+      form.insertAdjacentHTML('beforeend', (Rec ? MIC_HTML : '') + '<button type="submit">Ask</button>');
+      var lab = document.querySelector('label[for="' + input.id + '"]');
+      if (lab) lab.textContent = 'Ask Banky or search the stories';
+      box = row;
+      outEl = document.createElement('div');
+      outEl.className = 'cts cts-out'; outEl.hidden = true; outEl.setAttribute('aria-live', 'polite');
+      var bar = input.closest('.controls-bar') || row;
+      bar.parentNode.insertBefore(outEl, bar.nextSibling);
+    } else {
+      var nav = document.querySelector('nav[data-ct-nav="primary"]');
+      box = document.createElement('section');
+      box.className = 'cts'; box.setAttribute('aria-label', 'Ask Banky');
+      placeholder = 'Ask Banky, e.g. Root runs in Australia';
+      box.innerHTML = '<form role="search">' + BANKY_IMG +
+        '<input type="search" name="q" maxlength="200" autocomplete="off" ' +
+        'placeholder="' + placeholder + '" aria-label="Ask Banky a stats question">' +
+        (Rec ? MIC_HTML : '') + '<button type="submit">Ask</button></form><div class="cts-out" hidden aria-live="polite"></div>';
+      if (nav && nav.parentNode) nav.parentNode.insertBefore(box, nav.nextSibling);
+      else document.body.insertBefore(box, document.body.firstChild);
+      input = box.querySelector('input'); outEl = box.querySelector('.cts-out');
+    }
 
     function run(q, fromUrl) {
       q = String(q || '').trim();
       if (!q) return;
-      input.value = q;
+      if (input.value !== q) {
+        input.value = q;
+        if (attached) input.dispatchEvent(new Event('input', { bubbles: true }));   // the story list follows
+      }
       outEl.hidden = false; outEl.innerHTML = '<p class="cts-note">Working it out\u2026</p>';
       data().then(function (X) {
         var f = parse(q, X), r = answer(X, f);
         var close = '<button type="button" class="cts-close" aria-label="Close">\u00d7</button>';
         outEl.innerHTML = close + (r.kind === 'none' ? '<p class="cts-note">Looking across the site\u2026</p>' : render(X, f, r));
         if (r.kind === 'none') {
-          keywordFallback(X, q).then(function (html) {
+          keywordFallback(X, q, !!attached).then(function (html) {
+            if (attached && !html) { outEl.hidden = true; outEl.innerHTML = ''; return; }   // the story list is the answer
             outEl.innerHTML = close + (html || render(X, f, r));
-          }).catch(function () { outEl.innerHTML = close + render(X, f, r); });
+          }).catch(function () { if (attached) { outEl.hidden = true; outEl.innerHTML = ''; } else outEl.innerHTML = close + render(X, f, r); });
         }
         if (!fromUrl) logQuestion(q, f);
         try {
@@ -887,6 +928,7 @@
         rec.onresult = function (e) {
           said = Array.prototype.map.call(e.results, function (r) { return r[0].transcript; }).join(' ');
           input.value = said;
+          if (attached) input.dispatchEvent(new Event('input', { bubbles: true }));
         };
         rec.onerror = function (e) {
           if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
@@ -902,7 +944,7 @@
         mic.classList.add('on'); mic.setAttribute('aria-label', 'Stop listening');
         input.value = ''; input.placeholder = 'Listening\u2026';
         try { rec.start(); } catch (err) { rec = null; mic.classList.remove('on'); }
-        setTimeout(function () { input.placeholder = 'Ask Banky, e.g. Root runs in Australia'; }, 4000);
+        setTimeout(function () { input.placeholder = placeholder; }, 4000);
       });
     }
     outEl.addEventListener('click', function (e) {
