@@ -6,8 +6,8 @@
  * switch, like the name/email switch on the sign-in pill. The choice is
  * remembered on this browser (localStorage 'tgb_id_view' = 'code' or 'num'),
  * so every table on every page shows the same one. Both labels link to the
- * scorecard. With no choice made, phones (under 700px wide) show the Test
- * number and wider screens the TGB ID™ (IJ, 2026-12-17).
+ * scorecard. With no choice made, the TGB ID™ shows first, on every screen
+ * (IJ, 2026-12-17).
  *
  * Markup:  heading  <th data-tgbid-toggle><span class="tgbid-a">Test #</span><span class="tgbid-b">TGB ID™</span></th>
  *          cell     <a href="…"><span class="tgbid-a">2650</span><span class="tgbid-b">AUNZ-H-035-063-2650</span></a>
@@ -16,11 +16,9 @@
 (function () {
   var KEY = 'tgb_id_view';
   var root = document.documentElement;
-  var WIDE = '(min-width: 700px)';
   var saved = null;
   try { saved = localStorage.getItem(KEY); } catch (e) { /* private mode */ }
-  var startOn = saved === 'code' ? true : saved === 'num' ? false
-              : !!(window.matchMedia && window.matchMedia(WIDE).matches);
+  var startOn = saved !== 'num';
   if (startOn) root.classList.add('tgbid');
 
   var css = document.createElement('style');
