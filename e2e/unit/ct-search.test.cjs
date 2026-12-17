@@ -270,13 +270,22 @@ test('a clear match gets the fun answer; anything else is left to Banky as usual
    'most wickets v India', 'Lara test hundreds', 'how do I stop fighting with my wife', ''].forEach((q) => assert.equal(id(q), null, q));
 });
 
-test('the serious line: fires on signs of distress, not on cricket talk', () => {
+test('the support line: only clear first-person words, never cricket talk', () => {
   const t = FUN.serious.triggers;
-  ['I want to die', 'I feel hopeless', 'thinking about self-harm', 'my dad hits me', "I can't go on"].forEach((q) => assert.ok(S.isSerious(q, t), q));
-  ['my team is hopeless', 'Root runs in Australia', 'how do I bowl faster', 'killer yorker'].forEach((q) => assert.ok(!S.isSerious(q, t), q));
+  ['I want to die', 'I wanna die', 'thinking about self-harm', 'I just want to kill myself', "I can't go on", 'I feel suicidal']
+    .forEach((q) => assert.ok(S.isSerious(q, t), q));
+  ['suicidal single', 'a suicide run', 'crowd abuse at the gabba', 'my team is hopeless', 'this rain is killing me',
+   'killer yorker', 'dying to see the final', 'Root runs in Australia', 'how do I bowl faster']
+    .forEach((q) => assert.ok(!S.isSerious(q, t), q));
   const h = S.renderSerious(FUN.serious);
   assert.match(h, /href="https:\/\/findahelpline\.com"/);
+  assert.match(h, /You matter/);
   assert.doesNotMatch(h, /\u{1F609}/u);
+});
+
+test('questions with an email address or a phone number are spotted (never kept)', () => {
+  ['email me at sam@example.com', 'call 98765 43210', '+44 20 7946 0958', '555-123-4567'].forEach((q) => assert.ok(S.hasContactDetails(q), q));
+  ['who took 6 for 9 in Mumbai 2004', 'Root runs since 2015', 'Test number 2650', '1983 final'].forEach((q) => assert.ok(!S.hasContactDetails(q), q));
 });
 
 test('a fun answer links only to our own pages', () => {

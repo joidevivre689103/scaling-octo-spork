@@ -21,10 +21,13 @@
  * countries, compare), which are already for subscribers, and it needs their
  * dataset, so it is subscribers only.
  *
- * Questions kept: each search writes { q, understood, kind, at, expireAt } to
- * searchLog/ — the words only, no uid or email, deleted after 90 days by a
- * Firestore TTL policy (firestore.indexes.json in super-fortnight). Readers can't
- * read the log; firestore.rules only lets a signed-in reader add a row of that shape.
+ * Questions kept (IJ, 2026-12-17: never traceable to a reader): a signed-in
+ * reader's question goes to the logAskBanky function, which adds it to a daily
+ * tally, searchLog/<YYYY-MM-DD>: the words, what Banky made of them, and how
+ * many times they were asked that day. No account, email, IP or time of day is
+ * stored, and there is no row per question. Never sent: questions with an email
+ * address or a phone number in them, and anything that set off the support
+ * line. Each day is deleted 90 days on (TTL policy on expireAt).
  *
  * When Banky can't read a question as a stats question, the same box falls
  * back to a keyword search of the site (IJ, 2026-12-17): players (from D.P),
@@ -901,6 +904,12 @@
     }
     return null;
   }
+  // An email address, or 7+ digits in one run (a phone number): such questions are never kept.
+  function hasContactDetails(q) {
+    var s = String(q || '');
+    if (/[^\s@]+@[^\s@]+\.[a-z]{2,}/i.test(s)) return true;
+    return (s.match(/\+?\d[\d\s().-]{5,}\d/g) || []).some(function (r) { return (r.match(/\d/g) || []).length >= 7; });
+  }
   function isSerious(q, triggers) {
     var n = ' ' + norm(String(q || '').replace(/-/g, ' ')) + ' ';
     return (triggers || []).some(function (t) {
@@ -925,7 +934,7 @@
     return '<p class="cts-serious">' + t + '</p>';
   }
 
-  var core = { funMatch: funMatch, funWords: funWords, isSerious: isSerious, renderFun: renderFun, renderSerious: renderSerious, heldLine: heldLine, capPerType: capPerType, yorkerMatch: yorkerMatch, renderWink: renderWink, WINKS: WINKS, isPastEdition: isPastEdition, isLiveEdition: isLiveEdition, looksLikeStats: looksLikeStats, keywordItems: keywordItems, keywordSearch: keywordSearch, renderKeywords: renderKeywords, soundKey: soundKey, norm: norm, parse: parse, buildIndex: buildIndex, answer: answer, render: render, describe: describe, scorecardPath: scorecardPath };
+  var core = { hasContactDetails: hasContactDetails, funMatch: funMatch, funWords: funWords, isSerious: isSerious, renderFun: renderFun, renderSerious: renderSerious, heldLine: heldLine, capPerType: capPerType, yorkerMatch: yorkerMatch, renderWink: renderWink, WINKS: WINKS, isPastEdition: isPastEdition, isLiveEdition: isLiveEdition, looksLikeStats: looksLikeStats, keywordItems: keywordItems, keywordSearch: keywordSearch, renderKeywords: renderKeywords, soundKey: soundKey, norm: norm, parse: parse, buildIndex: buildIndex, answer: answer, render: render, describe: describe, scorecardPath: scorecardPath };
   if (typeof module !== 'undefined' && module.exports) { module.exports = core; return; }
 
   // ── The box (browser only) ──────────────────────────────────────────────
@@ -1176,15 +1185,18 @@
     });
   }
 
-  // The words only: no uid, no email. 90-day TTL on expireAt.
+  // The daily tally (see the top of this file): words and a count, nothing about the reader.
   function logQuestion(q, f) {
     var FF = root.CTFeatureFlags;
-    if (!FF || !FF.firebaseReady) return;
+    if (!FF || !FF.firebaseReady || hasContactDetails(q)) return;
     FF.firebaseReady.then(function (app) {
-      return import(SDK + 'firebase-firestore.js').then(function (F) {
-        return F.addDoc(F.collection(F.getFirestore(app), 'searchLog'), {
-          q: String(q).slice(0, 200), understood: !!(f && f.kind && f.kind !== 'yorker' && f.kind !== 'fun'), kind: (f && f.kind) || 'none',
-          at: F.serverTimestamp(), expireAt: F.Timestamp.fromMillis(Date.now() + 90 * 864e5)
+      return import(SDK + 'firebase-auth.js').then(function (A) {
+        if (!A.getAuth(app).currentUser) return null;   // signed-in readers only; the account is never sent with it
+        return import(SDK + 'firebase-functions.js').then(function (Fn) {
+          return Fn.httpsCallable(Fn.getFunctions(app, 'us-central1'), 'logAskBanky')({
+            q: String(q).slice(0, 200), kind: (f && f.kind) || 'none',
+            understood: !!(f && f.kind && f.kind !== 'yorker' && f.kind !== 'fun')
+          });
         });
       });
     }).catch(function () { /* logging never gets in the way */ });
@@ -1224,7 +1236,7 @@
       outEl.hidden = false; outEl.innerHTML = '<p class="cts-note">Working it out\u2026</p>';
       Promise.all([bankyFun(), liveYorker()]).then(function (r) {
         var fun = r[0] || {}, live = r[1];
-        if (fun.serious && isSerious(q, fun.serious.triggers)) {   // never logged, never a joke
+        if (fun.serious && isSerious(q, fun.serious.triggers)) {   // never logged, never a joke, no results
           outEl.innerHTML = close + renderSerious(fun.serious);
           return;
         }
