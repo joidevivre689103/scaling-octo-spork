@@ -221,3 +221,23 @@ test('past Yorker questions, Googlies and Dispatch issues are searchable, with a
   assert.doesNotMatch(html, /href=""/);                              // a Googly has no page of its own
   assert.equal(S.keywordSearch(items, 'christmas cake')[0].href, '/dispatch/4/');
 });
+
+// ── Stories and past Yorker answers are for subscribers (IJ, 2026-12-17) ────
+test('free readers get a count and a Subscribe link, and nothing when nothing matched', () => {
+  assert.equal(S.heldLine(0, 0), '');
+  assert.match(S.heldLine(1, 0), /Banky found 1 story on that\. <a href="\/subscribe\.html\?from=ask-banky">Subscribe<\/a>/);
+  assert.match(S.heldLine(4, 2), /4 stories and 2 past Yorker questions/);
+  assert.match(S.heldLine(0, 1), /1 past Yorker question on that\. .*to search it\./);
+  assert.match(S.heldLine(4, 2), /to search them\./);
+  const also = S.heldLine(3, 0, true);
+  assert.match(also, /Banky also found 3 stories on that, for subscribers\./);
+  assert.doesNotMatch(also, /href/);
+});
+
+test('subscribers get a link to the same search in the Members\u2019 Archive', () => {
+  const items = S.keywordItems(null, { stories: [{ id: '52', headline: 'Meeting Farokh Engineer', summary: '', body: 'London' }] });
+  const html = S.renderKeywords(S.keywordSearch(items, 'Farokh'), 'found', 'Farokh Engineer');
+  assert.match(html, /href="\/archive\.html\?ask=Farokh%20Engineer"/);
+  assert.doesNotMatch(S.renderKeywords(S.keywordSearch(items, 'Farokh'), 'found', null), /archive\.html/);
+  assert.equal(S.capPerType([{ type: 'a' }, { type: 'a' }, { type: 'b' }], 1).length, 2);
+});

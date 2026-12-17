@@ -332,19 +332,19 @@
           "href": "/ask-banky.html",
           "gate": "ask-banky",
           "tier": "free",
-          "blurb": "One box for the whole site: ask about a player, a ground, a series or a story, typed or out loud. Subscribers get answers from our stats too.",
+          "blurb": "One box for the whole site: ask about a player, a ground, a series or a story, typed or out loud. Subscribers also get stats answers and search the stories and past Yorkers.",
           "questions": [
-            "Where did we write about that?",
+            "Which page has that player or series?",
             "What was the answer to that old Googly?"
           ],
           "inside": [
             [
               "Finds",
-              "players, stories, past Yorker questions and answers, past Googlies, the Dispatch, series and country pages"
+              "players, series and country pages, past Googlies and the Dispatch"
             ],
             [
               "Subscribers",
-              "stats answers: a player's record with filters, leaderboards, a side's results, a Test by number"
+              "stats answers, and the stories and past Yorker questions that match"
             ],
             [
               "Not",
