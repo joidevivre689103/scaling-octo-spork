@@ -137,3 +137,21 @@ test('names by sound: misheard or mistyped', () => {
   f = S.parse('what is the meaning of life', X2);
   assert.equal(f.kind, null);
 });
+
+test('keyword fallback: players, stories, series, pages', () => {
+  const items = S.keywordItems(X, {
+    stories: [{ id: 60, headline: 'Terrific Temba', summary: 'Bavuma and the Bazball question', body: 'long read', note: 'Features' },
+              { id: 54, headline: 'Known Unknowns and Moneyball', summary: '', body: '' }],
+    urls: ['/series/australia-in-new-zealand-1981-82/', '/country/new-zealand/'],
+  });
+  let hits = S.keywordSearch(items, 'bazball');
+  assert.equal(hits[0].type, 'story'); assert.equal(hits[0].href, '/a/60/');
+  assert.ok(hits.some((h) => h.href === '/batting.html'));
+  hits = S.keywordSearch(items, 'australia new zealand 1981');
+  assert.equal(hits.find((h) => h.type === 'series').label, 'Australia in New Zealand 1981-82');
+  hits = S.keywordSearch(items, 'virat');
+  assert.equal(hits[0].type, 'player'); assert.equal(hits[0].label, 'V Kohli');
+  assert.equal(S.keywordSearch(items, 'the of and').length, 0);
+  const html = S.renderKeywords(S.keywordSearch(items, '<script>bazball'));
+  assert.ok(!/<script>/.test(html)); assert.match(html, /Stories/);
+});

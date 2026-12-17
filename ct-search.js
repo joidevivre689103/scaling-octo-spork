@@ -26,6 +26,12 @@
  * Firestore TTL policy (firestore.indexes.json in super-fortnight). Readers can't
  * read the log; firestore.rules only lets a signed-in reader add a row of that shape.
  *
+ * When Banky can't read a question as a stats question, the same box falls
+ * back to a keyword search of the site (IJ, 2026-12-17): players (from D.P),
+ * published stories (Firestore articles, status 'published'), series and
+ * country pages (from /sitemap.xml) and the main pages. So a reader never hits
+ * a dead end, and words like "Bazball" find the writing about them.
+ *
  * Data conventions are batting.html's: a player's side is his D.P country, the two
  * sides of a Test come from its players, an innings is one D.S row per (player,
  * Test, innings slot) with s[4] null = did not bat, home/away from D.L[m[6]].
@@ -642,13 +648,107 @@
     return '<div class="cts-ex">' + EXAMPLES.map(function (e) { return '<button type="button" data-cts-ex="' + esc(e) + '">' + esc(e) + '</button>'; }).join('') + '</div>';
   }
 
-  var core = { soundKey: soundKey, norm: norm, parse: parse, buildIndex: buildIndex, answer: answer, render: render, describe: describe, scorecardPath: scorecardPath };
+  // ── Keyword fallback ────────────────────────────────────────────────────
+  var SITE_PAGES = [
+    ['Batting records', '/batting.html', 'batting batters runs averages hundreds centuries bazball'],
+    ['Bowling records', '/bowling.html', 'bowling bowlers wickets economy five-fors'],
+    ['Wicket-keeping records', '/keeping.html', 'keeping keepers wicketkeepers dismissals catches stumpings'],
+    ['Captaincy records', '/captaincy.html', 'captaincy captains captain'],
+    ['Countries: head to head', '/countries.html', 'countries head to head results teams'],
+    ['Compare players', '/compare.html', 'compare comparison players'],
+    ['Fixtures', '/fixtures.html', 'fixtures schedule upcoming tests'],
+    ['Scores', '/scores.html', 'scores live results'],
+    ['World Test Championship race', '/wtc.html', 'wtc world test championship table final lords'],
+    ['Match simulations', '/simulations.html', 'simulations simulator predict'],
+    ['The Yorker quiz', '/yorker.html', 'yorker quiz'],
+    ['Honours Board', '/honours.html', 'honours board members'],
+    ['Every player', '/players.html', 'players list'],
+    ['All stories', '/all-stories/', 'stories articles writing']
+  ];
+  var KW_ORDER = { player: 0, story: 1, series: 2, country: 3, page: 4 };
+  var KW_LABEL = { player: 'Players', story: 'Stories', series: 'Series', country: 'Countries', page: 'Pages' };
+  var titleCase = function (slugText) {
+    return slugText.split('-').map(function (w, i) {
+      return (i && /^(in|v|and|of|the)$/.test(w)) ? w : w.charAt(0).toUpperCase() + w.slice(1);
+    }).join(' ').replace(/ (\d{4}) (\d{2})$/, ' $1-$2');
+  };
+
+  // items: [{ type, label, href, text, note }] built from what's at hand.
+  function keywordItems(X, extra) {
+    var items = [];
+    (X ? X.players : []).forEach(function (p) {
+      if (!p.tests) return;
+      items.push({ type: 'player', label: p.name, href: '/player/' + encodeURIComponent(p.id) + '/', note: p.country,
+        text: norm(p.full + ' ' + p.name + ' ' + p.country), weight: Math.min(p.tests, 150) / 150 });
+    });
+    ((extra && extra.stories) || []).forEach(function (a) {
+      items.push({ type: 'story', label: a.headline, href: '/a/' + encodeURIComponent(a.id) + '/', note: a.note || '',
+        text: norm(a.headline + ' ' + (a.summary || '') + ' ' + (a.body || '')), head: norm(a.headline) });
+    });
+    ((extra && extra.urls) || []).forEach(function (u) {
+      var m = /^\/(series|country)\/([a-z0-9-]+)\/$/.exec(u);
+      if (!m) return;
+      var label = titleCase(m[2]);
+      items.push({ type: m[1], label: m[1] === 'country' ? label + ': Test history' : label, href: u, text: norm(m[2].replace(/-/g, ' ')) });
+    });
+    SITE_PAGES.forEach(function (pg) { items.push({ type: 'page', label: pg[0], href: pg[1], text: norm(pg[0] + ' ' + pg[2]) }); });
+    items.forEach(function (it) { it.words = it.text.split(' '); });
+    return items;
+  }
+
+  function keywordSearch(items, q, perType) {
+    var toks = norm(q).split(' ').filter(function (w) { return w && (w.length >= 3 || /^\d+$/.test(w)) && !STOP.has(w); });
+    if (!toks.length) return [];
+    var need = Math.max(1, Math.ceil(toks.length / 2));
+    var hits = [];
+    items.forEach(function (it) {
+      var score = 0, matched = 0;
+      toks.forEach(function (t) {
+        if (it.words.indexOf(t) >= 0) { score += 2; matched++; }
+        else if (it.words.some(function (w) { return w.length > t.length && w.indexOf(t) === 0; })) { score += 1; matched++; }
+      });
+      if (matched < need) return;
+      if (it.head && toks.some(function (t) { return it.head.indexOf(t) >= 0; })) score += 1;   // in a story's headline
+      hits.push({ it: it, score: score + (it.weight || 0) });
+    });
+    hits.sort(function (a, b) { return b.score - a.score || KW_ORDER[a.it.type] - KW_ORDER[b.it.type]; });
+    var count = {}, out = [];
+    hits.forEach(function (h) {
+      var t = h.it.type; count[t] = (count[t] || 0) + 1;
+      if (count[t] <= (perType || 5)) out.push(h.it);
+    });
+    return out;
+  }
+
+  function renderKeywords(hits, alsoNote) {
+    if (!hits.length) return '';
+    var groups = {};
+    hits.forEach(function (it) { (groups[it.type] = groups[it.type] || []).push(it); });
+    var h = alsoNote ? '<p class="cts-miss">Also on the site:</p>'
+      : '<p class="cts-miss">Banky couldn\u2019t turn that into a stats question, but here\u2019s what matches on the site:</p>';
+    Object.keys(KW_ORDER).forEach(function (t) {
+      if (!groups[t]) return;
+      h += '<div class="cts-kw"><div class="cts-kw-h">' + KW_LABEL[t] + '</div><ul>' + groups[t].map(function (it) {
+        return '<li><a href="' + esc(it.href) + '">' + esc(it.label) + '</a>' + (it.note ? ' <span class="cts-c">' + esc(it.note) + '</span>' : '') + '</li>';
+      }).join('') + '</ul></div>';
+    });
+    return h;
+  }
+
+  var core = { keywordItems: keywordItems, keywordSearch: keywordSearch, renderKeywords: renderKeywords, soundKey: soundKey, norm: norm, parse: parse, buildIndex: buildIndex, answer: answer, render: render, describe: describe, scorecardPath: scorecardPath };
   if (typeof module !== 'undefined' && module.exports) { module.exports = core; return; }
 
   // ── The box (browser only) ──────────────────────────────────────────────
   if (root.CTSearch) return;
   root.CTSearch = { _core: core };
   var SDK = 'https://www.gstatic.com/firebasejs/13.0.0/';
+  // On the Members' Archive the page's own article search box becomes Banky's
+  // (<script ... data-attach="#searchInput">), with the same picture,
+  // microphone and Ask button, but Banky searches the archive's stories only
+  // (IJ, 2026-12-17): Ask shows the best-matching stories, ranked, with a line
+  // from each. No stats answers, no other pages. Typing still narrows the list
+  // below as it always did. Nothing is logged.
+  var ATTACH = (document.currentScript && document.currentScript.getAttribute('data-attach')) || '';
   var X = null, loading = null;
 
   function css() {
@@ -678,6 +778,10 @@
       '.cts a{color:var(--accent,#a03020)}.cts-note,.cts-alt,.cts-miss{font-size:13px;color:var(--text2,#555);margin:6px 0}',
       '.cts-more summary{cursor:pointer;font-size:13px;color:var(--text2,#555);margin-top:6px}',
       '.cts-ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.cts-ex button{font:inherit;font-size:13px;padding:5px 10px;border:1px solid var(--border,#e5ddd0);border-radius:14px;background:var(--surface2,#f5f0ea);cursor:pointer}',
+      '.cts-kw{margin-top:10px}.cts-kw-h{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text3,#888);margin-bottom:4px}',
+      '.cts-kw ul{list-style:none;margin:0;padding:0}.cts-kw li{padding:4px 0;font-size:14px;line-height:1.35}',
+      '.cts-sum{font-size:13px;color:var(--text2,#555);margin-top:2px}.cts-out-attached{margin:10px 0 0;max-width:none}',
+      '.cts-attached{max-width:none;margin:0;padding:0}.cts-attached input{font-size:16px!important;width:0!important}',
       '.cts-close{float:right;border:0;background:none;font-size:18px;line-height:1;cursor:pointer;color:var(--text3,#888)}'
     ].join('\n');
     document.head.appendChild(st);
@@ -691,6 +795,77 @@
         .catch(function (e) { loading = null; throw e; });
     }
     return loading;
+  }
+
+  // For the keyword fallback: published stories and the series/country pages.
+  var extras = null;
+  function loadExtras() {
+    if (extras) return extras;
+    var urls = fetch('/sitemap.xml').then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+      var out = [], re = /<loc>https:\/\/thegrassbank\.com(\/(?:series|country)\/[a-z0-9-]+\/)<\/loc>/g, m;
+      while ((m = re.exec(t))) out.push(m[1]);
+      return out;
+    }).catch(function () { return []; });
+    var FF = root.CTFeatureFlags;
+    var stories = (FF && FF.firebaseReady ? FF.firebaseReady : Promise.reject()).then(function (app) {
+      return import(SDK + 'firebase-firestore.js').then(function (F) {
+        return F.getDocs(F.query(F.collection(F.getFirestore(app), 'articles'), F.where('status', '==', 'published')));
+      });
+    }).then(function (snap) {
+      return snap.docs.map(function (d) {
+        var a = d.data() || {};
+        if (a.audioOnly) return null;
+        var body = String(a.content || a.body || '').replace(/<[^>]+>/g, ' ').slice(0, 20000);
+        return { id: d.id, headline: a.headline || '', summary: a.summary || a.dek || '', body: body,
+          note: [a.category, a.author].filter(Boolean).join(' \u00b7 ') };
+      }).filter(function (a) { return a && a.headline; });
+    }).catch(function () { return []; });
+    extras = Promise.all([urls, stories]).then(function (r) { return { urls: r[0], stories: r[1] }; });
+    return extras;
+  }
+  // The archive's stories: every article ever published (as archive.html lists
+  // them), with headline, summary, text and the players it's tagged with.
+  var archiveItems = null;
+  function archiveStories() {
+    if (archiveItems) return archiveItems;
+    var FF = root.CTFeatureFlags;
+    archiveItems = (FF && FF.firebaseReady ? FF.firebaseReady : Promise.reject(new Error('no firebase'))).then(function (app) {
+      return import(SDK + 'firebase-firestore.js').then(function (F) {
+        return F.getDocs(F.query(F.collection(F.getFirestore(app), 'articles'), F.where('everPublished', '==', true)));
+      });
+    }).then(function (snap) {
+      var stories = snap.docs.map(function (d) {
+        var a = d.data() || {};
+        if (a.audioOnly || !a.headline) return null;
+        var tags = ((a.autoTags && a.autoTags.players) || []).map(function (p) { return p && (p.name || p.full || ''); }).join(' ');
+        return { id: d.id, headline: a.headline, summary: a.summary || a.dek || '',
+          body: String(a.content || a.body || '').replace(/<[^>]+>/g, ' ').slice(0, 30000) + ' ' + tags,
+          note: [a.category, a.author].filter(Boolean).join(' \u00b7 ') };
+      }).filter(Boolean);
+      var items = keywordItems(null, { stories: stories }).filter(function (it) { return it.type === 'story'; });
+      items.forEach(function (it, i) { it.summary = stories[i] && stories[i].summary; });
+      return items;
+    });
+    archiveItems.catch(function () { archiveItems = null; });
+    return archiveItems;
+  }
+  function renderStories(hits) {
+    return '<div class="cts-kw"><div class="cts-kw-h">Stories that match</div><ul>' + hits.map(function (it) {
+      var line = String(it.summary || '').trim();
+      if (line.length > 160) line = line.slice(0, 157).replace(/\s+\S*$/, '') + '\u2026';
+      return '<li><a href="' + esc(it.href) + '">' + esc(it.label) + '</a>' + (it.note ? ' <span class="cts-c">' + esc(it.note) + '</span>' : '') +
+        (line ? '<div class="cts-sum">' + esc(line) + '</div>' : '') + '</li>';
+    }).join('') + '</ul></div>';
+  }
+
+  var kwItems = null;
+  function keywordFallback(X, q, noStories) {
+    return loadExtras().then(function (ex) {
+      if (!kwItems) kwItems = keywordItems(X, ex);
+      var hits = keywordSearch(kwItems, q);
+      if (noStories) hits = hits.filter(function (it) { return it.type !== 'story'; });
+      return renderKeywords(hits, noStories);
+    });
   }
 
   // The words only: no uid, no email. 90-day TTL on expireAt.
@@ -707,29 +882,76 @@
     }).catch(function () { /* logging never gets in the way */ });
   }
 
+  var MIC_HTML = '<button type="button" class="cts-mic" aria-label="Ask out loud" title="Ask out loud">' +
+    '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>';
+  var BANKY_IMG = '<img class="cts-banky" src="/comics/banky.webp" alt="Banky" width="46" height="48">';
+
   function mount() {
-    var nav = document.querySelector('nav[data-ct-nav="primary"]');
-    var box = document.createElement('section');
-    box.className = 'cts'; box.setAttribute('aria-label', 'Ask Banky');
     var Rec = root.SpeechRecognition || root.webkitSpeechRecognition;
-    box.innerHTML = '<form role="search"><img class="cts-banky" src="/comics/banky.webp" alt="Banky" width="46" height="48">' +
-      '<input type="search" name="q" maxlength="200" autocomplete="off" ' +
-      'placeholder="Ask Banky, e.g. Root runs in Australia" aria-label="Ask Banky a stats question">' +
-      (Rec ? '<button type="button" class="cts-mic" aria-label="Ask out loud" title="Ask out loud">' +
-        '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>' : '') +
-      '<button type="submit">Ask</button></form><div class="cts-out" hidden aria-live="polite"></div>';
-    if (nav && nav.parentNode) nav.parentNode.insertBefore(box, nav.nextSibling);
-    else document.body.insertBefore(box, document.body.firstChild);
-    var input = box.querySelector('input'), outEl = box.querySelector('.cts-out');
+    var attached = ATTACH ? document.querySelector(ATTACH) : null;
+    var box, input, outEl, placeholder;
+    if (attached) {
+      // The archive's own box: Banky's picture before it, microphone and Ask after.
+      input = attached;
+      placeholder = 'Ask Banky, e.g. Kohli\u2019s technique';
+      input.placeholder = placeholder; input.setAttribute('maxlength', '200');
+      var row = document.createElement('div');
+      row.className = 'cts cts-attached';
+      row.innerHTML = '<form role="search">' + BANKY_IMG + '</form>';
+      input.parentNode.insertBefore(row, input);
+      var form = row.querySelector('form');
+      form.appendChild(input);
+      form.insertAdjacentHTML('beforeend', (Rec ? MIC_HTML : '') + '<button type="submit">Ask</button>');
+      var lab = document.querySelector('label[for="' + input.id + '"]');
+      if (lab) lab.textContent = 'Ask Banky about the stories';
+      box = row;
+      outEl = document.createElement('div');
+      outEl.className = 'cts cts-out cts-out-attached'; outEl.hidden = true; outEl.setAttribute('aria-live', 'polite');
+      row.parentNode.insertBefore(outEl, row.nextSibling);   // under the box, within the search field's column
+    } else {
+      var nav = document.querySelector('nav[data-ct-nav="primary"]');
+      box = document.createElement('section');
+      box.className = 'cts'; box.setAttribute('aria-label', 'Ask Banky');
+      placeholder = 'Ask Banky, e.g. Root runs in Australia';
+      box.innerHTML = '<form role="search">' + BANKY_IMG +
+        '<input type="search" name="q" maxlength="200" autocomplete="off" ' +
+        'placeholder="' + placeholder + '" aria-label="Ask Banky a stats question">' +
+        (Rec ? MIC_HTML : '') + '<button type="submit">Ask</button></form><div class="cts-out" hidden aria-live="polite"></div>';
+      if (nav && nav.parentNode) nav.parentNode.insertBefore(box, nav.nextSibling);
+      else document.body.insertBefore(box, document.body.firstChild);
+      input = box.querySelector('input'); outEl = box.querySelector('.cts-out');
+    }
 
     function run(q, fromUrl) {
       q = String(q || '').trim();
+      if (attached) {   // archive: Banky finds stories, nothing else
+        if (input.value !== q) { input.value = q; input.dispatchEvent(new Event('input', { bubbles: true })); }
+        if (!q) { outEl.hidden = true; outEl.innerHTML = ''; return; }
+        outEl.hidden = false; outEl.innerHTML = '<p class="cts-note">Looking through the stories\u2026</p>';
+        archiveStories().then(function (items) {
+          var hits = keywordSearch(items, q, 20);
+          var close = '<button type="button" class="cts-close" aria-label="Close">\u00d7</button>';
+          outEl.innerHTML = close + (hits.length ? renderStories(hits)
+            : '<p class="cts-miss">Banky couldn\u2019t find a story about that. Try a player, a ground, a series or a word from the story.</p>');
+        }).catch(function () { outEl.innerHTML = '<p class="cts-miss">The stories haven\u2019t loaded. Please try again in a moment.</p>'; });
+        return;
+      }
       if (!q) return;
-      input.value = q;
+      if (input.value !== q) {
+        input.value = q;
+        if (attached) input.dispatchEvent(new Event('input', { bubbles: true }));   // the story list follows
+      }
       outEl.hidden = false; outEl.innerHTML = '<p class="cts-note">Working it out\u2026</p>';
       data().then(function (X) {
         var f = parse(q, X), r = answer(X, f);
-        outEl.innerHTML = '<button type="button" class="cts-close" aria-label="Close">\u00d7</button>' + render(X, f, r);
+        var close = '<button type="button" class="cts-close" aria-label="Close">\u00d7</button>';
+        outEl.innerHTML = close + (r.kind === 'none' ? '<p class="cts-note">Looking across the site\u2026</p>' : render(X, f, r));
+        if (r.kind === 'none') {
+          keywordFallback(X, q, !!attached).then(function (html) {
+            if (attached && !html) { outEl.hidden = true; outEl.innerHTML = ''; return; }   // the story list is the answer
+            outEl.innerHTML = close + (html || render(X, f, r));
+          }).catch(function () { if (attached) { outEl.hidden = true; outEl.innerHTML = ''; } else outEl.innerHTML = close + render(X, f, r); });
+        }
         if (!fromUrl) logQuestion(q, f);
         try {
           var u = new URL(location.href); u.searchParams.set('ask', q);
@@ -753,6 +975,7 @@
         rec.onresult = function (e) {
           said = Array.prototype.map.call(e.results, function (r) { return r[0].transcript; }).join(' ');
           input.value = said;
+          if (attached) input.dispatchEvent(new Event('input', { bubbles: true }));
         };
         rec.onerror = function (e) {
           if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
@@ -768,7 +991,7 @@
         mic.classList.add('on'); mic.setAttribute('aria-label', 'Stop listening');
         input.value = ''; input.placeholder = 'Listening\u2026';
         try { rec.start(); } catch (err) { rec = null; mic.classList.remove('on'); }
-        setTimeout(function () { input.placeholder = 'Ask Banky, e.g. Root runs in Australia'; }, 4000);
+        setTimeout(function () { input.placeholder = placeholder; }, 4000);
       });
     }
     outEl.addEventListener('click', function (e) {
