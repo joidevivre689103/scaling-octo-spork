@@ -163,6 +163,28 @@
   // real verdict object.
   const CT_TIMEOUT = Symbol('ct-bootstrap-timeout');
 
+  // [2026-12-17] PUBLIC PAGES — shown at once, before the Firestore check.
+  // Google's renderer cannot open Firestore's Listen channel, so the gates
+  // read never finished for Googlebot and every page stayed
+  // body{visibility:hidden}: URL Inspection's screenshot of a series page was
+  // blank, and on a long stall the timeout tiebreaker could send the crawler
+  // to login.html. These ids are the Free bucket of settings/featureGates as
+  // IJ confirmed it on 2026-12-17. For them the bootstrap reveals first and
+  // then still runs the normal check: a REAL deny verdict (the page taken out
+  // of Free, or switched off) still redirects, after a brief flash; a timeout
+  // or error leaves the page shown instead of falling to login. Paid,
+  // logged-in and unlisted pages are unchanged (hidden until the verdict).
+  // KEEP IN STEP: when a page moves into or out of Free in the admin gates
+  // panel, edit this list too. A page missing here only loses the instant
+  // reveal; a page here that is no longer free is shown briefly, then
+  // redirected (and the server still enforces paid data).
+  const PUBLIC_PAGES = [
+    'index', 'about', 'subscribe', 'login', 'stories', 'article', 'terms',
+    'privacy', 'voices', 'submit', 'yorker', 'servicearea', 'subscribed', 'wtc',
+    'player', 'players', 'pages', 'fixtures', 'scores', 'scorecard', 'honours',
+    'different', 'dispatch', 'contributors', 'country', 'series', 'advertise'
+  ];
+
   // [Contract §5/Q2] "auth has settled" = the FIRST onAuthStateChanged
   // emission, then unsubscribe. NOT a currentUser-first read: currentUser is
   // synchronously null before Firebase rehydrates a persisted session, so a
@@ -317,6 +339,10 @@
   (async function ctPageBootstrap() {
     const pageId = window.CT_PAGE_ID;
     if (!pageId) return;                          // [S3-DEV 1] not a target → no-op.
+
+    // [2026-12-17] Public pages: show now; the check below can still redirect.
+    const isPublic = PUBLIC_PAGES.indexOf(pageId) !== -1;
+    if (isPublic) reveal();
 
     // ── EDITION CARVE-OUT [(g) 2026-06-03] ────────────────────────────────
     // Editorial model for /yorker/{slug}/ permalinks (all share the single
@@ -492,6 +518,12 @@
     // Firestore stall.
     // ────────────────────────────────────────────────────────────────────────
     if (verdict === CT_TIMEOUT) {
+      // [2026-12-17] A public page is already shown: a stalled or failed check
+      // (Googlebot cannot reach Firestore) must not send it to login.
+      if (isPublic) {
+        console.warn('[ct-bootstrap] timeout on public page → stays shown page=' + pageId);
+        return;
+      }
       // [2026-06-04] Tier-aware first check — deviation #2 from the locked S2
       // tiebreaker, evidence-driven: a slow load of a FREE page was bouncing
       // anonymous visitors to login (observed live: sign-out reload of
