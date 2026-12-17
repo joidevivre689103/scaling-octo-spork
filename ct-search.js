@@ -742,11 +742,12 @@
   if (root.CTSearch) return;
   root.CTSearch = { _core: core };
   var SDK = 'https://www.gstatic.com/firebasejs/13.0.0/';
-  // On the Members' Archive the page's own article search box gets Banky's
-  // picture and microphone (<script ... data-attach="#searchInput">). There it
-  // searches the archive's stories only (IJ, 2026-12-17): typing or speaking
-  // narrows the story list, as the box always did. No stats answers and no
-  // other pages, and nothing is logged.
+  // On the Members' Archive the page's own article search box becomes Banky's
+  // (<script ... data-attach="#searchInput">), with the same picture,
+  // microphone and Ask button, but Banky searches the archive's stories only
+  // (IJ, 2026-12-17): Ask shows the best-matching stories, ranked, with a line
+  // from each. No stats answers, no other pages. Typing still narrows the list
+  // below as it always did. Nothing is logged.
   var ATTACH = (document.currentScript && document.currentScript.getAttribute('data-attach')) || '';
   var X = null, loading = null;
 
@@ -779,6 +780,7 @@
       '.cts-ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.cts-ex button{font:inherit;font-size:13px;padding:5px 10px;border:1px solid var(--border,#e5ddd0);border-radius:14px;background:var(--surface2,#f5f0ea);cursor:pointer}',
       '.cts-kw{margin-top:10px}.cts-kw-h{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text3,#888);margin-bottom:4px}',
       '.cts-kw ul{list-style:none;margin:0;padding:0}.cts-kw li{padding:4px 0;font-size:14px;line-height:1.35}',
+      '.cts-sum{font-size:13px;color:var(--text2,#555);margin-top:2px}.cts-out-attached{margin:10px 0 0;max-width:none}',
       '.cts-attached{max-width:none;margin:0;padding:0}.cts-attached input{font-size:16px!important;width:0!important}',
       '.cts-close{float:right;border:0;background:none;font-size:18px;line-height:1;cursor:pointer;color:var(--text3,#888)}'
     ].join('\n');
@@ -821,6 +823,41 @@
     extras = Promise.all([urls, stories]).then(function (r) { return { urls: r[0], stories: r[1] }; });
     return extras;
   }
+  // The archive's stories: every article ever published (as archive.html lists
+  // them), with headline, summary, text and the players it's tagged with.
+  var archiveItems = null;
+  function archiveStories() {
+    if (archiveItems) return archiveItems;
+    var FF = root.CTFeatureFlags;
+    archiveItems = (FF && FF.firebaseReady ? FF.firebaseReady : Promise.reject(new Error('no firebase'))).then(function (app) {
+      return import(SDK + 'firebase-firestore.js').then(function (F) {
+        return F.getDocs(F.query(F.collection(F.getFirestore(app), 'articles'), F.where('everPublished', '==', true)));
+      });
+    }).then(function (snap) {
+      var stories = snap.docs.map(function (d) {
+        var a = d.data() || {};
+        if (a.audioOnly || !a.headline) return null;
+        var tags = ((a.autoTags && a.autoTags.players) || []).map(function (p) { return p && (p.name || p.full || ''); }).join(' ');
+        return { id: d.id, headline: a.headline, summary: a.summary || a.dek || '',
+          body: String(a.content || a.body || '').replace(/<[^>]+>/g, ' ').slice(0, 30000) + ' ' + tags,
+          note: [a.category, a.author].filter(Boolean).join(' \u00b7 ') };
+      }).filter(Boolean);
+      var items = keywordItems(null, { stories: stories }).filter(function (it) { return it.type === 'story'; });
+      items.forEach(function (it, i) { it.summary = stories[i] && stories[i].summary; });
+      return items;
+    });
+    archiveItems.catch(function () { archiveItems = null; });
+    return archiveItems;
+  }
+  function renderStories(hits) {
+    return '<div class="cts-kw"><div class="cts-kw-h">Stories that match</div><ul>' + hits.map(function (it) {
+      var line = String(it.summary || '').trim();
+      if (line.length > 160) line = line.slice(0, 157).replace(/\s+\S*$/, '') + '\u2026';
+      return '<li><a href="' + esc(it.href) + '">' + esc(it.label) + '</a>' + (it.note ? ' <span class="cts-c">' + esc(it.note) + '</span>' : '') +
+        (line ? '<div class="cts-sum">' + esc(line) + '</div>' : '') + '</li>';
+    }).join('') + '</ul></div>';
+  }
+
   var kwItems = null;
   function keywordFallback(X, q, noStories) {
     return loadExtras().then(function (ex) {
@@ -856,7 +893,7 @@
     if (attached) {
       // The archive's own box: Banky's picture before it, microphone and Ask after.
       input = attached;
-      placeholder = 'Words from any story, a player, a ground\u2026';
+      placeholder = 'Ask Banky, e.g. Kohli\u2019s technique';
       input.placeholder = placeholder; input.setAttribute('maxlength', '200');
       var row = document.createElement('div');
       row.className = 'cts cts-attached';
@@ -864,11 +901,13 @@
       input.parentNode.insertBefore(row, input);
       var form = row.querySelector('form');
       form.appendChild(input);
-      form.insertAdjacentHTML('beforeend', Rec ? MIC_HTML : '');   // the list filters as you type: no Ask button needed
+      form.insertAdjacentHTML('beforeend', (Rec ? MIC_HTML : '') + '<button type="submit">Ask</button>');
       var lab = document.querySelector('label[for="' + input.id + '"]');
-      if (lab) lab.textContent = 'Search the stories';
+      if (lab) lab.textContent = 'Ask Banky about the stories';
       box = row;
-      outEl = document.createElement('div'); outEl.hidden = true;   // not shown: the story list is the answer
+      outEl = document.createElement('div');
+      outEl.className = 'cts cts-out cts-out-attached'; outEl.hidden = true; outEl.setAttribute('aria-live', 'polite');
+      row.parentNode.insertBefore(outEl, row.nextSibling);   // under the box, within the search field's column
     } else {
       var nav = document.querySelector('nav[data-ct-nav="primary"]');
       box = document.createElement('section');
@@ -885,9 +924,16 @@
 
     function run(q, fromUrl) {
       q = String(q || '').trim();
-      if (attached) {   // archive: just search the stories
-        input.value = q;
-        input.dispatchEvent(new Event('input', { bubbles: true }));
+      if (attached) {   // archive: Banky finds stories, nothing else
+        if (input.value !== q) { input.value = q; input.dispatchEvent(new Event('input', { bubbles: true })); }
+        if (!q) { outEl.hidden = true; outEl.innerHTML = ''; return; }
+        outEl.hidden = false; outEl.innerHTML = '<p class="cts-note">Looking through the stories\u2026</p>';
+        archiveStories().then(function (items) {
+          var hits = keywordSearch(items, q, 20);
+          var close = '<button type="button" class="cts-close" aria-label="Close">\u00d7</button>';
+          outEl.innerHTML = close + (hits.length ? renderStories(hits)
+            : '<p class="cts-miss">Banky couldn\u2019t find a story about that. Try a player, a ground, a series or a word from the story.</p>');
+        }).catch(function () { outEl.innerHTML = '<p class="cts-miss">The stories haven\u2019t loaded. Please try again in a moment.</p>'; });
         return;
       }
       if (!q) return;
