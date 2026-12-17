@@ -2074,6 +2074,15 @@ document.addEventListener('click', e => {
         if (a !== heroArticle && d && d.getTime() < endSoon) leavingIds.add(a.id);
       });
     }
+    // A story with a "Leaves front page on" date (IJ, 2026-12-16; match
+    // previews) says the same in its last two days on the front page.
+    if (window.CTArticleWindow && window.CTArticleWindow.homepageUntilEnd) {
+      const soon = Date.now() + 2 * 864e5;
+      articles.forEach(a => {
+        const until = window.CTArticleWindow.homepageUntilEnd(a);
+        if (a !== heroArticle && until && until.getTime() <= soon) leavingIds.add(a.id);
+      });
+    }
     window._ctLeavingIds = leavingIds;
 
     // BEHIND THE SCENES fills what is still empty (IJ, 2026-11-02): the next

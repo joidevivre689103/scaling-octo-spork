@@ -98,6 +98,22 @@
   }
 
   /**
+   * "Leaves front page on" (IJ, 2026-12-16). An article may carry
+   * homepageUntil, a YYYY-MM-DD date set in the CMS (match previews, say).
+   * It stays on the front page to the end of that day, reader's local time,
+   * then drops off like any article past the window. It stays readable at
+   * its link and in All stories. Returns the end of that day, or null.
+   */
+  function homepageUntilEnd(article) {
+    const v = article && article.homepageUntil;
+    if (typeof v !== 'string') return null;
+    const m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return null;
+    const d = new Date(+m[1], +m[2] - 1, +m[3], 23, 59, 59, 999);
+    return isNaN(d) ? null : d;
+  }
+
+  /**
    * Filter to articles whose effective date is within the last `days` days,
    * AND that have not been withdrawn. Articles without a usable date or
    * with withdrawn === true are excluded.
@@ -108,6 +124,8 @@
     const cutoff = Date.now() - n * MS_PER_DAY;
     return articles.filter(a => {
       if (a && a.withdrawn === true) return false;
+      const until = homepageUntilEnd(a);
+      if (until && Date.now() > until.getTime()) return false;
       const d = getEffectiveDate(a);
       return d && d.getTime() >= cutoff;
     });
@@ -117,6 +135,7 @@
     DEFAULT_WINDOW_DAYS,
     getWindowDays,
     getEffectiveDate,
+    homepageUntilEnd,
     filterToLiveWindow
   };
 })();
