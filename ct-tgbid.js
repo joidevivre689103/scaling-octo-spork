@@ -6,8 +6,9 @@
  * switch, like the name/email switch on the sign-in pill. The choice is
  * remembered on this browser (localStorage 'tgb_id_view' = 'code' or 'num'),
  * so every table on every page shows the same one. Both labels link to the
- * scorecard. With no choice made, the TGB ID™ shows first, on every screen
- * (IJ, 2026-12-17).
+ * scorecard. With no choice made, phones (under 700px wide) show the Test
+ * number, since the longer ID costs them a column, and wider screens show the
+ * TGB ID™ (IJ, 2026-12-17).
  *
  * Markup:  heading  <th data-tgbid-toggle><span class="tgbid-a">Test #</span><span class="tgbid-b">TGB ID™</span></th>
  *          cell     <a href="…"><span class="tgbid-a">2650</span><span class="tgbid-b">AUNZ-H-035-063-2650</span></a>
@@ -18,7 +19,8 @@
   var root = document.documentElement;
   var saved = null;
   try { saved = localStorage.getItem(KEY); } catch (e) { /* private mode */ }
-  var startOn = saved !== 'num';
+  var startOn = saved === 'code' ? true : saved === 'num' ? false
+              : !!(window.matchMedia && window.matchMedia('(min-width: 700px)').matches);
   if (startOn) root.classList.add('tgbid');
 
   var css = document.createElement('style');
@@ -28,7 +30,12 @@
     'html.tgbid .tgbid-b{display:inline}' +
     '.tgbid-b{font-variant-numeric:tabular-nums;white-space:nowrap}' +
     '[data-tgbid-toggle]{cursor:pointer;white-space:nowrap;user-select:none}' +
-    '[data-tgbid-toggle]::after{content:" \\21C4";opacity:.55;font-weight:400}' +
+    // The switch mark: a small filled badge in the site's accent colour, so
+    // it reads as something to tap (IJ: the plain arrows were barely visible).
+    '[data-tgbid-toggle]::after{content:"\\21C4";display:inline-block;margin-left:6px;padding:1px 6px;' +
+      'border-radius:9px;background:var(--accent,#2e7d32);color:#fff;font-size:12px;font-weight:700;' +
+      'line-height:1.35;vertical-align:1px}' +
+    '[data-tgbid-toggle]:hover::after{filter:brightness(1.1)}' +
     '[data-tgbid-toggle]:focus-visible{outline:2px solid var(--accent,#2e7d32);outline-offset:2px}';
   (document.head || root).appendChild(css);
 
