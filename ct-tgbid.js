@@ -1,0 +1,62 @@
+/*
+ * ct-tgbid.js — the Test number and the TGB ID™ share one column (IJ, 2026-12-17).
+ *
+ * On a phone in portrait the TGB ID in its own column took up much of the
+ * screen. Now a table shows one or the other: tap the column heading to
+ * switch, like the name/email switch on the sign-in pill. The choice is
+ * remembered on this browser (localStorage 'tgb_id_view' = 'code' or 'num'),
+ * so every table on every page shows the same one. Both labels link to the
+ * scorecard. With no choice made, the TGB ID™ shows first, on every screen
+ * (IJ, 2026-12-17).
+ *
+ * Markup:  heading  <th data-tgbid-toggle><span class="tgbid-a">Test #</span><span class="tgbid-b">TGB ID™</span></th>
+ *          cell     <a href="…"><span class="tgbid-a">2650</span><span class="tgbid-b">AUNZ-H-035-063-2650</span></a>
+ * Used by countries.html and the /series/ pages (scripts/country_pages.mjs in super-fortnight).
+ */
+(function () {
+  var KEY = 'tgb_id_view';
+  var root = document.documentElement;
+  var saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) { /* private mode */ }
+  var startOn = saved !== 'num';
+  if (startOn) root.classList.add('tgbid');
+
+  var css = document.createElement('style');
+  css.textContent =
+    '.tgbid-b{display:none}' +
+    'html.tgbid .tgbid-a{display:none}' +
+    'html.tgbid .tgbid-b{display:inline}' +
+    '.tgbid-b{font-variant-numeric:tabular-nums;white-space:nowrap}' +
+    '[data-tgbid-toggle]{cursor:pointer;white-space:nowrap;user-select:none}' +
+    '[data-tgbid-toggle]::after{content:" \\21C4";opacity:.55;font-weight:400}' +
+    '[data-tgbid-toggle]:focus-visible{outline:2px solid var(--accent,#2e7d32);outline-offset:2px}';
+  (document.head || root).appendChild(css);
+
+  function label(th) {
+    var on = root.classList.contains('tgbid');
+    th.title = on ? 'TGB ID™: the pair, H home / A away / N neutral, Tests between them there, Tests between them, Test number. Tap to show the Test number.'
+                  : 'Tap to show the TGB ID™';
+  }
+  function labelAll() { document.querySelectorAll('[data-tgbid-toggle]').forEach(label); }
+  function flip() {
+    var on = !root.classList.contains('tgbid');
+    root.classList.toggle('tgbid', on);
+    try { localStorage.setItem(KEY, on ? 'code' : 'num'); } catch (e) { /* this page only */ }
+    labelAll();
+  }
+  function hit(e) { return e.target && e.target.closest ? e.target.closest('[data-tgbid-toggle]') : null; }
+  document.addEventListener('click', function (e) { if (hit(e)) { e.preventDefault(); flip(); } });
+  document.addEventListener('keydown', function (e) {
+    if (hit(e) && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); flip(); }
+  });
+  // Headings drawn later (countries.html builds its tables after loading data).
+  new MutationObserver(function () {
+    document.querySelectorAll('[data-tgbid-toggle]:not([tabindex])').forEach(function (th) {
+      th.tabIndex = 0; th.setAttribute('role', 'button'); label(th);
+    });
+  }).observe(root, { childList: true, subtree: true });
+  window.ctTgbidLabel = function (num, code) {
+    var esc = function (v) { return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+    return '<span class="tgbid-a">' + esc(num) + '</span><span class="tgbid-b">' + esc(code || num) + '</span>';
+  };
+})();
