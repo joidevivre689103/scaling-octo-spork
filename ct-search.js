@@ -26,6 +26,12 @@
  * Firestore TTL policy (firestore.indexes.json in super-fortnight). Readers can't
  * read the log; firestore.rules only lets a signed-in reader add a row of that shape.
  *
+ * When Banky can't read a question as a stats question, the same box falls
+ * back to a keyword search of the site (IJ, 2026-12-17): players (from D.P),
+ * published stories (Firestore articles, status 'published'), series and
+ * country pages (from /sitemap.xml) and the main pages. So a reader never hits
+ * a dead end, and words like "Bazball" find the writing about them.
+ *
  * Data conventions are batting.html's: a player's side is his D.P country, the two
  * sides of a Test come from its players, an innings is one D.S row per (player,
  * Test, innings slot) with s[4] null = did not bat, home/away from D.L[m[6]].
@@ -642,7 +648,93 @@
     return '<div class="cts-ex">' + EXAMPLES.map(function (e) { return '<button type="button" data-cts-ex="' + esc(e) + '">' + esc(e) + '</button>'; }).join('') + '</div>';
   }
 
-  var core = { soundKey: soundKey, norm: norm, parse: parse, buildIndex: buildIndex, answer: answer, render: render, describe: describe, scorecardPath: scorecardPath };
+  // ── Keyword fallback ────────────────────────────────────────────────────
+  var SITE_PAGES = [
+    ['Batting records', '/batting.html', 'batting batters runs averages hundreds centuries bazball'],
+    ['Bowling records', '/bowling.html', 'bowling bowlers wickets economy five-fors'],
+    ['Wicket-keeping records', '/keeping.html', 'keeping keepers wicketkeepers dismissals catches stumpings'],
+    ['Captaincy records', '/captaincy.html', 'captaincy captains captain'],
+    ['Countries: head to head', '/countries.html', 'countries head to head results teams'],
+    ['Compare players', '/compare.html', 'compare comparison players'],
+    ['Fixtures', '/fixtures.html', 'fixtures schedule upcoming tests'],
+    ['Scores', '/scores.html', 'scores live results'],
+    ['World Test Championship race', '/wtc.html', 'wtc world test championship table final lords'],
+    ['Match simulations', '/simulations.html', 'simulations simulator predict'],
+    ['The Yorker quiz', '/yorker.html', 'yorker quiz'],
+    ['Honours Board', '/honours.html', 'honours board members'],
+    ['Every player', '/players.html', 'players list'],
+    ['All stories', '/all-stories/', 'stories articles writing']
+  ];
+  var KW_ORDER = { player: 0, story: 1, series: 2, country: 3, page: 4 };
+  var KW_LABEL = { player: 'Players', story: 'Stories', series: 'Series', country: 'Countries', page: 'Pages' };
+  var titleCase = function (slugText) {
+    return slugText.split('-').map(function (w, i) {
+      return (i && /^(in|v|and|of|the)$/.test(w)) ? w : w.charAt(0).toUpperCase() + w.slice(1);
+    }).join(' ').replace(/ (\d{4}) (\d{2})$/, ' $1-$2');
+  };
+
+  // items: [{ type, label, href, text, note }] built from what's at hand.
+  function keywordItems(X, extra) {
+    var items = [];
+    (X ? X.players : []).forEach(function (p) {
+      if (!p.tests) return;
+      items.push({ type: 'player', label: p.name, href: '/player/' + encodeURIComponent(p.id) + '/', note: p.country,
+        text: norm(p.full + ' ' + p.name + ' ' + p.country), weight: Math.min(p.tests, 150) / 150 });
+    });
+    ((extra && extra.stories) || []).forEach(function (a) {
+      items.push({ type: 'story', label: a.headline, href: '/a/' + encodeURIComponent(a.id) + '/', note: a.note || '',
+        text: norm(a.headline + ' ' + (a.summary || '') + ' ' + (a.body || '')), head: norm(a.headline) });
+    });
+    ((extra && extra.urls) || []).forEach(function (u) {
+      var m = /^\/(series|country)\/([a-z0-9-]+)\/$/.exec(u);
+      if (!m) return;
+      var label = titleCase(m[2]);
+      items.push({ type: m[1], label: m[1] === 'country' ? label + ': Test history' : label, href: u, text: norm(m[2].replace(/-/g, ' ')) });
+    });
+    SITE_PAGES.forEach(function (pg) { items.push({ type: 'page', label: pg[0], href: pg[1], text: norm(pg[0] + ' ' + pg[2]) }); });
+    items.forEach(function (it) { it.words = it.text.split(' '); });
+    return items;
+  }
+
+  function keywordSearch(items, q, perType) {
+    var toks = norm(q).split(' ').filter(function (w) { return w && (w.length >= 3 || /^\d+$/.test(w)) && !STOP.has(w); });
+    if (!toks.length) return [];
+    var need = Math.max(1, Math.ceil(toks.length / 2));
+    var hits = [];
+    items.forEach(function (it) {
+      var score = 0, matched = 0;
+      toks.forEach(function (t) {
+        if (it.words.indexOf(t) >= 0) { score += 2; matched++; }
+        else if (it.words.some(function (w) { return w.length > t.length && w.indexOf(t) === 0; })) { score += 1; matched++; }
+      });
+      if (matched < need) return;
+      if (it.head && toks.some(function (t) { return it.head.indexOf(t) >= 0; })) score += 1;   // in a story's headline
+      hits.push({ it: it, score: score + (it.weight || 0) });
+    });
+    hits.sort(function (a, b) { return b.score - a.score || KW_ORDER[a.it.type] - KW_ORDER[b.it.type]; });
+    var count = {}, out = [];
+    hits.forEach(function (h) {
+      var t = h.it.type; count[t] = (count[t] || 0) + 1;
+      if (count[t] <= (perType || 5)) out.push(h.it);
+    });
+    return out;
+  }
+
+  function renderKeywords(hits) {
+    if (!hits.length) return '';
+    var groups = {};
+    hits.forEach(function (it) { (groups[it.type] = groups[it.type] || []).push(it); });
+    var h = '<p class="cts-miss">Banky couldn\u2019t turn that into a stats question, but here\u2019s what matches on the site:</p>';
+    Object.keys(KW_ORDER).forEach(function (t) {
+      if (!groups[t]) return;
+      h += '<div class="cts-kw"><div class="cts-kw-h">' + KW_LABEL[t] + '</div><ul>' + groups[t].map(function (it) {
+        return '<li><a href="' + esc(it.href) + '">' + esc(it.label) + '</a>' + (it.note ? ' <span class="cts-c">' + esc(it.note) + '</span>' : '') + '</li>';
+      }).join('') + '</ul></div>';
+    });
+    return h;
+  }
+
+  var core = { keywordItems: keywordItems, keywordSearch: keywordSearch, renderKeywords: renderKeywords, soundKey: soundKey, norm: norm, parse: parse, buildIndex: buildIndex, answer: answer, render: render, describe: describe, scorecardPath: scorecardPath };
   if (typeof module !== 'undefined' && module.exports) { module.exports = core; return; }
 
   // ── The box (browser only) ──────────────────────────────────────────────
@@ -678,6 +770,8 @@
       '.cts a{color:var(--accent,#a03020)}.cts-note,.cts-alt,.cts-miss{font-size:13px;color:var(--text2,#555);margin:6px 0}',
       '.cts-more summary{cursor:pointer;font-size:13px;color:var(--text2,#555);margin-top:6px}',
       '.cts-ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.cts-ex button{font:inherit;font-size:13px;padding:5px 10px;border:1px solid var(--border,#e5ddd0);border-radius:14px;background:var(--surface2,#f5f0ea);cursor:pointer}',
+      '.cts-kw{margin-top:10px}.cts-kw-h{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text3,#888);margin-bottom:4px}',
+      '.cts-kw ul{list-style:none;margin:0;padding:0}.cts-kw li{padding:4px 0;font-size:14px;line-height:1.35}',
       '.cts-close{float:right;border:0;background:none;font-size:18px;line-height:1;cursor:pointer;color:var(--text3,#888)}'
     ].join('\n');
     document.head.appendChild(st);
@@ -691,6 +785,40 @@
         .catch(function (e) { loading = null; throw e; });
     }
     return loading;
+  }
+
+  // For the keyword fallback: published stories and the series/country pages.
+  var extras = null;
+  function loadExtras() {
+    if (extras) return extras;
+    var urls = fetch('/sitemap.xml').then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+      var out = [], re = /<loc>https:\/\/thegrassbank\.com(\/(?:series|country)\/[a-z0-9-]+\/)<\/loc>/g, m;
+      while ((m = re.exec(t))) out.push(m[1]);
+      return out;
+    }).catch(function () { return []; });
+    var FF = root.CTFeatureFlags;
+    var stories = (FF && FF.firebaseReady ? FF.firebaseReady : Promise.reject()).then(function (app) {
+      return import(SDK + 'firebase-firestore.js').then(function (F) {
+        return F.getDocs(F.query(F.collection(F.getFirestore(app), 'articles'), F.where('status', '==', 'published')));
+      });
+    }).then(function (snap) {
+      return snap.docs.map(function (d) {
+        var a = d.data() || {};
+        if (a.audioOnly) return null;
+        var body = String(a.content || a.body || '').replace(/<[^>]+>/g, ' ').slice(0, 20000);
+        return { id: d.id, headline: a.headline || '', summary: a.summary || a.dek || '', body: body,
+          note: [a.category, a.author].filter(Boolean).join(' \u00b7 ') };
+      }).filter(function (a) { return a && a.headline; });
+    }).catch(function () { return []; });
+    extras = Promise.all([urls, stories]).then(function (r) { return { urls: r[0], stories: r[1] }; });
+    return extras;
+  }
+  var kwItems = null;
+  function keywordFallback(X, q) {
+    return loadExtras().then(function (ex) {
+      if (!kwItems) kwItems = keywordItems(X, ex);
+      return renderKeywords(keywordSearch(kwItems, q));
+    });
   }
 
   // The words only: no uid, no email. 90-day TTL on expireAt.
@@ -729,7 +857,13 @@
       outEl.hidden = false; outEl.innerHTML = '<p class="cts-note">Working it out\u2026</p>';
       data().then(function (X) {
         var f = parse(q, X), r = answer(X, f);
-        outEl.innerHTML = '<button type="button" class="cts-close" aria-label="Close">\u00d7</button>' + render(X, f, r);
+        var close = '<button type="button" class="cts-close" aria-label="Close">\u00d7</button>';
+        outEl.innerHTML = close + (r.kind === 'none' ? '<p class="cts-note">Looking across the site\u2026</p>' : render(X, f, r));
+        if (r.kind === 'none') {
+          keywordFallback(X, q).then(function (html) {
+            outEl.innerHTML = close + (html || render(X, f, r));
+          }).catch(function () { outEl.innerHTML = close + render(X, f, r); });
+        }
         if (!fromUrl) logQuestion(q, f);
         try {
           var u = new URL(location.href); u.searchParams.set('ask', q);
