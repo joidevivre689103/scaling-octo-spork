@@ -654,15 +654,18 @@
   function css() {
     var st = document.createElement('style');
     st.textContent = [
-      '.cts{max-width:1200px;margin:14px auto 0;padding:0 20px}',
+      // 16px text in the box: iPhones zoom the whole page in when a box with
+      // smaller text is tapped, which pushed the page off the right edge.
+      '.cts{box-sizing:border-box;width:100%;max-width:1200px;margin:14px auto 0;padding:0 20px}',
+      '.cts *,.cts *::before,.cts *::after{box-sizing:border-box}',
       '.cts form{display:flex;gap:8px;align-items:center}',
       '.cts-banky{width:46px;height:48px;flex-shrink:0;object-fit:contain}',
       '.cts-mic{flex-shrink:0;width:42px;height:42px;border:1px solid var(--border,#e5ddd0);border-radius:50%;background:var(--surface,#fff);color:var(--text2,#555);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}',
       '.cts-mic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}',
       '.cts-mic.on{background:var(--accent,#a03020);color:#fff;border-color:var(--accent,#a03020);animation:ctsPulse 1.2s infinite}',
       '@keyframes ctsPulse{0%,100%{box-shadow:0 0 0 0 rgba(160,48,32,.35)}50%{box-shadow:0 0 0 8px rgba(160,48,32,0)}}',
-      '@media (max-width:480px){.cts-banky{width:36px;height:38px}.cts button[type=submit]{padding:10px 12px}}',
-      '.cts input{flex:1;min-width:0;font:inherit;font-size:15px;padding:10px 12px;border:1px solid var(--border,#e5ddd0);border-radius:10px;background:var(--surface,#fff);color:var(--text,#1a1e26)}',
+      '@media (max-width:480px){.cts{padding:0 14px}.cts form{gap:6px}.cts-banky{width:34px;height:36px}.cts-mic{width:40px;height:40px}.cts button[type=submit]{padding:10px 12px}}',
+      '.cts input{flex:1 1 0;width:0;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--border,#e5ddd0);border-radius:10px;background:var(--surface,#fff);color:var(--text,#1a1e26)}',
       '.cts input:focus{outline:2px solid var(--accent,#a03020);outline-offset:1px}',
       '.cts button[type=submit]{font:inherit;font-weight:700;padding:10px 16px;border:0;border-radius:10px;background:var(--accent,#a03020);color:#fff;cursor:pointer}',
       '.cts-out{margin-top:12px;padding:14px 16px;border:1px solid var(--border,#e5ddd0);border-radius:12px;background:var(--surface,#fff)}',
@@ -753,7 +756,9 @@
         };
         rec.onerror = function (e) {
           if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-            outEl.hidden = false; outEl.innerHTML = '<p class="cts-miss">Banky can\u2019t hear you: the microphone isn\u2019t allowed for this site. You can allow it in your browser\u2019s settings, or type the question.</p>';
+            var iphone = /iPhone|iPad|iPod/.test(navigator.userAgent);
+            outEl.hidden = false; outEl.innerHTML = '<p class="cts-miss">Banky can\u2019t hear you. Allow the microphone for this site in your browser\u2019s settings' +
+              (iphone ? ', and check Dictation is on (Settings \u2192 General \u2192 Keyboard)' : '') + '. Or type the question.</p>';
           }
         };
         rec.onend = function () {
