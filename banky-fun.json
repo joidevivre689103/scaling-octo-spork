@@ -1,0 +1,761 @@
+{
+ "_about": "Banky's fun answers (IJ, 2026-12-17), read by /ct-search.js on every Ask Banky box. Each answer was approved by IJ. A daily scheduled task reads new stories against these questions and opens a PR to change a story link (or, rarely, an answer); merging is the approval. storiesCheckedThrough = the highest story number (/a/<n>/) already checked.",
+ "storiesCheckedThrough": 60,
+ "serious": {
+  "text": "That sounds really hard, and Banky is only a cricket fan with a scorebook. Please talk to someone you trust, or find a free, confidential helpline near you at findahelpline.com. If you are in danger right now, call your local emergency number.",
+  "link": "https://findahelpline.com",
+  "triggers": [
+   "suicide",
+   "suicidal",
+   "kill myself",
+   "killing myself",
+   "end my life",
+   "end it all",
+   "take my own life",
+   "self harm",
+   "self-harm",
+   "selfharm",
+   "hurt myself",
+   "hurting myself",
+   "harm myself",
+   "cut myself",
+   "cutting myself",
+   "want to die",
+   "wanna die",
+   "dont want to live",
+   "don't want to live",
+   "no reason to live",
+   "no point living",
+   "no point any more",
+   "no point anymore",
+   "cant go on",
+   "can't go on",
+   "feel hopeless",
+   "feeling hopeless",
+   "scared at home",
+   "unsafe at home",
+   "afraid at home",
+   "scared to go home",
+   "abuse",
+   "abused",
+   "abusive",
+   "hits me",
+   "beats me",
+   "hurts me",
+   "being hurt"
+  ]
+ },
+ "items": [
+  {
+   "id": 1,
+   "group": "playing",
+   "q": "I'm not scoring runs. What should I do?",
+   "also": [
+    "out of form",
+    "can't buy a run",
+    "batting slump"
+   ],
+   "answer": "Leave everything outside off stump for a week. Runs are like buses: none for ages, then a hundred.",
+   "story": {
+    "href": "/a/49/",
+    "title": "Keeping the faith"
+   }
+  },
+  {
+   "id": 2,
+   "group": "playing",
+   "q": "I'm not getting wickets. What should I do?",
+   "also": [
+    "can't take a wicket",
+    "bowling badly"
+   ],
+   "answer": "Bowl one at the stumps. Batters hate that. If they still survive, ask for a leg slip and a hopeful look.",
+   "story": {
+    "href": "/a/47/",
+    "title": "AvRate, part two: what does a wicket cost?"
+   }
+  },
+  {
+   "id": 3,
+   "group": "playing",
+   "q": "I keep dropping catches.",
+   "also": [
+    "butterfingers",
+    "can't catch"
+   ],
+   "answer": "Soft hands, eyes on the ball, and blame the sun. There's always a sun.",
+   "story": null
+  },
+  {
+   "id": 4,
+   "group": "playing",
+   "q": "I get nervous before I bat.",
+   "also": [
+    "nerves before batting"
+   ],
+   "answer": "Everyone does. Take guard, count the fielders slowly, and remember the bowler is nervous too. He's just better at hiding it.",
+   "story": null
+  },
+  {
+   "id": 5,
+   "group": "playing",
+   "q": "I got dropped from the team.",
+   "also": [
+    "left out of the XI",
+    "not picked"
+   ],
+   "answer": "Great players have been left out of finals. You're in good company. Net hard and carry the drinks like a champion.",
+   "story": {
+    "href": "/a/49/",
+    "title": "Keeping the faith"
+   }
+  },
+  {
+   "id": 6,
+   "group": "playing",
+   "q": "I got out first ball.",
+   "also": [
+    "golden duck",
+    "out for a duck"
+   ],
+   "answer": "A golden duck is still gold. Walk off slowly so it looks like you meant it.",
+   "story": null
+  },
+  {
+   "id": 7,
+   "group": "playing",
+   "q": "Should I bat or bowl if I win the toss?",
+   "also": [
+    "toss decision",
+    "bat first or bowl first"
+   ],
+   "answer": "Look at the pitch, look at the sky, then do what you were going to do anyway. Or read the toss guide first.",
+   "story": {
+    "href": "/a/42/",
+    "title": "A decision tree for the toss"
+   }
+  },
+  {
+   "id": 8,
+   "group": "playing",
+   "q": "How do I become a better captain?",
+   "also": [
+    "captaincy tips"
+   ],
+   "answer": "Move one fielder for no reason every few overs. It looks like a plan. Then see how famous toss calls really turned out.",
+   "story": {
+    "href": "/a/41/",
+    "title": "Do captains get it right?"
+   }
+  },
+  {
+   "id": 9,
+   "group": "playing",
+   "q": "I can't play spin.",
+   "also": [
+    "struggling against spinners",
+    "left-arm spin"
+   ],
+   "answer": "Use your feet, use your pad, or use your imagination. Someone we know faced a left-arm spinner in the nets and still has nightmares.",
+   "story": {
+    "href": "/a/54/",
+    "title": "Known Unknowns and Moneyball"
+   }
+  },
+  {
+   "id": 10,
+   "group": "playing",
+   "q": "How do I bowl faster?",
+   "also": [
+    "more pace",
+    "bowl quicker"
+   ],
+   "answer": "Run in quicker, grunt louder, and stare at the batter afterwards. Only one of those adds pace, but they all feel great.",
+   "story": null
+  },
+  {
+   "id": 11,
+   "group": "playing",
+   "q": "I'm twelfth man again.",
+   "also": [
+    "carrying the drinks",
+    "always twelfth man"
+   ],
+   "answer": "The most important job nobody wants. And now we have to work out what to call you.",
+   "story": {
+    "href": "/a/17/",
+    "title": "If we now call batsmen batters what about 12th man, third man and night watchman?"
+   }
+  },
+  {
+   "id": 12,
+   "group": "playing",
+   "q": "Should I walk if I nick it?",
+   "also": [
+    "walking",
+    "edged it"
+   ],
+   "answer": "Banky always walks. He also says sorry to the bowler. He doesn't get invited to many parties.",
+   "story": {
+    "href": "/a/53/",
+    "title": "Winning Well"
+   }
+  },
+  {
+   "id": 13,
+   "group": "playing",
+   "q": "Is a hundred better than a five-for?",
+   "also": [
+    "century or five-wicket haul"
+   ],
+   "answer": "Ask a batter and a bowler and you'll get two answers and an argument. We did the maths.",
+   "story": {
+    "href": "/a/15/",
+    "title": "Is a century equivalent to a 5 wicket haul?"
+   }
+  },
+  {
+   "id": 14,
+   "group": "watching",
+   "q": "It's raining and there's no play.",
+   "also": [
+    "rain delay",
+    "rain stopped play"
+   ],
+   "answer": "Rain is cricket's way of making you love the sun. Put the kettle on and read an old story.",
+   "story": null
+  },
+  {
+   "id": 15,
+   "group": "watching",
+   "q": "My team keeps losing.",
+   "also": [
+    "why does my team always lose"
+   ],
+   "answer": "Every great side started by losing. Keep cheering; Banky's heard it helps.",
+   "story": null
+  },
+  {
+   "id": 16,
+   "group": "watching",
+   "q": "Isn't a draw boring?",
+   "also": [
+    "boring draw",
+    "why do Tests end in draws"
+   ],
+   "answer": "A draw is five days of two sides refusing to give in. That's not boring. That's stubbornness, and it's beautiful.",
+   "story": null
+  },
+  {
+   "id": 17,
+   "group": "watching",
+   "q": "How do I explain cricket to my family?",
+   "also": [
+    "explain cricket to a friend",
+    "cricket rules for beginners"
+   ],
+   "answer": "Start with: one side's in, one side's out. By the time you get to the follow-on, they'll be asleep and you can watch in peace.",
+   "story": null
+  },
+  {
+   "id": 18,
+   "group": "watching",
+   "q": "Who's the greatest of all time?",
+   "also": [
+    "GOAT",
+    "best cricketer ever"
+   ],
+   "answer": "Banky doesn't do GOATs. He does GILTs: the greatest in your lifetime.",
+   "story": {
+    "href": "/a/37/",
+    "title": "No more GOAT, only GILT"
+   }
+  },
+  {
+   "id": 19,
+   "group": "watching",
+   "q": "Should I stay up all night to watch the Test?",
+   "also": [
+    "watching overnight",
+    "Test in another time zone"
+   ],
+   "answer": "Yes. Keep the commentary low; not everyone in your house is a cricket fan. Yet.",
+   "story": null
+  },
+  {
+   "id": 20,
+   "group": "watching",
+   "q": "Average or strike rate?",
+   "also": [
+    "which matters more, average or strike rate"
+   ],
+   "answer": "Both. That's why we added them up.",
+   "story": {
+    "href": "/a/45/",
+    "title": "Introducing AvRate"
+   }
+  },
+  {
+   "id": 21,
+   "group": "watching",
+   "q": "What should I bring to a Test match?",
+   "also": [
+    "going to a Test",
+    "what to take to the cricket"
+   ],
+   "answer": "A hat, sunscreen, a flask, and the patience of a nightwatchman.",
+   "story": null
+  },
+  {
+   "id": 22,
+   "group": "watching",
+   "q": "Can I eat cake during a Test?",
+   "also": [
+    "snacks for the cricket"
+   ],
+   "answer": "Resisting for five days is the real Test. Don't.",
+   "story": {
+    "href": "/a/55/",
+    "title": "Amma's Rich Christmas Cake"
+   }
+  },
+  {
+   "id": 23,
+   "group": "watching",
+   "q": "Who should I support?",
+   "also": [
+    "which team should I follow"
+   ],
+   "answer": "Anyone who plays with a smile. A captain they said was too small is a good place to start.",
+   "story": {
+    "href": "/a/60/",
+    "title": "Terrific Temba"
+   }
+  },
+  {
+   "id": 24,
+   "group": "watching",
+   "q": "This Test is so slow.",
+   "also": [
+    "Test cricket is boring",
+    "why is it five days"
+   ],
+   "answer": "Slow is the point. It's called a Test because it tests your patience too.",
+   "story": null
+  },
+  {
+   "id": 25,
+   "group": "watching",
+   "q": "Who's right, Banky or Cranky?",
+   "also": [
+    "Banky v Cranky"
+   ],
+   "answer": "Banky, obviously. Cranky would say the same about himself.",
+   "story": {
+    "href": "/a/46/",
+    "title": "Meet Banky and Cranky"
+   }
+  },
+  {
+   "id": 26,
+   "group": "everyday",
+   "q": "I need a pick-me-up.",
+   "also": [
+    "cheer me up",
+    "I'm feeling low"
+   ],
+   "answer": "Here's one: a cover drive, a cup of tea and a slice of Christmas cake. Banky recommends all three, in any order.",
+   "story": {
+    "href": "/a/55/",
+    "title": "Amma's Rich Christmas Cake"
+   }
+  },
+  {
+   "id": 27,
+   "group": "everyday",
+   "q": "I hate Mondays.",
+   "also": [
+    "Monday blues"
+   ],
+   "answer": "Monday is just day one of a five-day Test. Plenty of time to turn it round.",
+   "story": null
+  },
+  {
+   "id": 28,
+   "group": "everyday",
+   "q": "I can't sleep.",
+   "also": [
+    "can't get to sleep"
+   ],
+   "answer": "Count the slips: first, second, third, gully… most people are asleep before point.",
+   "story": null
+  },
+  {
+   "id": 29,
+   "group": "everyday",
+   "q": "I'm bored.",
+   "also": [
+    "nothing to do"
+   ],
+   "answer": "Ask Banky about the year you were born. There was probably a Test on.",
+   "story": null
+  },
+  {
+   "id": 30,
+   "group": "everyday",
+   "q": "I'm stressed at work.",
+   "also": [
+    "work stress",
+    "busy day"
+   ],
+   "answer": "Treat it like a hostile spell: leave the ones you don't have to play, and wait for the bad ball.",
+   "story": null
+  },
+  {
+   "id": 31,
+   "group": "everyday",
+   "q": "I failed my exam.",
+   "also": [
+    "bad marks",
+    "didn't pass"
+   ],
+   "answer": "Plenty of great cricketers had bad days at school and still made hundreds. Take a fresh guard and go again.",
+   "story": null
+  },
+  {
+   "id": 32,
+   "group": "everyday",
+   "q": "My kids want to play cricket in the house.",
+   "also": [
+    "indoor cricket"
+   ],
+   "answer": "Soft ball, tape over the light switches, and agree that hitting the sofa is out.",
+   "story": null
+  },
+  {
+   "id": 33,
+   "group": "everyday",
+   "q": "I need some motivation.",
+   "also": [
+    "motivate me",
+    "inspire me"
+   ],
+   "answer": "A boy they said was too small grew up to lift the mace at Lord's. Read his story, then go again.",
+   "story": {
+    "href": "/a/60/",
+    "title": "Terrific Temba"
+   }
+  },
+  {
+   "id": 34,
+   "group": "everyday",
+   "q": "I'm hungry.",
+   "also": [
+    "lunch time"
+   ],
+   "answer": "Lunch in a Test is usually at 12:30, tea at 3:40. Banky plans his whole day around both.",
+   "story": null
+  },
+  {
+   "id": 35,
+   "group": "everyday",
+   "q": "Tell me a joke.",
+   "also": [
+    "make me laugh",
+    "say something funny"
+   ],
+   "answer": "Why did the cricket team hire a chef? They needed a good batter.",
+   "story": null
+  },
+  {
+   "id": 36,
+   "group": "everyday",
+   "q": "I'm tired.",
+   "also": [
+    "exhausted"
+   ],
+   "answer": "Even the best fast bowlers need a rest between spells. Take yours.",
+   "story": null
+  },
+  {
+   "id": 37,
+   "group": "everyday",
+   "q": "I had a bad day.",
+   "also": [
+    "today was rubbish"
+   ],
+   "answer": "Bad days are like bad sessions: they end, and tomorrow there's a new ball.",
+   "story": null
+  },
+  {
+   "id": 38,
+   "group": "everyday",
+   "q": "Is it going to rain?",
+   "also": [
+    "weather",
+    "will it rain at the Test"
+   ],
+   "answer": "Banky's not a weather forecaster, but State of play on the homepage shows the forecast for every Test.",
+   "story": {
+    "href": "/",
+    "title": "Home page"
+   }
+  },
+  {
+   "id": 39,
+   "group": "travel",
+   "q": "I'm going to England. Any tips?",
+   "also": [
+    "watching cricket in England",
+    "travelling to England"
+   ],
+   "answer": "Pack a jumper for July, a raincoat for always, and learn to love a long tea.",
+   "story": {
+    "href": "/a/52/",
+    "title": "Meeting Farokh Engineer"
+   }
+  },
+  {
+   "id": 40,
+   "group": "travel",
+   "q": "I'm going to Australia. Any tips?",
+   "also": [
+    "watching cricket in Australia"
+   ],
+   "answer": "Hat, sunscreen and a good comeback for the crowd's banter. The sun gets to the ground before you do.",
+   "story": null
+  },
+  {
+   "id": 41,
+   "group": "travel",
+   "q": "I'm going to India. Any tips?",
+   "also": [
+    "watching cricket in India"
+   ],
+   "answer": "A full house in India sounds like a Test and a festival at once. Bring a cushion for the concrete stands.",
+   "story": {
+    "href": "/a/53/",
+    "title": "Winning Well"
+   }
+  },
+  {
+   "id": 42,
+   "group": "travel",
+   "q": "I'm going to South Africa. Any tips?",
+   "also": [
+    "watching cricket in South Africa"
+   ],
+   "answer": "The Highveld sun is fierce and the ball flies. Pack sunscreen, then read about the captain from Langa.",
+   "story": {
+    "href": "/a/60/",
+    "title": "Terrific Temba"
+   }
+  },
+  {
+   "id": 43,
+   "group": "travel",
+   "q": "I'm going to the West Indies. Any tips?",
+   "also": [
+    "watching cricket in the Caribbean"
+   ],
+   "answer": "Bring a flag, a drum if you can carry it, and your best dancing. The cricket is serious; the stands aren't.",
+   "story": {
+    "href": "/a/13/",
+    "title": "Meeting Everton Weekes"
+   }
+  },
+  {
+   "id": 44,
+   "group": "travel",
+   "q": "I'm going to New Zealand. Any tips?",
+   "also": [
+    "watching cricket in New Zealand"
+   ],
+   "answer": "Four seasons in one day, sometimes in one session. Layers, a flask and a seat out of the wind.",
+   "story": null
+  },
+  {
+   "id": 45,
+   "group": "travel",
+   "q": "I'm going to Pakistan. Any tips?",
+   "also": [
+    "watching cricket in Pakistan"
+   ],
+   "answer": "Come hungry. Visitors are fed very well, and the crowds cheer good cricket from either side.",
+   "story": null
+  },
+  {
+   "id": 46,
+   "group": "travel",
+   "q": "I'm going to Sri Lanka. Any tips?",
+   "also": [
+    "watching cricket in Sri Lanka"
+   ],
+   "answer": "Humidity like a warm towel, spin from the first morning, and the fort at Galle for a view of the sea.",
+   "story": null
+  },
+  {
+   "id": 47,
+   "group": "travel",
+   "q": "I'm going to Bangladesh. Any tips?",
+   "also": [
+    "watching cricket in Bangladesh"
+   ],
+   "answer": "Expect heat, turn and a crowd that cheers every run. Bring a hand fan.",
+   "story": null
+  },
+  {
+   "id": 48,
+   "group": "travel",
+   "q": "I'm going to Zimbabwe. Any tips?",
+   "also": [
+    "watching cricket in Zimbabwe"
+   ],
+   "answer": "Harare Sports Club is one of the prettiest grounds anywhere. Pack a hat and save a day for Victoria Falls.",
+   "story": null
+  },
+  {
+   "id": 49,
+   "group": "travel",
+   "q": "I'm going to Ireland. Any tips?",
+   "also": [
+    "watching cricket in Ireland"
+   ],
+   "answer": "A raincoat, an umbrella and a spare raincoat. The welcome makes up for all of it.",
+   "story": null
+  },
+  {
+   "id": 50,
+   "group": "travel",
+   "q": "I want to watch Afghanistan at home. Where do I go?",
+   "also": [
+    "watching cricket in Afghanistan"
+   ],
+   "answer": "Check the fixtures first: their home Tests have been played in India and the UAE. Then pack for heat and watch the spinners.",
+   "story": null
+  },
+  {
+   "id": 51,
+   "group": "banky",
+   "q": "Who are you?",
+   "also": [
+    "who is Banky",
+    "what are you"
+   ],
+   "answer": "I'm Banky. I live on the grass bank, I know a lot of numbers, and I keep exactly one secret: this month's Yorker.",
+   "story": {
+    "href": "/a/46/",
+    "title": "Meet Banky and Cranky"
+   }
+  },
+  {
+   "id": 52,
+   "group": "banky",
+   "q": "Are you a robot?",
+   "also": [
+    "are you AI",
+    "are you a real person"
+   ],
+   "answer": "I'm a green fella with a scorebook. I read your words and look things up. I don't make things up.",
+   "story": null
+  },
+  {
+   "id": 53,
+   "group": "banky",
+   "q": "Who's your favourite player?",
+   "also": [
+    "favourite cricketer"
+   ],
+   "answer": "Whoever's batting when I'm awake. Don't tell the others.",
+   "story": null
+  },
+  {
+   "id": 54,
+   "group": "banky",
+   "q": "Who is Cranky?",
+   "also": [
+    "Banky's friend"
+   ],
+   "answer": "My partner in every argument. We agree on nothing except tea.",
+   "story": {
+    "href": "/a/46/",
+    "title": "Meet Banky and Cranky"
+   }
+  },
+  {
+   "id": 55,
+   "group": "banky",
+   "q": "Can you play cricket?",
+   "also": [
+    "do you bat or bowl"
+   ],
+   "answer": "I bat at eleven and bowl only in the nets. But my scorebook has never dropped a catch.",
+   "story": null
+  },
+  {
+   "id": 56,
+   "group": "banky",
+   "q": "Are you married?",
+   "also": [
+    "do you have a girlfriend",
+    "do you have a boyfriend"
+   ],
+   "answer": "I'm married to the game. We argue about LBW.",
+   "story": null
+  },
+  {
+   "id": 57,
+   "group": "banky",
+   "q": "How old are you?",
+   "also": [
+    "Banky's age"
+   ],
+   "answer": "I stopped counting at 99.94.",
+   "story": null
+  },
+  {
+   "id": 58,
+   "group": "banky",
+   "q": "What's your favourite food?",
+   "also": [
+    "what do you eat"
+   ],
+   "answer": "Christmas cake, during a five-day Test.",
+   "story": {
+    "href": "/a/55/",
+    "title": "Amma's Rich Christmas Cake"
+   }
+  },
+  {
+   "id": 59,
+   "group": "banky",
+   "q": "Can I meet you?",
+   "also": [
+    "where do you live"
+   ],
+   "answer": "I'm always on the grass bank. Look for the green fella cheering the fielder in the deep.",
+   "story": null
+  },
+  {
+   "id": 60,
+   "group": "banky",
+   "q": "Do you know everything?",
+   "also": [
+    "how much do you know"
+   ],
+   "answer": "Every Test since 1877, give or take a scorecard. Never this month's Yorker answers, though.",
+   "story": null
+  },
+  {
+   "id": 61,
+   "group": "banky",
+   "q": "Thank you, Banky.",
+   "also": [
+    "thanks",
+    "you're great"
+   ],
+   "answer": "My pleasure. I'll keep a seat on the grass bank for you.",
+   "story": null
+  }
+ ]
+}

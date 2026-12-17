@@ -49,6 +49,17 @@
  * points to, published, from its goLive day to the end of that month (reader's
  * own date). If the edition can't be read, Banky answers as usual.
  *
+ * Banky's fun answers (IJ, 2026-12-17): /banky-fun.json holds 61 approved
+ * answers to everyday questions ("I'm not scoring runs", "I'm going to India,
+ * any tips?") and a serious line. Every box checks a question in this order:
+ * the serious line (words that suggest someone is struggling: one kind, plain
+ * reply, nothing logged); the live-Yorker wink; a fun answer, only on a clear
+ * match (every word of the question or one of its other phrasings, plus at most
+ * a couple of filler words like "please" or "Banky"); then the normal answer.
+ * The Members' Archive box gets the serious line and the wink, not the fun.
+ * A daily scheduled task reads new stories against the questions and opens a
+ * PR to change a story link; merging is IJ's approval.
+ *
  * Data conventions are batting.html's: a player's side is his D.P country, the two
  * sides of a Test come from its players, an innings is one D.S row per (player,
  * Test, innings slot) with s[4] null = did not bat, home/away from D.L[m[6]].
@@ -858,7 +869,63 @@
     return hits.filter(function (it) { count[it.type] = (count[it.type] || 0) + 1; return count[it.type] <= n; });
   }
 
-  var core = { heldLine: heldLine, capPerType: capPerType, yorkerMatch: yorkerMatch, renderWink: renderWink, WINKS: WINKS, isPastEdition: isPastEdition, isLiveEdition: isLiveEdition, looksLikeStats: looksLikeStats, keywordItems: keywordItems, keywordSearch: keywordSearch, renderKeywords: renderKeywords, soundKey: soundKey, norm: norm, parse: parse, buildIndex: buildIndex, answer: answer, render: render, describe: describe, scorecardPath: scorecardPath };
+  // ── Banky's fun answers and the serious line ─────────────────────────────
+  var FUN_STOP = new Set(('i im ive id me my mine a an the to do does did should what whats how is it its any are am ' +
+    'be been of for on in at and or with this that can could would will just so if there here some get got about ' +
+    'all when where why which need want tip tips any').split(' '));
+  var FUN_FILLER = new Set(('banky please help advice today tonight again lately recently anymore more now who ' +
+    'really mate guys so much very ever pls plz hey hi hello').split(' '));
+  var FUN_SPELL = { favorite: 'favourite', color: 'colour', traveling: 'travelling' };
+  function funWords(s) {
+    var out = [];
+    norm(String(s || '').replace(/-/g, ' ')).split(' ').forEach(function (w) {
+      if (!w || FUN_STOP.has(w)) return;
+      w = ykStem(FUN_SPELL[w] || w);
+      if (out.indexOf(w) < 0) out.push(w);
+    });
+    return out;
+  }
+  // The fun answer whose question (or one of its other phrasings) the reader
+  // asked, word for word give or take a couple of filler words; else null.
+  function funMatch(q, items) {
+    var R = funWords(q);
+    if (!R.length || !items) return null;
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i], phr = [it.q].concat(it.also || []);
+      for (var j = 0; j < phr.length; j++) {
+        var P = funWords(phr[j]);
+        if (!P.length || P.some(function (w) { return R.indexOf(w) < 0; })) continue;
+        var extra = R.filter(function (w) { return P.indexOf(w) < 0; });
+        if (extra.length <= 2 && extra.every(function (w) { return FUN_FILLER.has(w); })) return it;
+      }
+    }
+    return null;
+  }
+  function isSerious(q, triggers) {
+    var n = ' ' + norm(String(q || '').replace(/-/g, ' ')) + ' ';
+    return (triggers || []).some(function (t) {
+      var k = norm(String(t).replace(/-/g, ' '));
+      return k && n.indexOf(' ' + k + ' ') >= 0;
+    });
+  }
+  function renderFun(it) {
+    var st = it.story, link = '';
+    if (st && st.href && /^\/(?!\/)/.test(st.href)) {
+      link = '<p class="cts-note"><a href="' + esc(st.href) + '">' +
+        (st.href === '/' ? 'Go to the homepage' : 'Read: ' + esc(st.title || 'the story')) + ' \u2192</a></p>';
+    }
+    return '<p class="cts-wink">' + esc(it.answer) + '</p>' + link;
+  }
+  function renderSerious(sv) {
+    var t = esc(sv && sv.text || '');
+    if (sv && sv.link && /^https:\/\//.test(sv.link)) {
+      var host = sv.link.replace(/^https:\/\//, '').replace(/\/$/, '');
+      t = t.replace(esc(host), '<a href="' + esc(sv.link) + '" rel="noopener" target="_blank">' + esc(host) + '</a>');
+    }
+    return '<p class="cts-serious">' + t + '</p>';
+  }
+
+  var core = { funMatch: funMatch, funWords: funWords, isSerious: isSerious, renderFun: renderFun, renderSerious: renderSerious, heldLine: heldLine, capPerType: capPerType, yorkerMatch: yorkerMatch, renderWink: renderWink, WINKS: WINKS, isPastEdition: isPastEdition, isLiveEdition: isLiveEdition, looksLikeStats: looksLikeStats, keywordItems: keywordItems, keywordSearch: keywordSearch, renderKeywords: renderKeywords, soundKey: soundKey, norm: norm, parse: parse, buildIndex: buildIndex, answer: answer, render: render, describe: describe, scorecardPath: scorecardPath };
   if (typeof module !== 'undefined' && module.exports) { module.exports = core; return; }
 
   // ── The box (browser only) ──────────────────────────────────────────────
@@ -911,6 +978,7 @@
       '.cts-sum{font-size:13px;color:var(--text2,#555);margin-top:2px}',
       '.cts-close{float:right;border:0;background:none;font-size:18px;line-height:1;cursor:pointer;color:var(--text3,#888)}',
       '.cts-wink{font-size:17px;font-family:\'Source Serif 4\',Georgia,serif;font-style:italic;margin:4px 0 8px}',
+      '.cts-serious{font-size:16px;line-height:1.5;margin:4px 0}',
       '.cts-sub{font-size:13px;color:var(--text2,#555);margin:0 0 8px;padding:8px 10px;background:var(--surface2,#f5f0ea);border-radius:8px}',
       '.cts.cts-page{margin:0 auto;padding:0}.cts.cts-page .cts-banky{display:none}'
     ].join('\n');
@@ -940,6 +1008,15 @@
   }
   function within(p, ms, fallback) {
     return Promise.race([p, new Promise(function (res) { setTimeout(function () { res(fallback); }, ms); })]);
+  }
+  // Banky's fun answers and the serious line (/banky-fun.json). Never in the way: {} on failure.
+  var funP = null;
+  function bankyFun() {
+    if (!funP) {
+      funP = within(fetch('/banky-fun.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }), 4000, {});
+      funP.then(function (f) { if (!f || !f.items) funP = null; });
+    }
+    return funP;
   }
   // This month's Yorker: [{ question, options, correctIndex }] while it is live, else [].
   var liveQs = null, liveId = null;
@@ -1106,7 +1183,7 @@
     FF.firebaseReady.then(function (app) {
       return import(SDK + 'firebase-firestore.js').then(function (F) {
         return F.addDoc(F.collection(F.getFirestore(app), 'searchLog'), {
-          q: String(q).slice(0, 200), understood: !!(f && f.kind && f.kind !== 'yorker'), kind: (f && f.kind) || 'none',
+          q: String(q).slice(0, 200), understood: !!(f && f.kind && f.kind !== 'yorker' && f.kind !== 'fun'), kind: (f && f.kind) || 'none',
           at: F.serverTimestamp(), expireAt: F.Timestamp.fromMillis(Date.now() + 90 * 864e5)
         });
       });
@@ -1145,10 +1222,22 @@
       if (!q) { if (STORIES) { outEl.hidden = true; outEl.innerHTML = ''; } return; }
       input.value = q;
       outEl.hidden = false; outEl.innerHTML = '<p class="cts-note">Working it out\u2026</p>';
-      liveYorker().then(function (live) {
+      Promise.all([bankyFun(), liveYorker()]).then(function (r) {
+        var fun = r[0] || {}, live = r[1];
+        if (fun.serious && isSerious(q, fun.serious.triggers)) {   // never logged, never a joke
+          outEl.innerHTML = close + renderSerious(fun.serious);
+          return;
+        }
         if (yorkerMatch(q, live)) {
           outEl.innerHTML = close + renderWink();
           if (!fromUrl && !STORIES) logQuestion(q, { kind: 'yorker' });
+          return;
+        }
+        var hit = !STORIES && funMatch(q, fun.items);
+        if (hit) {
+          outEl.innerHTML = close + renderFun(hit);
+          if (!fromUrl) logQuestion(q, { kind: 'fun' });
+          setAsk(q);
           return;
         }
         if (ALL) runAll(q, fromUrl); else answerQ(q, fromUrl);

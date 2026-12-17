@@ -241,3 +241,47 @@ test('subscribers get a link to the same search in the Members\u2019 Archive', (
   assert.doesNotMatch(S.renderKeywords(S.keywordSearch(items, 'Farokh'), 'found', null), /archive\.html/);
   assert.equal(S.capPerType([{ type: 'a' }, { type: 'a' }, { type: 'b' }], 1).length, 2);
 });
+
+// ── Banky's fun answers and the serious line (IJ, 2026-12-17) ───────────────
+const FUN = require('../../banky-fun.json');
+
+test('banky-fun.json: 61 answers, numbered, each with a question and an answer, links only to our pages', () => {
+  assert.equal(FUN.items.length, 61);
+  FUN.items.forEach((it, i) => {
+    assert.equal(it.id, i + 1);
+    assert.ok(it.q && it.answer, `#${it.id}`);
+    if (it.story) assert.match(it.story.href, /^\/(a\/\d+\/)?$/, `#${it.id}`);
+  });
+  assert.ok(Number.isInteger(FUN.storiesCheckedThrough));
+  assert.ok(!FUN.items.some((it) => /wife|husband|weight|diet/i.test(it.q + ' ' + it.also.join(' '))));
+});
+
+test('a clear match gets the fun answer; anything else is left to Banky as usual', () => {
+  const id = (q) => { const m = S.funMatch(q, FUN.items); return m && m.id; };
+  assert.equal(id("I'm not scoring runs, what should I do?"), 1);
+  assert.equal(id('not scoring runs banky'), 1);
+  assert.equal(id('I need a pick me up'), 26);
+  assert.equal(id('pick-me-up please'), 26);
+  assert.equal(id("I'm going to India. Any tips?"), 41);
+  assert.equal(id('going to india'), 41);
+  assert.equal(id('Thank you Banky'), 61);
+  assert.equal(id('who is the goat'), 18);
+  ['who is root', 'Root average and strike rate', 'how old is anderson', 'weather in adelaide', 'Root runs in Australia',
+   'most wickets v India', 'Lara test hundreds', 'how do I stop fighting with my wife', ''].forEach((q) => assert.equal(id(q), null, q));
+});
+
+test('the serious line: fires on signs of distress, not on cricket talk', () => {
+  const t = FUN.serious.triggers;
+  ['I want to die', 'I feel hopeless', 'thinking about self-harm', 'my dad hits me', "I can't go on"].forEach((q) => assert.ok(S.isSerious(q, t), q));
+  ['my team is hopeless', 'Root runs in Australia', 'how do I bowl faster', 'killer yorker'].forEach((q) => assert.ok(!S.isSerious(q, t), q));
+  const h = S.renderSerious(FUN.serious);
+  assert.match(h, /href="https:\/\/findahelpline\.com"/);
+  assert.doesNotMatch(h, /\u{1F609}/u);
+});
+
+test('a fun answer links only to our own pages', () => {
+  assert.match(S.renderFun({ answer: 'x', story: { href: '/a/55/', title: 'Cake' } }), /href="\/a\/55\/">Read: Cake/);
+  assert.match(S.renderFun({ answer: 'x', story: { href: '/', title: 'Home page' } }), /Go to the homepage/);
+  assert.doesNotMatch(S.renderFun({ answer: 'x', story: { href: 'https://evil.example/', title: 'x' } }), /href/);
+  assert.doesNotMatch(S.renderFun({ answer: 'x', story: { href: '//evil.example/', title: 'x' } }), /href/);
+});
