@@ -1,4 +1,4 @@
-// Checks for ct-search.js (the "Ask the stats" box). Run: node --test e2e/unit/
+// Checks for ct-search.js (the "Ask Banky" box). Run: node --test e2e/unit/
 // Not a Playwright test: it sits outside e2e/tests so the browser checks don't pick it up.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -115,11 +115,25 @@ test('a Test by number or TGB ID', () => {
 test('not understood', () => {
   const { f, r } = ask('what is the meaning of life');
   assert.equal(f.kind, null); assert.equal(r.kind, 'none');
-  assert.match(S.render(X, f, r), /couldn\u2019t read/);
+  assert.match(S.render(X, f, r), /couldn\u2019t follow/);
 });
 
 test('what readers type is escaped in the answer', () => {
   const { f, r } = ask('Root <img src=x onerror=alert(1)>');
   const html = S.render(X, f, r);
   assert.ok(!/<img/.test(html));
+});
+
+test('names by sound: misheard or mistyped', () => {
+  assert.equal(S.soundKey('Kohli'), S.soundKey('coley'));
+  // Kohli needs 5+ Tests to be matched by sound; give him some.
+  const D2 = JSON.parse(JSON.stringify(D));
+  for (let k = 10; k < 15; k++) { D2.M[k] = [2, 2, 2, 0, 0, 0, 2, 2022, 2]; D2.S.push([k, 4, 1, 20, 0, 0, 0, 0, 0, 0]); }
+  const X2 = S.buildIndex(D2);
+  let f = S.parse('coley v England', X2);
+  assert.equal(f.players[0].id, 4); assert.deepEqual(f.heard, [['coley', 'V Kohli']]);
+  f = S.parse('kholi', X2);
+  assert.equal(f.players[0].id, 4);
+  f = S.parse('what is the meaning of life', X2);
+  assert.equal(f.kind, null);
 });

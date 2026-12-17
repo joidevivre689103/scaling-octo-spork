@@ -1,5 +1,12 @@
 /*
- * ct-search.js — "Ask the stats": one search box on every stats page (IJ, 2026-12-17).
+ * ct-search.js — "Ask Banky": one search box on every stats page (IJ, 2026-12-17).
+ *
+ * Named for Banky, the green figure from the comics (/comics/banky.webp), who
+ * sits beside the box. Questions can be typed or spoken: the microphone uses
+ * the browser's own speech recognition (Chrome, Edge, Safari; not Firefox, where
+ * the button doesn't show). The browser turns the voice into words (Chrome via
+ * Google, Safari possibly via Apple); only the words reach us, as with typing.
+ * Names misheard or mistyped ("coley" for Kohli) are matched by sound.
  *
  * Readers type a question in plain words ("Root runs in Australia since 2015",
  * "most wickets v India", "England in India", "Lyon at Adelaide") and get the
@@ -101,6 +108,29 @@
   }
   var ALIASES = aliasIndex();
 
+  // A rough sound key for names: c/k/q one sound, ph = f, vowels and h/w/y
+  // dropped after the first letter, doubled letters once. "Kohli" and "coley"
+  // both come out "kl"; "Tendulkar" and "tendulker" both "tndlkr".
+  function soundKey(w) {
+    w = String(w || '').toLowerCase().replace(/[^a-z]/g, '');
+    if (!w) return '';
+    w = w.replace(/ph/g, 'f').replace(/ck/g, 'k').replace(/[cq]/g, 'k').replace(/x/g, 'ks').replace(/z/g, 's').replace(/dg/g, 'j');
+    var first = /[aeiou]/.test(w[0]) ? 'a' : w[0];
+    var rest = w.slice(1).replace(/[aeiouhwy]/g, '');
+    return (first + rest).replace(/(.)\1+/g, '$1');
+  }
+  function editDistance(a, b) {
+    if (Math.abs(a.length - b.length) > 3) return 9;
+    var prev = [], cur, i, j;
+    for (j = 0; j <= b.length; j++) prev[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      cur = [i];
+      for (j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+
   // ── Index of the dataset (built once per page) ──────────────────────────
   function buildIndex(D) {
     var X = { D: D, players: [], byId: new Map(), country: new Map(), names: new Map(),
@@ -154,6 +184,18 @@
       });
     });
     X.places = Array.from(placeSet.values()).sort(function (a, b) { return b.n.length - a.n.length; });
+    // Surnames by sound, for misheard or mistyped names (players with 5+ Tests,
+    // so a stray word doesn't turn into an obscure player).
+    X.sounds = new Map();
+    X.players.forEach(function (o) {
+      if (o.tests < 5) return;
+      var sur = norm(o.full).split(' ').filter(Boolean).pop();
+      if (!sur || sur.length < 4) return;
+      var k = soundKey(sur);
+      if (k.length < 2) return;
+      if (!X.sounds.has(k)) X.sounds.set(k, []);
+      X.sounds.get(k).push({ p: o, sur: sur });
+    });
     return X;
   }
 
@@ -174,7 +216,7 @@
   function parse(q, X) {
     var out = { q: q, kind: null, metric: null, players: [], team: null, opp: null, host: null, place: null,
       from: null, to: null, ha: null, n: 20, minInns: null, minWkts: null, asc: false, test: null,
-      notes: [], ignored: [], alts: [] };
+      notes: [], ignored: [], alts: [], heard: [] };
     var s = ' ' + norm(q) + ' ';
     var thisYear = (X && X.thisYear) || new Date().getFullYear();
     function cut(re, fn) {
@@ -283,6 +325,21 @@
             for (var u = a; u < a + len; u++) used[u] = true;
           }
         }
+      }
+      // Nobody found: try each leftover word by sound ("coley" → Kohli), closest
+      // spelling first, then most Tests. The answer says how it read the word.
+      if (!out.players.length) {
+        words.forEach(function (w, k) {
+          if (used[k] || w.length < 4 || out.players.length >= 2) return;
+          var c = X.sounds.get(soundKey(w));
+          if (!c || !c.length) return;
+          c = c.map(function (x) { return { p: x.p, sur: x.sur, d: editDistance(w, x.sur) }; })
+               .filter(function (x) { return Math.abs(x.sur.length - w.length) <= 3; })
+               .sort(function (a, b) { return a.d - b.d || b.p.tests - a.p.tests; });
+          if (!c.length) return;
+          out.players.push(c[0].p); used[k] = true;
+          out.heard.push([w, c[0].p.name]);
+        });
       }
       // "Joe Root": "joe" isn't in "Joseph Edward Root", but it is his first name.
       words.forEach(function (w, k) {
@@ -496,9 +553,10 @@
   function render(X, f, r) {
     var h = '';
     if (r.kind === 'none') {
-      return '<p class="cts-miss">Sorry, I couldn\u2019t read that one. Try a player, a side, a ground or a record, for example:</p>' + examples();
+      return '<p class="cts-miss">Banky couldn\u2019t follow that one. Try a player, a side, a ground or a record, for example:</p>' + examples();
     }
     h += '<div class="cts-read">Showing: <b>' + esc(describe(f) || f.q) + '</b>' +
+      (f.heard.length ? ' <span class="cts-ign">(read ' + f.heard.map(function (x) { return '\u201c' + esc(x[0]) + '\u201d as ' + esc(x[1]); }).join(', ') + ')</span>' : '') +
       (f.ignored.length ? ' <span class="cts-ign">(didn\u2019t use: ' + esc(f.ignored.join(', ')) + ')</span>' : '') + '</div>';
     if (r.kind === 'test') {
       var m = X.D.M[r.k];
@@ -584,7 +642,7 @@
     return '<div class="cts-ex">' + EXAMPLES.map(function (e) { return '<button type="button" data-cts-ex="' + esc(e) + '">' + esc(e) + '</button>'; }).join('') + '</div>';
   }
 
-  var core = { norm: norm, parse: parse, buildIndex: buildIndex, answer: answer, render: render, describe: describe, scorecardPath: scorecardPath };
+  var core = { soundKey: soundKey, norm: norm, parse: parse, buildIndex: buildIndex, answer: answer, render: render, describe: describe, scorecardPath: scorecardPath };
   if (typeof module !== 'undefined' && module.exports) { module.exports = core; return; }
 
   // ── The box (browser only) ──────────────────────────────────────────────
@@ -597,7 +655,13 @@
     var st = document.createElement('style');
     st.textContent = [
       '.cts{max-width:1200px;margin:14px auto 0;padding:0 20px}',
-      '.cts form{display:flex;gap:8px}',
+      '.cts form{display:flex;gap:8px;align-items:center}',
+      '.cts-banky{width:46px;height:48px;flex-shrink:0;object-fit:contain}',
+      '.cts-mic{flex-shrink:0;width:42px;height:42px;border:1px solid var(--border,#e5ddd0);border-radius:50%;background:var(--surface,#fff);color:var(--text2,#555);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}',
+      '.cts-mic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}',
+      '.cts-mic.on{background:var(--accent,#a03020);color:#fff;border-color:var(--accent,#a03020);animation:ctsPulse 1.2s infinite}',
+      '@keyframes ctsPulse{0%,100%{box-shadow:0 0 0 0 rgba(160,48,32,.35)}50%{box-shadow:0 0 0 8px rgba(160,48,32,0)}}',
+      '@media (max-width:480px){.cts-banky{width:36px;height:38px}.cts button[type=submit]{padding:10px 12px}}',
       '.cts input{flex:1;min-width:0;font:inherit;font-size:15px;padding:10px 12px;border:1px solid var(--border,#e5ddd0);border-radius:10px;background:var(--surface,#fff);color:var(--text,#1a1e26)}',
       '.cts input:focus{outline:2px solid var(--accent,#a03020);outline-offset:1px}',
       '.cts button[type=submit]{font:inherit;font-weight:700;padding:10px 16px;border:0;border-radius:10px;background:var(--accent,#a03020);color:#fff;cursor:pointer}',
@@ -643,9 +707,13 @@
   function mount() {
     var nav = document.querySelector('nav[data-ct-nav="primary"]');
     var box = document.createElement('section');
-    box.className = 'cts'; box.setAttribute('aria-label', 'Ask the stats');
-    box.innerHTML = '<form role="search"><input type="search" name="q" maxlength="200" autocomplete="off" ' +
-      'placeholder="Ask the stats, e.g. Root runs in Australia since 2015" aria-label="Ask the stats">' +
+    box.className = 'cts'; box.setAttribute('aria-label', 'Ask Banky');
+    var Rec = root.SpeechRecognition || root.webkitSpeechRecognition;
+    box.innerHTML = '<form role="search"><img class="cts-banky" src="/comics/banky.webp" alt="Banky" width="46" height="48">' +
+      '<input type="search" name="q" maxlength="200" autocomplete="off" ' +
+      'placeholder="Ask Banky, e.g. Root runs in Australia" aria-label="Ask Banky a stats question">' +
+      (Rec ? '<button type="button" class="cts-mic" aria-label="Ask out loud" title="Ask out loud">' +
+        '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>' : '') +
       '<button type="submit">Ask</button></form><div class="cts-out" hidden aria-live="polite"></div>';
     if (nav && nav.parentNode) nav.parentNode.insertBefore(box, nav.nextSibling);
     else document.body.insertBefore(box, document.body.firstChild);
@@ -669,6 +737,35 @@
       });
     }
     box.querySelector('form').addEventListener('submit', function (e) { e.preventDefault(); run(input.value); });
+
+    // Spoken questions: the browser's speech recognition, words shown as they come.
+    var mic = box.querySelector('.cts-mic'), rec = null;
+    if (mic && Rec) {
+      mic.addEventListener('click', function () {
+        if (rec) { rec.stop(); return; }
+        rec = new Rec();
+        rec.lang = navigator.language || 'en-GB';
+        rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
+        var said = '';
+        rec.onresult = function (e) {
+          said = Array.prototype.map.call(e.results, function (r) { return r[0].transcript; }).join(' ');
+          input.value = said;
+        };
+        rec.onerror = function (e) {
+          if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+            outEl.hidden = false; outEl.innerHTML = '<p class="cts-miss">Banky can\u2019t hear you: the microphone isn\u2019t allowed for this site. You can allow it in your browser\u2019s settings, or type the question.</p>';
+          }
+        };
+        rec.onend = function () {
+          mic.classList.remove('on'); mic.setAttribute('aria-label', 'Ask out loud'); rec = null;
+          if (said.trim()) run(said);
+        };
+        mic.classList.add('on'); mic.setAttribute('aria-label', 'Stop listening');
+        input.value = ''; input.placeholder = 'Listening\u2026';
+        try { rec.start(); } catch (err) { rec = null; mic.classList.remove('on'); }
+        setTimeout(function () { input.placeholder = 'Ask Banky, e.g. Root runs in Australia'; }, 4000);
+      });
+    }
     outEl.addEventListener('click', function (e) {
       var ex = e.target.closest('[data-cts-ex]');
       if (ex) { run(ex.getAttribute('data-cts-ex')); return; }
