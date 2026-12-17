@@ -917,13 +917,44 @@
       return k && n.indexOf(' ' + k + ' ') >= 0;
     });
   }
-  function renderFun(it) {
+  // A story is close to a live Yorker question when it shares three or more
+  // of the question's words (half of them or more), or names one of its
+  // options (by last word) and shares a word of the question. Stories are
+  // long, so the short-question rule in yorkerMatch would hide too many.
+  function storyNearYorker(text, live) {
+    if (!text || !live || !live.length) return null;
+    var R = contentWords(text);
+    // Names in the story, by sound, so "Muralitharan" meets "M Muralidaran".
+    var keys = (String(text).match(/[A-Z][a-z]{3,}/g) || []).map(soundKey);
+    for (var i = 0; i < live.length; i++) {
+      var Q = contentWords(live[i] && live[i].question);
+      var shared = R.filter(function (w) { return Q.indexOf(w) >= 0; }).length;
+      if (shared >= 3 && shared / Q.length >= 0.5) return live[i];
+      var named = (live[i].options || []).some(function (o) {
+        var last = String(o).trim().split(/\s+/).pop() || '';
+        if (!/^[A-Z][a-z]{3,}$/.test(last) || /^(Test|Tests|Cricket|Town|City)$/.test(last)) return false;
+        var k = soundKey(last);
+        return keys.some(function (x) { return x === k || (k.length >= 5 && editDistance(x, k) <= 1); });
+      });
+      if (named && shared >= 1) return live[i];
+    }
+    return null;
+  }
+  // A true story under a fun answer: source named in plain text, never linked
+  // (IJ, 2026-12-17). Hidden while it is close to a live Yorker question.
+  function renderTrue(tr, live) {
+    if (!tr || !tr.text) return '';
+    if (storyNearYorker(tr.text, live)) return '';
+    return '<p class="cts-true"><strong>True story:</strong> ' + esc(tr.text) +
+      (tr.source ? ' <span class="cts-src">Source: ' + esc(tr.source) + '</span>' : '') + '</p>';
+  }
+  function renderFun(it, live) {
     var st = it.story, link = '';
     if (st && st.href && /^\/(?!\/)/.test(st.href)) {
       link = '<p class="cts-note"><a href="' + esc(st.href) + '">' +
         (st.href === '/' ? 'Go to the homepage' : 'Read: ' + esc(st.title || 'the story')) + ' \u2192</a></p>';
     }
-    return '<p class="cts-wink">' + esc(it.answer) + '</p>' + link;
+    return '<p class="cts-wink">' + esc(it.answer) + '</p>' + renderTrue(it.true, live) + link;
   }
   function renderSerious(sv) {
     var t = esc(sv && sv.text || '');
@@ -931,10 +962,12 @@
       var host = sv.link.replace(/^https:\/\//, '').replace(/\/$/, '');
       t = t.replace(esc(host), '<a href="' + esc(sv.link) + '" rel="noopener" target="_blank">' + esc(host) + '</a>');
     }
-    return '<p class="cts-serious">' + t + '</p>';
+    // The helpline line always comes first; the story sits under it, with no source and no link.
+    var story = sv && sv.story && sv.story.text ? '<p class="cts-true cts-hope">True story: ' + esc(sv.story.text) + '</p>' : '';
+    return '<p class="cts-serious">' + t + '</p>' + story;
   }
 
-  var core = { hasContactDetails: hasContactDetails, funMatch: funMatch, funWords: funWords, isSerious: isSerious, renderFun: renderFun, renderSerious: renderSerious, heldLine: heldLine, capPerType: capPerType, yorkerMatch: yorkerMatch, renderWink: renderWink, WINKS: WINKS, isPastEdition: isPastEdition, isLiveEdition: isLiveEdition, looksLikeStats: looksLikeStats, keywordItems: keywordItems, keywordSearch: keywordSearch, renderKeywords: renderKeywords, soundKey: soundKey, norm: norm, parse: parse, buildIndex: buildIndex, answer: answer, render: render, describe: describe, scorecardPath: scorecardPath };
+  var core = { hasContactDetails: hasContactDetails, funMatch: funMatch, funWords: funWords, isSerious: isSerious, renderFun: renderFun, renderSerious: renderSerious, renderTrue: renderTrue, storyNearYorker: storyNearYorker, heldLine: heldLine, capPerType: capPerType, yorkerMatch: yorkerMatch, renderWink: renderWink, WINKS: WINKS, isPastEdition: isPastEdition, isLiveEdition: isLiveEdition, looksLikeStats: looksLikeStats, keywordItems: keywordItems, keywordSearch: keywordSearch, renderKeywords: renderKeywords, soundKey: soundKey, norm: norm, parse: parse, buildIndex: buildIndex, answer: answer, render: render, describe: describe, scorecardPath: scorecardPath };
   if (typeof module !== 'undefined' && module.exports) { module.exports = core; return; }
 
   // ── The box (browser only) ──────────────────────────────────────────────
@@ -988,6 +1021,8 @@
       '.cts-close{float:right;border:0;background:none;font-size:18px;line-height:1;cursor:pointer;color:var(--text3,#888)}',
       '.cts-wink{font-size:17px;font-family:\'Source Serif 4\',Georgia,serif;font-style:italic;margin:4px 0 8px}',
       '.cts-serious{font-size:16px;line-height:1.5;margin:4px 0}',
+      '.cts-true{font-size:14px;line-height:1.5;margin:6px 0 8px;opacity:.85}',
+      '.cts-true .cts-src{font-size:12px;opacity:.75;white-space:nowrap}',
       '.cts-sub{font-size:13px;color:var(--text2,#555);margin:0 0 8px;padding:8px 10px;background:var(--surface2,#f5f0ea);border-radius:8px}',
       '.cts.cts-page{margin:0 auto;padding:0}.cts.cts-page .cts-banky{display:none}'
     ].join('\n');
@@ -1247,7 +1282,7 @@
         }
         var hit = !STORIES && funMatch(q, fun.items);
         if (hit) {
-          outEl.innerHTML = close + renderFun(hit);
+          outEl.innerHTML = close + renderFun(hit, live);
           if (!fromUrl) logQuestion(q, { kind: 'fun' });
           setAsk(q);
           return;

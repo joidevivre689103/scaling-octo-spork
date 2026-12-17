@@ -294,3 +294,49 @@ test('a fun answer links only to our own pages', () => {
   assert.doesNotMatch(S.renderFun({ answer: 'x', story: { href: 'https://evil.example/', title: 'x' } }), /href/);
   assert.doesNotMatch(S.renderFun({ answer: 'x', story: { href: '//evil.example/', title: 'x' } }), /href/);
 });
+
+test('true stories: plain-text source, never a link, never from Cricinfo or the ICC', () => {
+  const withTrue = FUN.items.filter((it) => it.true);
+  assert.equal(withTrue.length, 29);
+  withTrue.forEach((it) => {
+    assert.ok(it.true.text && it.true.source, `#${it.id}`);
+    assert.doesNotMatch(it.true.sourceUrl, /cricinfo|espn|icc-cricket/i, `#${it.id}`);
+    const h = S.renderTrue(it.true, []);
+    assert.match(h, /True story:/);
+    assert.match(h, /Source: /);
+    assert.doesNotMatch(h, /<a |href/, `#${it.id}`);
+    assert.doesNotMatch(h, /https?:/, `#${it.id}`);
+  });
+  // The fun answer still links only to our own story, if it has one.
+  const one = S.renderFun(FUN.items[0], []);
+  assert.equal((one.match(/href=/g) || []).length, 1);
+  assert.match(one, /href="\/a\//);
+});
+
+test('a true story is hidden while it is close to a live Yorker question', () => {
+  const live = [{ question: 'Who has taken more Test wickets?', options: ['M Muralidaran', 'SK Warne', 'JM Anderson'] }];
+  const murali = FUN.items.find((it) => it.id === 46).true;   // spelled Muralitharan in the story
+  const warne = FUN.items.find((it) => it.id === 2).true;
+  const cook = FUN.items.find((it) => it.id === 1).true;
+  assert.ok(S.storyNearYorker(murali.text, live));
+  assert.ok(S.storyNearYorker(warne.text, live));
+  assert.equal(S.storyNearYorker(cook.text, live), null);
+  assert.equal(S.renderTrue(murali, live), '');
+  assert.match(S.renderTrue(cook, live), /Alastair Cook/);
+  // A short question's two common words alone don't hide a story.
+  const short = [{ question: 'Who has played more Tests?', options: ['Mominul Haque', 'Azhar Ali', 'RW Marsh'] }];
+  assert.equal(S.storyNearYorker(FUN.items.find((it) => it.id === 50).true.text, short), null);
+  // Common words in an option ("Out, but only in a Test") are not names.
+  const laws = [{ question: 'The ball touches the stumps, but neither bail falls. Under the Laws today, the batter is:', options: ['Not out', 'Out bowled', 'Out, but only in a Test'] }];
+  assert.equal(S.storyNearYorker(FUN.items.find((it) => it.id === 10).true.text, laws), null);
+  assert.equal(S.storyNearYorker(cook.text, []), null);
+});
+
+test('the support line: helpline first, then the true story, with no other link', () => {
+  const h = S.renderSerious(FUN.serious);
+  assert.ok(h.indexOf('findahelpline') < h.indexOf('True story'));
+  assert.match(h, /33 miners/);
+  assert.equal((h.match(/href=/g) || []).length, 1);
+  assert.doesNotMatch(h, /Source:|wikipedia/i);
+  assert.doesNotMatch(FUN.serious.story.text, /suicid|die\b|dead/i);
+});

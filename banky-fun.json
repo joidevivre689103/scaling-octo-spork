@@ -1,5 +1,5 @@
 {
- "_about": "Banky's fun answers (IJ, 2026-12-17), read by /ct-search.js on every Ask Banky box. Each answer was approved by IJ. The serious line (a short line of hope and a helpline link) shows only for clear, first-person words about wanting to die or hurt oneself; those questions get no results and are never logged. A daily scheduled task reads new stories against these questions and opens a PR to change a story link (or, rarely, an answer); merging is the approval. storiesCheckedThrough = the highest story number (/a/<n>/) already checked.",
+ "_about": "Banky's fun answers (IJ, 2026-12-17), read by /ct-search.js on every Ask Banky box. Each answer was approved by IJ. The serious line (a short line of hope and a helpline link) shows only for clear, first-person words about wanting to die or hurt oneself; those questions get no results and are never logged. A daily scheduled task reads new stories against these questions and opens a PR to change a story link (or, rarely, an answer); merging is the approval. storiesCheckedThrough = the highest story number (/a/<n>/) already checked. Items may carry a `true` story {text, source, sourceUrl}: shown as 'True story:' with the source named in plain text, never linked (sourceUrl is for our own checking). serious.story shows under the helpline line with no source and no link.",
  "storiesCheckedThrough": 60,
  "serious": {
   "text": "You matter, and hard times do pass. You don't have to face this alone: findahelpline.com lists free, confidential helplines in your country. If you're in danger right now, please call your local emergency number.",
@@ -34,7 +34,11 @@
    "cutting myself",
    "i cant go on",
    "i can't go on"
-  ]
+  ],
+  "story": {
+   "text": "In 2010, 33 miners were trapped deep underground in Chile. For 17 days nobody knew they were alive. Then they sent a note up on a rescue drill: “We are well in the shelter, the 33 of us.” Once that message got through, help could reach them, and every one of them came home.",
+   "sourceUrl": "https://en.wikipedia.org/wiki/2010_Copiap%C3%B3_mining_accident"
+  }
  },
  "items": [
   {
@@ -50,6 +54,11 @@
    "story": {
     "href": "/a/49/",
     "title": "Keeping the faith"
+   },
+   "true": {
+    "text": "In August 2010 Alastair Cook had made 106 runs in eight innings and was close to being dropped. He made 110 at The Oval, then 766 runs in that winter's Ashes, and England won in Australia.",
+    "source": "Wikipedia",
+    "sourceUrl": "https://en.wikipedia.org/wiki/2010%E2%80%9311_Ashes_series"
    }
   },
   {
@@ -64,6 +73,11 @@
    "story": {
     "href": "/a/47/",
     "title": "AvRate, part two: what does a wicket cost?"
+   },
+   "true": {
+    "text": "Shane Warne's first Test, Sydney 1992: 45 overs, 1 wicket for 150 runs. He finished with 708 Test wickets.",
+    "source": "cricket.com.au",
+    "sourceUrl": "https://www.cricket.com.au/videos/2961126/famous-test-debut-warne-does-it-tough-against-india"
    }
   },
   {
@@ -85,7 +99,12 @@
     "nerves before batting"
    ],
    "answer": "Everyone does. Take guard, count the fielders slowly, and remember the bowler is nervous too. He's just better at hiding it.",
-   "story": null
+   "story": null,
+   "true": {
+    "text": "Sachin Tendulkar was 16 when he walked out in Karachi in 1989 to face Imran, Wasim and a debutant Waqar. He made 15. It got better.",
+    "source": "Scroll.in",
+    "sourceUrl": "https://scroll.in/field/821616/"
+   }
   },
   {
    "id": 5,
@@ -99,6 +118,11 @@
    "story": {
     "href": "/a/49/",
     "title": "Keeping the faith"
+   },
+   "true": {
+    "text": "Australia dropped Steve Waugh in 1991. His replacement was his twin, Mark, who made 138 on debut. Steve came back and captained Australia.",
+    "source": "cricket.com.au",
+    "sourceUrl": "https://www.cricket.com.au/news/3280088/steve-mark-waugh-greatest-xi-innings"
    }
   },
   {
@@ -110,7 +134,12 @@
     "out for a duck"
    ],
    "answer": "A golden duck is still gold. Walk off slowly so it looks like you meant it.",
-   "story": null
+   "story": null,
+   "true": {
+    "text": "Marvan Atapattu made five ducks and one single in his first six Test innings. He went on to score six double hundreds.",
+    "source": "Wikipedia",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Marvan_Atapattu"
+   }
   },
   {
    "id": 7,
@@ -162,7 +191,12 @@
     "bowl quicker"
    ],
    "answer": "Run in quicker, grunt louder, and stare at the batter afterwards. Only one of those adds pace, but they all feel great.",
-   "story": null
+   "story": null,
+   "true": {
+    "text": "Shoaib Akhtar bowled the fastest ball on record, 161.3 km/h, at Cape Town in 2003. The batter, Nick Knight, survived it.",
+    "source": "Guinness World Records",
+    "sourceUrl": "https://guinnessworldrecords.com/world-records/fastest-bowl-of-a-cricket-ball"
+   }
   },
   {
    "id": 11,
@@ -176,6 +210,11 @@
    "story": {
     "href": "/a/17/",
     "title": "If we now call batsmen batters what about 12th man, third man and night watchman?"
+   },
+   "true": {
+    "text": "Gary Pratt hadn't played a first-class game all season. On as a substitute fielder at Trent Bridge in 2005, he ran out Australia's captain and ended up on England's victory bus.",
+    "source": "Wikipedia",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Gary_Pratt"
    }
   },
   {
@@ -190,6 +229,11 @@
    "story": {
     "href": "/a/53/",
     "title": "Winning Well"
+   },
+   "true": {
+    "text": "In the 2003 World Cup semi-final the umpire gave Adam Gilchrist not out. He walked anyway.",
+    "source": "Dawn",
+    "sourceUrl": "https://www.dawn.com/news/amp/88454"
    }
   },
   {
@@ -203,6 +247,11 @@
    "story": {
     "href": "/a/15/",
     "title": "Is a century equivalent to a 5 wicket haul?"
+   },
+   "true": {
+    "text": "Why choose? In Bombay in 1980 Ian Botham made 114 and took 13 wickets, the first to score a hundred and take ten in one Test.",
+    "source": "Guinness World Records",
+    "sourceUrl": "https://www.guinnessworldrecords.com/world-records/382476-first-player-to-score-a-century-and-take-10-wickets-in-a-test-match"
    }
   },
   {
@@ -214,7 +263,12 @@
     "rain stopped play"
    ],
    "answer": "Rain is cricket's way of making you love the sun. Put the kettle on and read an old story.",
-   "story": null
+   "story": null,
+   "true": {
+    "text": "Rain washed out the Melbourne Test in January 1971, so the teams played a one-day game instead. It became the first ODI.",
+    "source": "Wikipedia",
+    "sourceUrl": "https://en.wikipedia.org/wiki/MCC_tour_of_Australia_in_1970%E2%80%9371"
+   }
   },
   {
    "id": 15,
@@ -224,7 +278,12 @@
     "why does my team always lose"
    ],
    "answer": "Every great side started by losing. Keep cheering; Banky's heard it helps.",
-   "story": null
+   "story": null,
+   "true": {
+    "text": "New Zealand waited 26 years and 45 Tests for their first win. It came at Eden Park in 1956, and offices closed so people could watch.",
+    "source": "NZHistory",
+    "sourceUrl": "https://nzhistory.govt.nz/page/new-zealand-cricket-team-achieves-its-first-ever-test-victory-defeating-the-west-indies"
+   }
   },
   {
    "id": 16,
@@ -235,7 +294,12 @@
     "why do Tests end in draws"
    ],
    "answer": "A draw is five days of two sides refusing to give in. That's not boring. That's stubbornness, and it's beautiful.",
-   "story": null
+   "story": null,
+   "true": {
+    "text": "Johannesburg 1995: Mike Atherton batted 643 minutes for 185 not out, and Jack Russell stayed with him, to save the Test. People still call it one of the great innings.",
+    "source": "Sky Sports",
+    "sourceUrl": "https://www.skysports.com/cricket/news/12123/11916380/mike-athertons-185no-how-england-openers-marathon-knock-saved-johannesburg-test"
+   }
   },
   {
    "id": 17,
@@ -260,6 +324,11 @@
    "story": {
     "href": "/a/37/",
     "title": "No more GOAT, only GILT"
+   },
+   "true": {
+    "text": "Don Bradman needed four runs in his last innings to average 100. He was out second ball for 0, and finished on 99.94.",
+    "source": "cricket.com.au",
+    "sourceUrl": "https://www.cricket.com.au/news/3287113"
    }
   },
   {
@@ -332,7 +401,12 @@
     "why is it five days"
    ],
    "answer": "Slow is the point. It's called a Test because it tests your patience too.",
-   "story": null
+   "story": null,
+   "true": {
+    "text": "The Durban Test of 1939 was meant to go on until there was a result. After ten days England had to stop and catch their boat home, 42 runs short. It was a draw.",
+    "source": "Wikipedia",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Timeless_Test"
+   }
   },
   {
    "id": 25,
@@ -359,6 +433,11 @@
    "story": {
     "href": "/a/55/",
     "title": "Amma's Rich Christmas Cake"
+   },
+   "true": {
+    "text": "Headingley 1981: England followed on, bookmakers offered 500 to 1, then Botham made 149 not out and Willis took 8 for 43. England won by 18 runs.",
+    "source": "Sunday Territorian",
+    "sourceUrl": "https://www.pressreader.com/australia/sunday-territorian/20140105/282930973201172"
    }
   },
   {
@@ -421,7 +500,12 @@
     "indoor cricket"
    ],
    "answer": "Soft ball, tape over the light switches, and agree that hitting the sofa is out.",
-   "story": null
+   "story": null,
+   "true": {
+    "text": "Young Don Bradman practised alone, hitting a golf ball against the family water tank with a stump.",
+    "source": "Australian Dictionary of Biography",
+    "sourceUrl": "https://adb.anu.edu.au/biography/bradman-sir-donald-george-don-32376"
+   }
   },
   {
    "id": 33,
@@ -466,7 +550,12 @@
     "exhausted"
    ],
    "answer": "Even the best fast bowlers need a rest between spells. Take yours.",
-   "story": null
+   "story": null,
+   "true": {
+    "text": "Hanif Mohammad batted 970 minutes, more than 16 hours, for 337 to save a Test at Bridgetown in 1958. Still the longest Test innings.",
+    "source": "Wikipedia",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Hanif_Mohammad"
+   }
   },
   {
    "id": 37,
@@ -476,7 +565,12 @@
     "today was rubbish"
    ],
    "answer": "Bad days are like bad sessions: they end, and tomorrow there's a new ball.",
-   "story": null
+   "story": null,
+   "true": {
+    "text": "Kolkata 2001: India followed on 274 behind, then Laxman and Dravid batted all of day four and India won by 171 runs.",
+    "source": "Wikipedia",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Second_Test,_2000%E2%80%9301_Border%E2%80%93Gavaskar_Trophy"
+   }
   },
   {
    "id": 38,
@@ -504,6 +598,11 @@
    "story": {
     "href": "/a/52/",
     "title": "Meeting Farokh Engineer"
+   },
+   "true": {
+    "text": "The real Ashes urn, about 10 cm tall, stays in the museum at Lord's whoever wins. The winners lift a crystal copy.",
+    "source": "Lord's",
+    "sourceUrl": "https://www.lords.org/lords/news-stories/ashes-urn-to-travel-to-australia-for-state-library"
    }
   },
   {
@@ -514,7 +613,12 @@
     "watching cricket in Australia"
    ],
    "answer": "Hat, sunscreen and a good comeback for the crowd's banter. The sun gets to the ground before you do.",
-   "story": null
+   "story": null,
+   "true": {
+    "text": "On Boxing Day 2025, 94,199 people filled the MCG, the biggest crowd for a day of Test cricket.",
+    "source": "MCG",
+    "sourceUrl": "https://www.mcg.org.au/news/2025/december/mcg-sets-new-all-time-cricket-attendance-record"
+   }
   },
   {
    "id": 41,
@@ -527,6 +631,11 @@
    "story": {
     "href": "/a/53/",
     "title": "Winning Well"
+   },
+   "true": {
+    "text": "Chennai (then Madras), 1986: India and Australia tied, only the second tied Test ever. Bring water; it was famously hot.",
+    "source": "Wikipedia",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Tied_Test"
    }
   },
   {
@@ -563,7 +672,12 @@
     "watching cricket in New Zealand"
    ],
    "answer": "Four seasons in one day, sometimes in one session. Layers, a flask and a seat out of the wind.",
-   "story": null
+   "story": null,
+   "true": {
+    "text": "Wellington's Basin Reserve sits in the middle of a big roundabout, and it's the only cricket ground on New Zealand's heritage list.",
+    "source": "Wikipedia",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Basin_Reserve"
+   }
   },
   {
    "id": 45,
@@ -573,7 +687,12 @@
     "watching cricket in Pakistan"
    ],
    "answer": "Come hungry. Visitors are fed very well, and the crowds cheer good cricket from either side.",
-   "story": null
+   "story": null,
+   "true": {
+    "text": "Karachi 2000: England won in near darkness, Pakistan's first Test defeat at the National Stadium in 35 matches.",
+    "source": "Wikipedia",
+    "sourceUrl": "https://en.wikipedia.org/wiki/English_cricket_team_in_Pakistan_in_2000%E2%80%9301"
+   }
   },
   {
    "id": 46,
@@ -583,7 +702,12 @@
     "watching cricket in Sri Lanka"
    ],
    "answer": "Humidity like a warm towel, spin from the first morning, and the fort at Galle for a view of the sea.",
-   "story": null
+   "story": null,
+   "true": {
+    "text": "Galle 2010: Muttiah Muralitharan took his 800th Test wicket with the last ball he ever bowled in Tests.",
+    "source": "RNZ",
+    "sourceUrl": "https://www.rnz.co.nz/news/sport/38314/live-sport"
+   }
   },
   {
    "id": 47,
@@ -593,7 +717,12 @@
     "watching cricket in Bangladesh"
    ],
    "answer": "Expect heat, turn and a crowd that cheers every run. Bring a hand fan.",
-   "story": null
+   "story": null,
+   "true": {
+    "text": "In Bangladesh's first Test, Dhaka 2000, Aminul Islam made 145.",
+    "source": "The Daily Star",
+    "sourceUrl": "https://www.thedailystar.net/node/1992421"
+   }
   },
   {
    "id": 48,
@@ -603,7 +732,12 @@
     "watching cricket in Zimbabwe"
    ],
    "answer": "Harare Sports Club is one of the prettiest grounds anywhere. Pack a hat and save a day for Victoria Falls.",
-   "story": null
+   "story": null,
+   "true": {
+    "text": "In Zimbabwe's first Test, Harare 1992, captain Dave Houghton made 121 and they held India to a draw.",
+    "source": "Wikipedia",
+    "sourceUrl": "https://en.wikipedia.org/wiki/David_Houghton_(cricketer)"
+   }
   },
   {
    "id": 49,
@@ -613,7 +747,12 @@
     "watching cricket in Ireland"
    ],
    "answer": "A raincoat, an umbrella and a spare raincoat. The welcome makes up for all of it.",
-   "story": null
+   "story": null,
+   "true": {
+    "text": "Malahide 2018, Ireland's first Test: Kevin O'Brien made Ireland's first Test hundred.",
+    "source": "RTÉ",
+    "sourceUrl": "https://www.rte.ie/sport/cricket/2018/0514/963536-obrien-hits-historic-tonne-to-keep-ireland-fighting/"
+   }
   },
   {
    "id": 50,
@@ -623,7 +762,12 @@
     "watching cricket in Afghanistan"
    ],
    "answer": "Check the fixtures first: their home Tests have been played in India and the UAE. Then pack for heat and watch the spinners.",
-   "story": null
+   "story": null,
+   "true": {
+    "text": "Afghanistan's home Tests have been played abroad. Their first Test win, over Ireland in 2019, came at Dehradun in India.",
+    "source": "RTÉ",
+    "sourceUrl": "https://www.rte.ie/sport/cricket/2019/0318/1037079-afghanistan-earn-a-first-ever-test-win-against-ireland/"
+   }
   },
   {
    "id": 51,
@@ -702,7 +846,12 @@
     "Banky's age"
    ],
    "answer": "I stopped counting at 99.94.",
-   "story": null
+   "story": null,
+   "true": {
+    "text": "Banky's not telling. Wilfred Rhodes played a Test at 52, the oldest ever.",
+    "source": "Wikipedia",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Wilfred_Rhodes"
+   }
   },
   {
    "id": 58,
