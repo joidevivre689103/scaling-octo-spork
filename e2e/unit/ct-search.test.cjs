@@ -155,3 +155,199 @@ test('keyword fallback: players, stories, series, pages', () => {
   const html = S.renderKeywords(S.keywordSearch(items, '<script>bazball'));
   assert.ok(!/<script>/.test(html)); assert.match(html, /Stories/);
 });
+
+// ── Live Yorker guard (IJ, 2026-12-17) ──────────────────────────────────────
+// Questions from the December 2026 edition.
+const LIVE = [
+  { question: 'Who has taken more Test wickets?', options: ['M Muralidaran', 'SK Warne', 'JM Anderson'], correctIndex: 0 },
+  { question: 'Which spinner took 10 wickets in the match as South Africa beat Australia by 176 runs at the end of October?', options: ['a', 'b', 'c'], correctIndex: 0 },
+  { question: 'How many Test hundreds did BC Lara score?', options: ['34', '32', '36'], correctIndex: 0 },
+  { question: 'What is the Samoan form of cricket that Ross Taylor grew up playing?', options: ['Kilikiti', 'b', 'c'], correctIndex: 0 },
+  { question: 'After Nasser Hussain won the toss and bowled at the Gabba in November 2002, by how many runs did England lose?', options: ['384', 'b', 'c'], correctIndex: 0 },
+  { question: 'New Zealand beat India by 8 wickets in October 2024, despite India making 462 in their second innings. What did India make in their first?', options: ['46', 'b', 'c'], correctIndex: 0 },
+];
+
+test('a live Yorker question, as asked or reworded, is caught', () => {
+  LIVE.forEach((q) => assert.ok(S.yorkerMatch(q.question, LIVE), q.question));
+  ['how many hundreds did Lara score', 'Lara test hundreds', 'Samoan cricket Ross Taylor',
+   'who took 10 wickets when south africa beat australia by 176 runs',
+   'Nasser Hussain Gabba 2002 how many runs did England lose by',
+   'Did Murali or Warne take more wickets', 'Warne v Anderson wickets'].forEach((q) => assert.ok(S.yorkerMatch(q, LIVE), q));
+});
+
+test('ordinary questions are not caught', () => {
+  ['Root runs in Australia since 2015', 'most wickets v India', 'England in India', 'Lyon at Adelaide',
+   'Tendulkar v Australia', 'most hundreds for Pakistan', 'Bazball', 'Warne wickets', 'Anderson wickets in England',
+   'New Zealand in India', 'most runs for India in 2024', ''].forEach((q) => assert.equal(S.yorkerMatch(q, LIVE), null, q));
+  assert.equal(S.yorkerMatch('Lara test hundreds', []), null);
+});
+
+test('the wink: one of several lines, with the way to the Yorker', () => {
+  assert.ok(S.WINKS.length >= 3);
+  const seen = new Set([0, 0.25, 0.5, 0.75, 0.99].map((r) => S.renderWink(r)));
+  assert.ok(seen.size >= 3);
+  seen.forEach((h) => { assert.match(h, /\u{1F609}/u); assert.match(h, /href="\/yorker\.html"/); });
+});
+
+test('live and past editions go by the edition month and the reader\u2019s date', () => {
+  const dec = { published: true, goLive: '2026-12-01' };
+  assert.equal(S.isLiveEdition(dec, '2026-12-17'), true);
+  assert.equal(S.isLiveEdition(dec, '2027-01-01'), false);           // its month is over
+  assert.equal(S.isLiveEdition({ published: true, goLive: '2027-01-01' }, '2026-12-31'), false);
+  assert.equal(S.isLiveEdition({ published: false, goLive: '2026-12-01' }, '2026-12-17'), false);
+  assert.equal(S.isPastEdition({ published: true, goLive: '2026-11-01' }, '2026-12-17'), true);
+  assert.equal(S.isPastEdition(dec, '2026-12-17'), false);           // the live one is never "past"
+  assert.equal(S.isPastEdition({ published: true, goLive: '2027-01-01' }, '2026-12-17'), false);   // not out yet
+});
+
+test('stats-looking questions are spotted for readers without the stats', () => {
+  ['most wickets v India', 'Root runs', 'hundreds at Lords', 'Australia in India', 'Lara centuries'].forEach((q) => assert.ok(S.looksLikeStats(q), q));
+  ['Kohli technique', 'Bazball', 'Christmas cake', 'who kept wicket in the 1983 final', 'a run out'].forEach((q) => assert.ok(!S.looksLikeStats(q), q));
+});
+
+test('past Yorker questions, Googlies and Dispatch issues are searchable, with answers', () => {
+  const items = S.keywordItems(null, {
+    yorker: [{ edition: 'november-2026', editionName: 'Falling Bails, November 2026', question: 'When was the third stump introduced?',
+      options: ['1775', '1744'], answer: '1775', explainer: 'Too many balls passed between two stumps.' }],
+    googlies: [{ date: '2026-12-10', question: 'Who kept wicket in the 1983 final?', options: ['Kirmani', 'More', 'Engineer'], answer: 'Kirmani' }],
+    dispatch: [{ n: 4, title: 'Farokh, Moneyball and a Christmas cake', date: '11 December 2026', text: 'Amma\u2019s rich Christmas cake' }],
+  });
+  const stump = S.keywordSearch(items, 'third stump');
+  assert.equal(stump[0].type, 'yorker');
+  assert.equal(stump[0].href, '/yorker/november-2026/');
+  const html = S.renderKeywords(S.keywordSearch(items, 'kept wicket 1983 final'), false);
+  assert.match(html, /Past Googlies/);
+  assert.match(html, /Answer: Kirmani/);
+  assert.doesNotMatch(html, /href=""/);                              // a Googly has no page of its own
+  assert.equal(S.keywordSearch(items, 'christmas cake')[0].href, '/dispatch/4/');
+});
+
+// ── Stories and past Yorker answers are for subscribers (IJ, 2026-12-17) ────
+test('free readers get a count and a Subscribe link, and nothing when nothing matched', () => {
+  assert.equal(S.heldLine(0, 0), '');
+  assert.match(S.heldLine(1, 0), /Banky found 1 story on that\. <a href="\/subscribe\.html\?from=ask-banky">Subscribe<\/a>/);
+  assert.match(S.heldLine(4, 2), /4 stories and 2 past Yorker questions/);
+  assert.match(S.heldLine(0, 1), /1 past Yorker question on that\. .*to search it\./);
+  assert.match(S.heldLine(4, 2), /to search them\./);
+  const also = S.heldLine(3, 0, true);
+  assert.match(also, /Banky also found 3 stories on that, for subscribers\./);
+  assert.doesNotMatch(also, /href/);
+});
+
+test('subscribers get a link to the same search in the Members\u2019 Archive', () => {
+  const items = S.keywordItems(null, { stories: [{ id: '52', headline: 'Meeting Farokh Engineer', summary: '', body: 'London' }] });
+  const html = S.renderKeywords(S.keywordSearch(items, 'Farokh'), 'found', 'Farokh Engineer');
+  assert.match(html, /href="\/archive\.html\?ask=Farokh%20Engineer"/);
+  assert.doesNotMatch(S.renderKeywords(S.keywordSearch(items, 'Farokh'), 'found', null), /archive\.html/);
+  assert.equal(S.capPerType([{ type: 'a' }, { type: 'a' }, { type: 'b' }], 1).length, 2);
+});
+
+// ── Banky's fun answers and the serious line (IJ, 2026-12-17) ───────────────
+const FUN = require('../../banky-fun.json');
+
+test('banky-fun.json: 61 answers, numbered, each with a question and an answer, links only to our pages', () => {
+  assert.equal(FUN.items.length, 61);
+  FUN.items.forEach((it, i) => {
+    assert.equal(it.id, i + 1);
+    assert.ok(it.q && it.answer, `#${it.id}`);
+    if (it.story) assert.match(it.story.href, /^\/(a\/\d+\/)?$/, `#${it.id}`);
+  });
+  assert.ok(Number.isInteger(FUN.storiesCheckedThrough));
+  assert.ok(!FUN.items.some((it) => /wife|husband|weight|diet/i.test(it.q + ' ' + it.also.join(' '))));
+});
+
+test('a clear match gets the fun answer; anything else is left to Banky as usual', () => {
+  const id = (q) => { const m = S.funMatch(q, FUN.items); return m && m.id; };
+  assert.equal(id("I'm not scoring runs, what should I do?"), 1);
+  assert.equal(id('not scoring runs banky'), 1);
+  assert.equal(id('I need a pick me up'), 26);
+  assert.equal(id('pick-me-up please'), 26);
+  assert.equal(id("I'm going to India. Any tips?"), 41);
+  assert.equal(id('going to india'), 41);
+  assert.equal(id('Thank you Banky'), 61);
+  assert.equal(id('who is the goat'), 18);
+  ['who is root', 'Root average and strike rate', 'how old is anderson', 'weather in adelaide', 'Root runs in Australia',
+   'most wickets v India', 'Lara test hundreds', 'how do I stop fighting with my wife', ''].forEach((q) => assert.equal(id(q), null, q));
+});
+
+test('the support line: only clear first-person words, never cricket talk', () => {
+  const t = FUN.serious.triggers;
+  ['I want to die', 'I wanna die', 'thinking about self-harm', 'I just want to kill myself', "I can't go on", 'I feel suicidal']
+    .forEach((q) => assert.ok(S.isSerious(q, t), q));
+  ['suicidal single', 'a suicide run', 'crowd abuse at the gabba', 'my team is hopeless', 'this rain is killing me',
+   'killer yorker', 'dying to see the final', 'Root runs in Australia', 'how do I bowl faster']
+    .forEach((q) => assert.ok(!S.isSerious(q, t), q));
+  const h = S.renderSerious(FUN.serious);
+  assert.match(h, /href="https:\/\/findahelpline\.com"/);
+  assert.match(h, /You matter/);
+  assert.doesNotMatch(h, /\u{1F609}/u);
+});
+
+test('questions with an email address or a phone number are spotted (never kept)', () => {
+  ['email me at sam@example.com', 'call 98765 43210', '+44 20 7946 0958', '555-123-4567'].forEach((q) => assert.ok(S.hasContactDetails(q), q));
+  ['who took 6 for 9 in Mumbai 2004', 'Root runs since 2015', 'Test number 2650', '1983 final'].forEach((q) => assert.ok(!S.hasContactDetails(q), q));
+});
+
+test('a fun answer links only to our own pages', () => {
+  assert.match(S.renderFun({ answer: 'x', story: { href: '/a/55/', title: 'Cake' } }), /href="\/a\/55\/">Read: Cake/);
+  assert.match(S.renderFun({ answer: 'x', story: { href: '/', title: 'Home page' } }), /Go to the homepage/);
+  assert.doesNotMatch(S.renderFun({ answer: 'x', story: { href: 'https://evil.example/', title: 'x' } }), /href/);
+  assert.doesNotMatch(S.renderFun({ answer: 'x', story: { href: '//evil.example/', title: 'x' } }), /href/);
+});
+
+test('true stories: plain-text source, never a link, never from Cricinfo or the ICC', () => {
+  const withTrue = FUN.items.filter((it) => it.true);
+  assert.equal(withTrue.length, 29);
+  withTrue.forEach((it) => {
+    assert.ok(it.true.text && it.true.source, `#${it.id}`);
+    assert.doesNotMatch(it.true.sourceUrl, /cricinfo|espn|icc-cricket/i, `#${it.id}`);
+    const h = S.renderTrue(it.true, []);
+    assert.match(h, /True story:/);
+    assert.match(h, /Source: /);
+    assert.doesNotMatch(h, /<a |href/, `#${it.id}`);
+    assert.doesNotMatch(h, /https?:/, `#${it.id}`);
+  });
+  // The fun answer still links only to our own story, if it has one.
+  const one = S.renderFun(FUN.items[0], []);
+  assert.equal((one.match(/href=/g) || []).length, 1);
+  assert.match(one, /href="\/a\//);
+});
+
+test('a true story is hidden while it is close to a live Yorker question', () => {
+  const live = [{ question: 'Who has taken more Test wickets?', options: ['M Muralidaran', 'SK Warne', 'JM Anderson'] }];
+  const murali = FUN.items.find((it) => it.id === 46).true;   // spelled Muralitharan in the story
+  const warne = FUN.items.find((it) => it.id === 2).true;
+  const cook = FUN.items.find((it) => it.id === 1).true;
+  assert.ok(S.storyNearYorker(murali.text, live));
+  assert.ok(S.storyNearYorker(warne.text, live));
+  assert.equal(S.storyNearYorker(cook.text, live), null);
+  assert.equal(S.renderTrue(murali, live), '');
+  assert.match(S.renderTrue(cook, live), /Alastair Cook/);
+  // A short question's two common words alone don't hide a story.
+  const short = [{ question: 'Who has played more Tests?', options: ['Mominul Haque', 'Azhar Ali', 'RW Marsh'] }];
+  assert.equal(S.storyNearYorker(FUN.items.find((it) => it.id === 50).true.text, short), null);
+  // Common words in an option ("Out, but only in a Test") are not names.
+  const laws = [{ question: 'The ball touches the stumps, but neither bail falls. Under the Laws today, the batter is:', options: ['Not out', 'Out bowled', 'Out, but only in a Test'] }];
+  assert.equal(S.storyNearYorker(FUN.items.find((it) => it.id === 10).true.text, laws), null);
+  assert.equal(S.storyNearYorker(cook.text, []), null);
+});
+
+test('the support line: helpline first, then the true story, with no other link', () => {
+  const h = S.renderSerious(FUN.serious);
+  assert.ok(h.indexOf('findahelpline') < h.indexOf('True story'));
+  assert.match(h, /33 miners/);
+  assert.equal((h.match(/href=/g) || []).length, 1);
+  assert.doesNotMatch(h, /Source:|wikipedia/i);
+  assert.doesNotMatch(FUN.serious.story.text, /suicid|die\b|dead/i);
+});
+
+test('nothing found: a joke from a few, but never after sad or worried words', () => {
+  const J = FUN.jokes;
+  assert.ok(J.length >= 5);
+  J.forEach((j) => assert.doesNotMatch(j, /wife|husband|drunk|beer|kill|die|dead|stupid|fat/i, j));
+  assert.match(S.missJoke('purple elephants', J, 0), /cts-wink/);
+  assert.notEqual(S.missJoke('purple elephants', J, 0), S.missJoke('purple elephants', J, 0.99));
+  ['my dog died', 'I feel so alone', 'my grandad is in hospital', 'I am scared of the dark', 'help me please', 'I miss her']
+    .forEach((q) => assert.equal(S.missJoke(q, J, 0), '', q));
+  assert.equal(S.missJoke('purple elephants', [], 0), '');
+});

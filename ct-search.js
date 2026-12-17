@@ -21,16 +21,47 @@
  * countries, compare), which are already for subscribers, and it needs their
  * dataset, so it is subscribers only.
  *
- * Questions kept: each search writes { q, understood, kind, at, expireAt } to
- * searchLog/ — the words only, no uid or email, deleted after 90 days by a
- * Firestore TTL policy (firestore.indexes.json in super-fortnight). Readers can't
- * read the log; firestore.rules only lets a signed-in reader add a row of that shape.
+ * Questions kept (IJ, 2026-12-17: never traceable to a reader): a signed-in
+ * reader's question goes to the logAskBanky function, which adds it to a daily
+ * tally, searchLog/<YYYY-MM-DD>: the words, what Banky made of them, and how
+ * many times they were asked that day. No account, email, IP or time of day is
+ * stored, and there is no row per question. Never sent: questions with an email
+ * address or a phone number in them, and anything that set off the support
+ * line. Each day is deleted 90 days on (TTL policy on expireAt).
  *
  * When Banky can't read a question as a stats question, the same box falls
  * back to a keyword search of the site (IJ, 2026-12-17): players (from D.P),
  * published stories (Firestore articles, status 'published'), series and
  * country pages (from /sitemap.xml) and the main pages. So a reader never hits
  * a dead end, and words like "Bazball" find the writing about them.
+ *
+ * The Ask Banky page (/ask-banky.html, IJ 2026-12-17, <script ... data-mode="all">)
+ * is free, but searching the writing stays a subscriber tool, so the Members'
+ * Archive keeps its point (IJ, 2026-12-17): everyone gets players, series and
+ * country pages, the Dispatch (/dispatch/search.json), past Googlies
+ * (config/googliesPast) and the main pages; stories (every story ever
+ * published, as in the Members' Archive) and past Yorker questions with answers
+ * (finished editions; Yorker Archives is for subscribers) are shown only to
+ * subscribers. Anyone else sees how many Banky found and a Subscribe link (no
+ * line at all when nothing matched). Stats answers are for subscribers too.
+ *
+ * Live Yorker (IJ, 2026-12-17): in every Ask Banky box, a question that looks
+ * like one in this month's Yorker gets a cheeky line pointing to the Yorker
+ * instead of an answer, and past Yorker questions or Googlies that look like a
+ * live one are left out of the results. Live = the edition config/currentOracle
+ * points to, published, from its goLive day to the end of that month (reader's
+ * own date). If the edition can't be read, Banky answers as usual.
+ *
+ * Banky's fun answers (IJ, 2026-12-17): /banky-fun.json holds 61 approved
+ * answers to everyday questions ("I'm not scoring runs", "I'm going to India,
+ * any tips?") and a serious line. Every box checks a question in this order:
+ * the serious line (words that suggest someone is struggling: one kind, plain
+ * reply, nothing logged); the live-Yorker wink; a fun answer, only on a clear
+ * match (every word of the question or one of its other phrasings, plus at most
+ * a couple of filler words like "please" or "Banky"); then the normal answer.
+ * The Members' Archive box gets the serious line and the wink, not the fun.
+ * A daily scheduled task reads new stories against the questions and opens a
+ * PR to change a story link; merging is IJ's approval.
  *
  * Data conventions are batting.html's: a player's side is his D.P country, the two
  * sides of a Test come from its players, an innings is one D.S row per (player,
@@ -665,8 +696,9 @@
     ['Every player', '/players.html', 'players list'],
     ['All stories', '/all-stories/', 'stories articles writing']
   ];
-  var KW_ORDER = { player: 0, story: 1, series: 2, country: 3, page: 4 };
-  var KW_LABEL = { player: 'Players', story: 'Stories', series: 'Series', country: 'Countries', page: 'Pages' };
+  var KW_ORDER = { player: 0, story: 1, yorker: 2, googly: 3, dispatch: 4, series: 5, country: 6, page: 7 };
+  var KW_LABEL = { player: 'Players', story: 'Stories', yorker: 'Past Yorker questions', googly: 'Past Googlies',
+    dispatch: 'The Dispatch', series: 'Series', country: 'Countries', page: 'Pages' };
   var titleCase = function (slugText) {
     return slugText.split('-').map(function (w, i) {
       return (i && /^(in|v|and|of|the)$/.test(w)) ? w : w.charAt(0).toUpperCase() + w.slice(1);
@@ -690,6 +722,19 @@
       if (!m) return;
       var label = titleCase(m[2]);
       items.push({ type: m[1], label: m[1] === 'country' ? label + ': Test history' : label, href: u, text: norm(m[2].replace(/-/g, ' ')) });
+    });
+    ((extra && extra.yorker) || []).forEach(function (y) {
+      items.push({ type: 'yorker', label: y.question, href: '/yorker/' + encodeURIComponent(y.edition) + '/', note: y.editionName,
+        summary: 'Answer: ' + y.answer, question: y.question,
+        text: norm(y.question + ' ' + y.options.join(' ') + ' ' + (y.explainer || '')), head: norm(y.question) });
+    });
+    ((extra && extra.googlies) || []).forEach(function (g) {
+      items.push({ type: 'googly', label: g.question, href: '', note: g.date, summary: 'Answer: ' + g.answer, question: g.question,
+        text: norm(g.question + ' ' + (g.options || []).join(' ') + ' ' + (g.note || '')), head: norm(g.question) });
+    });
+    ((extra && extra.dispatch) || []).forEach(function (d) {
+      items.push({ type: 'dispatch', label: 'Issue ' + d.n + ': ' + d.title, href: '/dispatch/' + encodeURIComponent(d.n) + '/', note: d.date,
+        text: norm(d.title + ' ' + (d.text || '')), head: norm(d.title) });
     });
     SITE_PAGES.forEach(function (pg) { items.push({ type: 'page', label: pg[0], href: pg[1], text: norm(pg[0] + ' ' + pg[2]) }); });
     items.forEach(function (it) { it.words = it.text.split(' '); });
@@ -720,22 +765,217 @@
     return out;
   }
 
-  function renderKeywords(hits, alsoNote) {
+  // For readers without a subscription: what Banky found but keeps for subscribers.
+  // also: the stats line above already has the Subscribe link, so no second one.
+  function heldLine(stories, yorkers, also) {
+    if (!stories && !yorkers) return '';
+    var parts = [];
+    if (stories) parts.push(stories + (stories === 1 ? ' story' : ' stories'));
+    if (yorkers) parts.push(yorkers + ' past Yorker question' + (yorkers === 1 ? '' : 's'));
+    if (also) return '<p class="cts-sub">Banky also found ' + parts.join(' and ') + ' on that, for subscribers.</p>';
+    return '<p class="cts-sub">Banky found ' + parts.join(' and ') + ' on that. <a href="/subscribe.html?from=ask-banky">Subscribe</a> to search ' +
+      (stories + yorkers === 1 ? 'it' : 'them') + '.</p>';
+  }
+  // alsoNote: true = under a stats answer; 'found' = the Ask Banky page's own heading.
+  // archiveQ: when given, the Stories list ends with a link to the same search in the Members' Archive.
+  function renderKeywords(hits, alsoNote, archiveQ) {
     if (!hits.length) return '';
     var groups = {};
     hits.forEach(function (it) { (groups[it.type] = groups[it.type] || []).push(it); });
-    var h = alsoNote ? '<p class="cts-miss">Also on the site:</p>'
+    var h = alsoNote === 'found' ? '<p class="cts-miss">Here\u2019s what Banky found on the site:</p>'
+      : alsoNote ? '<p class="cts-miss">Also on the site:</p>'
       : '<p class="cts-miss">Banky couldn\u2019t turn that into a stats question, but here\u2019s what matches on the site:</p>';
     Object.keys(KW_ORDER).forEach(function (t) {
       if (!groups[t]) return;
       h += '<div class="cts-kw"><div class="cts-kw-h">' + KW_LABEL[t] + '</div><ul>' + groups[t].map(function (it) {
-        return '<li><a href="' + esc(it.href) + '">' + esc(it.label) + '</a>' + (it.note ? ' <span class="cts-c">' + esc(it.note) + '</span>' : '') + '</li>';
-      }).join('') + '</ul></div>';
+        return '<li>' + (it.href ? '<a href="' + esc(it.href) + '">' + esc(it.label) + '</a>' : esc(it.label)) +
+          (it.note ? ' <span class="cts-c">' + esc(it.note) + '</span>' : '') +
+          (it.summary ? '<div class="cts-sum">' + esc(it.summary) + '</div>' : '') + '</li>';
+      }).join('') + (t === 'story' && archiveQ ? '<li><a href="/archive.html?ask=' + encodeURIComponent(archiveQ) +
+        '">Search the Members\u2019 Archive for this \u2192</a></li>' : '') + '</ul></div>';
     });
     return h;
   }
 
-  var core = { keywordItems: keywordItems, keywordSearch: keywordSearch, renderKeywords: renderKeywords, soundKey: soundKey, norm: norm, parse: parse, buildIndex: buildIndex, answer: answer, render: render, describe: describe, scorecardPath: scorecardPath };
+  // ── Live Yorker guard ───────────────────────────────────────────────────
+  var YK_GENERIC = new Set(('which whose name named called known first last one two three four five six seven ' +
+    'eight nine ten following these this that there here also team side country game day days month months new old ' +
+    'yorker question answer quiz').split(' '));
+  function ykStem(w) { return (w.length > 4 && /s$/.test(w) && !/ss$/.test(w)) ? w.slice(0, -1) : w; }
+  function contentWords(s) {
+    var out = [];
+    norm(s).split(' ').forEach(function (w) {
+      if (!w || !(w.length >= 3 || /^\d+$/.test(w)) || STOP.has(w) || YK_GENERIC.has(w)) return;
+      w = ykStem(w);
+      if (out.indexOf(w) < 0) out.push(w);
+    });
+    return out;
+  }
+  // live: [{ question, options, correctIndex }]. Returns the live question the
+  // reader's words look like, or null. Close enough = at least half of the
+  // question's own words (two or more), or three or more making up two-thirds
+  // of what the reader typed; a one- or two-word question needs all of its
+  // words. Two common words alone ("wickets India") are not enough.
+  function yorkerMatch(q, live) {
+    var R = contentWords(q);
+    if (!R.length || !live || !live.length) return null;
+    for (var i = 0; i < live.length; i++) {
+      var Q = contentWords(live[i] && live[i].question);
+      if (!Q.length) continue;
+      var shared = R.filter(function (w) { return Q.indexOf(w) >= 0; }).length;
+      if ((Q.length <= 2 && shared === Q.length) ||
+          (shared >= 2 && shared / Q.length >= 0.5) ||
+          (shared >= 3 && shared / R.length >= 0.67)) return live[i];
+      // "Did Anderson or Broad take more wickets?": two of the options named,
+      // plus a word of the question. An option counts when its last word
+      // (a surname, a year, a ground) is in what the reader typed.
+      var named = (live[i].options || []).filter(function (o) {
+        var ow = contentWords(o);
+        return ow.length && R.indexOf(ow[ow.length - 1]) >= 0;
+      }).length;
+      if (named >= 2 && shared >= 1) return live[i];
+    }
+    return null;
+  }
+  var WINKS = [
+    'Nice try \ud83d\ude09 That one\u2019s in this month\u2019s Yorker, so you\u2019ll have to face it yourself.',
+    'Ha! Banky knows that one, and he\u2019s not telling \ud83d\ude09 It\u2019s a Yorker question.',
+    'Straight out of this month\u2019s Yorker? Nice try \ud83d\ude09',
+    'Banky\u2019s keeping a straight bat on that one \ud83d\ude09 You\u2019ll find it in the Yorker.',
+    'No peeking \ud83d\ude09 That\u2019s a Yorker question. Go on, have a go.'
+  ];
+  function renderWink(rand) {
+    var r = typeof rand === 'number' ? rand : Math.random();
+    return '<p class="cts-wink">' + esc(WINKS[Math.floor(r * WINKS.length) % WINKS.length]) + '</p>' +
+      '<p class="cts-note"><a href="/yorker.html">Play this month\u2019s Yorker \u2192</a></p>';
+  }
+  // A finished edition: published, its month before this one.
+  function isPastEdition(ed, today) {
+    var g = String((ed && ed.goLive) || '');
+    return !!(ed && ed.published === true && /^\d{4}-\d{2}-\d{2}$/.test(g) && g.slice(0, 7) < String(today).slice(0, 7));
+  }
+  function isLiveEdition(ed, today) {
+    var g = String((ed && ed.goLive) || '');
+    return !!(ed && ed.published === true && /^\d{4}-\d{2}-\d{2}$/.test(g) && g <= today && g.slice(0, 7) === String(today).slice(0, 7));
+  }
+  // A stats-looking question (for readers without the stats): a metric word or a side.
+  // Single words like "wicket" or "run" are left out: "who kept wicket" isn't a stats question.
+  var STATS_SKIP = { wicket: 1, run: 1, hundred: 1, century: 1, duck: 1, average: 1, avg: 1, tests: 1, matches: 1, caps: 1, appearances: 1 };
+  function looksLikeStats(q) {
+    var n = ' ' + norm(q) + ' ';
+    return METRICS.some(function (m) { return !STATS_SKIP[m[0]] && n.indexOf(' ' + m[0] + ' ') >= 0; }) ||
+      ALIASES.some(function (a) { return a[0].length > 3 && n.indexOf(' ' + a[0] + ' ') >= 0; });
+  }
+
+  function capPerType(hits, n) {
+    var count = {};
+    return hits.filter(function (it) { count[it.type] = (count[it.type] || 0) + 1; return count[it.type] <= n; });
+  }
+
+  // ── Banky's fun answers and the serious line ─────────────────────────────
+  var FUN_STOP = new Set(('i im ive id me my mine a an the to do does did should what whats how is it its any are am ' +
+    'be been of for on in at and or with this that can could would will just so if there here some get got about ' +
+    'all when where why which need want tip tips any').split(' '));
+  var FUN_FILLER = new Set(('banky please help advice today tonight again lately recently anymore more now who ' +
+    'really mate guys so much very ever pls plz hey hi hello').split(' '));
+  var FUN_SPELL = { favorite: 'favourite', color: 'colour', traveling: 'travelling' };
+  function funWords(s) {
+    var out = [];
+    norm(String(s || '').replace(/-/g, ' ')).split(' ').forEach(function (w) {
+      if (!w || FUN_STOP.has(w)) return;
+      w = ykStem(FUN_SPELL[w] || w);
+      if (out.indexOf(w) < 0) out.push(w);
+    });
+    return out;
+  }
+  // The fun answer whose question (or one of its other phrasings) the reader
+  // asked, word for word give or take a couple of filler words; else null.
+  function funMatch(q, items) {
+    var R = funWords(q);
+    if (!R.length || !items) return null;
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i], phr = [it.q].concat(it.also || []);
+      for (var j = 0; j < phr.length; j++) {
+        var P = funWords(phr[j]);
+        if (!P.length || P.some(function (w) { return R.indexOf(w) < 0; })) continue;
+        var extra = R.filter(function (w) { return P.indexOf(w) < 0; });
+        if (extra.length <= 2 && extra.every(function (w) { return FUN_FILLER.has(w); })) return it;
+      }
+    }
+    return null;
+  }
+  // An email address, or 7+ digits in one run (a phone number): such questions are never kept.
+  function hasContactDetails(q) {
+    var s = String(q || '');
+    if (/[^\s@]+@[^\s@]+\.[a-z]{2,}/i.test(s)) return true;
+    return (s.match(/\+?\d[\d\s().-]{5,}\d/g) || []).some(function (r) { return (r.match(/\d/g) || []).length >= 7; });
+  }
+  function isSerious(q, triggers) {
+    var n = ' ' + norm(String(q || '').replace(/-/g, ' ')) + ' ';
+    return (triggers || []).some(function (t) {
+      var k = norm(String(t).replace(/-/g, ' '));
+      return k && n.indexOf(' ' + k + ' ') >= 0;
+    });
+  }
+  // When Banky finds nothing at all he tells a joke (IJ, 2026-12-17), but not
+  // after words that sound sad or worried: a joke there could hurt.
+  var GENTLE = /\b(die[sd]?|dying|dead|death|funeral|passed away|grie[fv]\w*|sick|ill|hospital|cancer|hurt\w*|scared|afraid|frighten\w*|alone|lonely|sad|crying|cry|depress\w*|anxi\w*|help me|lost my|divorce|bull(y|ied|ying)|abus\w*|miss (him|her|them))\b/i;
+  function missJoke(q, jokes, r) {
+    if (!jokes || !jokes.length || GENTLE.test(String(q || ''))) return '';
+    r = r == null ? Math.random() : r;
+    return '<p class="cts-wink">' + esc(jokes[Math.floor(r * jokes.length) % jokes.length]) + '</p>';
+  }
+  // A story is close to a live Yorker question when it shares three or more
+  // of the question's words (half of them or more), or names one of its
+  // options (by last word) and shares a word of the question. Stories are
+  // long, so the short-question rule in yorkerMatch would hide too many.
+  function storyNearYorker(text, live) {
+    if (!text || !live || !live.length) return null;
+    var R = contentWords(text);
+    // Names in the story, by sound, so "Muralitharan" meets "M Muralidaran".
+    var keys = (String(text).match(/[A-Z][a-z]{3,}/g) || []).map(soundKey);
+    for (var i = 0; i < live.length; i++) {
+      var Q = contentWords(live[i] && live[i].question);
+      var shared = R.filter(function (w) { return Q.indexOf(w) >= 0; }).length;
+      if (shared >= 3 && shared / Q.length >= 0.5) return live[i];
+      var named = (live[i].options || []).some(function (o) {
+        var last = String(o).trim().split(/\s+/).pop() || '';
+        if (!/^[A-Z][a-z]{3,}$/.test(last) || /^(Test|Tests|Cricket|Town|City)$/.test(last)) return false;
+        var k = soundKey(last);
+        return keys.some(function (x) { return x === k || (k.length >= 5 && editDistance(x, k) <= 1); });
+      });
+      if (named && shared >= 1) return live[i];
+    }
+    return null;
+  }
+  // A true story under a fun answer: source named in plain text, never linked
+  // (IJ, 2026-12-17). Hidden while it is close to a live Yorker question.
+  function renderTrue(tr, live) {
+    if (!tr || !tr.text) return '';
+    if (storyNearYorker(tr.text, live)) return '';
+    return '<p class="cts-true"><strong>True story:</strong> ' + esc(tr.text) +
+      (tr.source ? ' <span class="cts-src">Source: ' + esc(tr.source) + '</span>' : '') + '</p>';
+  }
+  function renderFun(it, live) {
+    var st = it.story, link = '';
+    if (st && st.href && /^\/(?!\/)/.test(st.href)) {
+      link = '<p class="cts-note"><a href="' + esc(st.href) + '">' +
+        (st.href === '/' ? 'Go to the homepage' : 'Read: ' + esc(st.title || 'the story')) + ' \u2192</a></p>';
+    }
+    return '<p class="cts-wink">' + esc(it.answer) + '</p>' + renderTrue(it.true, live) + link;
+  }
+  function renderSerious(sv) {
+    var t = esc(sv && sv.text || '');
+    if (sv && sv.link && /^https:\/\//.test(sv.link)) {
+      var host = sv.link.replace(/^https:\/\//, '').replace(/\/$/, '');
+      t = t.replace(esc(host), '<a href="' + esc(sv.link) + '" rel="noopener" target="_blank">' + esc(host) + '</a>');
+    }
+    // The helpline line always comes first; the story sits under it, with no source and no link.
+    var story = sv && sv.story && sv.story.text ? '<p class="cts-true cts-hope">True story: ' + esc(sv.story.text) + '</p>' : '';
+    return '<p class="cts-serious">' + t + '</p>' + story;
+  }
+
+  var core = { hasContactDetails: hasContactDetails, funMatch: funMatch, funWords: funWords, isSerious: isSerious, renderFun: renderFun, renderSerious: renderSerious, renderTrue: renderTrue, missJoke: missJoke, storyNearYorker: storyNearYorker, heldLine: heldLine, capPerType: capPerType, yorkerMatch: yorkerMatch, renderWink: renderWink, WINKS: WINKS, isPastEdition: isPastEdition, isLiveEdition: isLiveEdition, looksLikeStats: looksLikeStats, keywordItems: keywordItems, keywordSearch: keywordSearch, renderKeywords: renderKeywords, soundKey: soundKey, norm: norm, parse: parse, buildIndex: buildIndex, answer: answer, render: render, describe: describe, scorecardPath: scorecardPath };
   if (typeof module !== 'undefined' && module.exports) { module.exports = core; return; }
 
   // ── The box (browser only) ──────────────────────────────────────────────
@@ -751,6 +991,9 @@
   // of archive.html (which used data-attach) still gets stories, not stats.
   var STORIES = !!((document.currentScript && (document.currentScript.getAttribute('data-mode') === 'stories' ||
     document.currentScript.hasAttribute('data-attach'))) || root.CT_PAGE_ID === 'archive');
+  // The Ask Banky page (<script ... data-mode="all">): free, site-wide, stats
+  // for subscribers. It mounts in #askBanky on the page when there is one.
+  var ALL = !!(document.currentScript && document.currentScript.getAttribute('data-mode') === 'all');
   var X = null, loading = null;
 
   function css() {
@@ -783,7 +1026,13 @@
       '.cts-kw{margin-top:10px}.cts-kw-h{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text3,#888);margin-bottom:4px}',
       '.cts-kw ul{list-style:none;margin:0;padding:0}.cts-kw li{padding:4px 0;font-size:14px;line-height:1.35}',
       '.cts-sum{font-size:13px;color:var(--text2,#555);margin-top:2px}',
-      '.cts-close{float:right;border:0;background:none;font-size:18px;line-height:1;cursor:pointer;color:var(--text3,#888)}'
+      '.cts-close{float:right;border:0;background:none;font-size:18px;line-height:1;cursor:pointer;color:var(--text3,#888)}',
+      '.cts-wink{font-size:17px;font-family:\'Source Serif 4\',Georgia,serif;font-style:italic;margin:4px 0 8px}',
+      '.cts-serious{font-size:16px;line-height:1.5;margin:4px 0}',
+      '.cts-true{font-size:14px;line-height:1.5;margin:6px 0 8px;opacity:.85}',
+      '.cts-true .cts-src{font-size:12px;opacity:.75;white-space:nowrap}',
+      '.cts-sub{font-size:13px;color:var(--text2,#555);margin:0 0 8px;padding:8px 10px;background:var(--surface2,#f5f0ea);border-radius:8px}',
+      '.cts.cts-page{margin:0 auto;padding:0}.cts.cts-page .cts-banky{display:none}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -798,6 +1047,98 @@
     return loading;
   }
 
+  function todayLocal() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function fsReady() {
+    var FF = root.CTFeatureFlags;
+    if (!FF || !FF.firebaseReady) return Promise.reject(new Error('no firebase'));
+    return FF.firebaseReady.then(function (app) {
+      return import(SDK + 'firebase-firestore.js').then(function (F) { return { app: app, F: F, db: F.getFirestore(app) }; });
+    });
+  }
+  function within(p, ms, fallback) {
+    return Promise.race([p, new Promise(function (res) { setTimeout(function () { res(fallback); }, ms); })]);
+  }
+  // Banky's fun answers and the serious line (/banky-fun.json). Never in the way: {} on failure.
+  var funP = null;
+  function bankyFun() {
+    if (!funP) {
+      funP = within(fetch('/banky-fun.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }), 4000, {});
+      funP.then(function (f) { if (!f || !f.items) funP = null; });
+    }
+    return funP;
+  }
+  // This month's Yorker: [{ question, options, correctIndex }] while it is live, else [].
+  var liveQs = null, liveId = null;
+  function liveYorker() {
+    if (liveQs) return liveQs;
+    liveQs = within(fsReady().then(function (c) {
+      return c.F.getDoc(c.F.doc(c.db, 'config', 'currentOracle')).then(function (p) {
+        var id = p.exists() && p.data().editionId;
+        if (!id) return [];
+        return c.F.getDoc(c.F.doc(c.db, 'oracleEditions', id)).then(function (e) {
+          var ed = e.exists() ? e.data() : null;
+          if (!isLiveEdition(ed, todayLocal())) return [];
+          liveId = id;
+          return (ed.questions || []).filter(function (q) { return q && q.question; });
+        });
+      });
+    }).catch(function () { return []; }), 5000, []);
+    liveQs.then(function (l) { if (!l.length) liveQs = null; });   // try again next time if nothing came
+    return liveQs;
+  }
+  function pastYorker() {
+    return fsReady().then(function (c) {
+      return c.F.getDocs(c.F.query(c.F.collection(c.db, 'oracleEditions'), c.F.where('published', '==', true)));
+    }).then(function (snap) {
+      var today = todayLocal(), out = [];
+      snap.docs.forEach(function (d) {
+        var ed = d.data() || {};
+        if (d.id === liveId || !isPastEdition(ed, today)) return;
+        (ed.questions || []).forEach(function (q) {
+          if (!q || !q.question || !Array.isArray(q.options) || typeof q.correctIndex !== 'number' || !q.options[q.correctIndex]) return;
+          out.push({ edition: d.id, editionName: [ed.name, ed.month].filter(Boolean).join(', '), question: q.question,
+            options: q.options, answer: q.options[q.correctIndex], explainer: q.shortExplainer || '' });
+        });
+      });
+      return out;
+    }).catch(function () { return []; });
+  }
+  function pastGooglies() {
+    return fsReady().then(function (c) { return c.F.getDoc(c.F.doc(c.db, 'config', 'googliesPast')); })
+      .then(function (d) { return d.exists() && Array.isArray(d.data().items) ? d.data().items : []; })
+      .catch(function () { return []; });
+  }
+  function dispatchIssues() {
+    return fetch('/dispatch/search.json').then(function (r) { return r.ok ? r.json() : { issues: [] }; })
+      .then(function (j) { return j.issues || []; }).catch(function () { return []; });
+  }
+  // Players for readers without the stats: the public list (playerIndex/all).
+  function publicPlayers() {
+    return fsReady().then(function (c) { return c.F.getDoc(c.F.doc(c.db, 'playerIndex', 'all')); }).then(function (d) {
+      var raw = d.exists() ? JSON.parse(d.data().json || '[]') : [];
+      return { players: raw.map(function (r) { return { id: r[0], name: r[1] || '', full: r[2] || '', country: r[3] || '', tests: r[6] || 0 }; }) };
+    }).catch(function () { return { players: [] }; });
+  }
+  // Does this reader get stats answers? The same check the stats pages make.
+  var entitledP = null;
+  function entitled() {
+    if (entitledP) return entitledP;
+    var FF = root.CTFeatureFlags;
+    entitledP = within(fsReady().then(function (c) {
+      return import(SDK + 'firebase-auth.js').then(function (A) {
+        var auth = A.getAuth(c.app);
+        return new Promise(function (res) { var u = A.onAuthStateChanged(auth, function (user) { u(); res(user); }); });
+      }).then(function (user) {
+        if (!user || !user.email || !FF.requireAccess) return false;
+        return FF.requireAccess(c.db, { page: 'batting', email: user.email, user: user }).then(function (v) { return !!(v && v.allowed); });
+      });
+    }).catch(function () { return false; }), 8000, false);
+    return entitledP;
+  }
+
   // For the keyword fallback: published stories and the series/country pages.
   var extras = null;
   function loadExtras() {
@@ -807,21 +1148,26 @@
       while ((m = re.exec(t))) out.push(m[1]);
       return out;
     }).catch(function () { return []; });
+    // Stories: the Members' Archive's set (every story ever published), with
+    // the players each is tagged with, so results match the archive's own box.
     var FF = root.CTFeatureFlags;
     var stories = (FF && FF.firebaseReady ? FF.firebaseReady : Promise.reject()).then(function (app) {
       return import(SDK + 'firebase-firestore.js').then(function (F) {
-        return F.getDocs(F.query(F.collection(F.getFirestore(app), 'articles'), F.where('status', '==', 'published')));
+        return F.getDocs(F.query(F.collection(F.getFirestore(app), 'articles'), F.where('everPublished', '==', true)));
       });
     }).then(function (snap) {
       return snap.docs.map(function (d) {
         var a = d.data() || {};
         if (a.audioOnly) return null;
-        var body = String(a.content || a.body || '').replace(/<[^>]+>/g, ' ').slice(0, 20000);
+        var tags = ((a.autoTags && a.autoTags.players) || []).map(function (p) { return p && (p.name || p.full || ''); }).join(' ');
+        var body = String(a.content || a.body || '').replace(/<[^>]+>/g, ' ').slice(0, 20000) + ' ' + tags;
         return { id: d.id, headline: a.headline || '', summary: a.summary || a.dek || '', body: body,
           note: [a.category, a.author].filter(Boolean).join(' \u00b7 ') };
       }).filter(function (a) { return a && a.headline; });
     }).catch(function () { return []; });
-    extras = Promise.all([urls, stories]).then(function (r) { return { urls: r[0], stories: r[1] }; });
+    extras = Promise.all([urls, stories, pastYorker(), pastGooglies(), dispatchIssues()]).then(function (r) {
+      return { urls: r[0], stories: r[1], yorker: r[2], googlies: r[3], dispatch: r[4] };
+    });
     return extras;
   }
   // The archive's stories: every article ever published (as archive.html lists
@@ -859,25 +1205,41 @@
     }).join('') + '</ul></div>';
   }
 
-  var kwItems = null;
-  function keywordFallback(X, q, noStories) {
-    return loadExtras().then(function (ex) {
-      if (!kwItems) kwItems = keywordItems(X, ex);
-      var hits = keywordSearch(kwItems, q);
-      if (noStories) hits = hits.filter(function (it) { return it.type !== 'story'; });
-      return renderKeywords(hits, noStories);
+  var kwItems = null, kwFor = null;
+  // noStories: under a stats answer (only players, series, countries, pages).
+  // heading: renderKeywords' heading choice when not under a stats answer.
+  // free: a reader without a subscription — stories and past Yorker questions
+  // become a count and a Subscribe link. Returns { html, sub }.
+  function keywordFallback(X, q, noStories, heading, free, alsoHeld) {
+    return Promise.all([loadExtras(), liveYorker()]).then(function (r) {
+      if (!kwItems || kwFor !== X) { kwItems = keywordItems(X, r[0]); kwFor = X; }
+      var live = r[1];
+      var all = keywordSearch(kwItems, q, 999).filter(function (it) {
+        return !((it.type === 'yorker' || it.type === 'googly') && live.length && yorkerMatch(it.question, live));
+      });
+      if (noStories) all = all.filter(function (it) { return it.type !== 'story' && it.type !== 'yorker' && it.type !== 'googly' && it.type !== 'dispatch'; });
+      var held = '';
+      if (free) {
+        held = heldLine(all.filter(function (it) { return it.type === 'story'; }).length,
+                        all.filter(function (it) { return it.type === 'yorker'; }).length, alsoHeld);
+        all = all.filter(function (it) { return it.type !== 'story' && it.type !== 'yorker'; });
+      }
+      return { html: renderKeywords(capPerType(all, 5), noStories || heading, free ? null : q), sub: held };
     });
   }
 
-  // The words only: no uid, no email. 90-day TTL on expireAt.
+  // The daily tally (see the top of this file): words and a count, nothing about the reader.
   function logQuestion(q, f) {
     var FF = root.CTFeatureFlags;
-    if (!FF || !FF.firebaseReady) return;
+    if (!FF || !FF.firebaseReady || hasContactDetails(q)) return;
     FF.firebaseReady.then(function (app) {
-      return import(SDK + 'firebase-firestore.js').then(function (F) {
-        return F.addDoc(F.collection(F.getFirestore(app), 'searchLog'), {
-          q: String(q).slice(0, 200), understood: !!(f && f.kind), kind: (f && f.kind) || 'none',
-          at: F.serverTimestamp(), expireAt: F.Timestamp.fromMillis(Date.now() + 90 * 864e5)
+      return import(SDK + 'firebase-auth.js').then(function (A) {
+        if (!A.getAuth(app).currentUser) return null;   // signed-in readers only; the account is never sent with it
+        return import(SDK + 'firebase-functions.js').then(function (Fn) {
+          return Fn.httpsCallable(Fn.getFunctions(app, 'us-central1'), 'logAskBanky')({
+            q: String(q).slice(0, 200), kind: (f && f.kind) || 'none',
+            understood: !!(f && f.kind && f.kind !== 'yorker' && f.kind !== 'fun')
+          });
         });
       });
     }).catch(function () { /* logging never gets in the way */ });
@@ -893,39 +1255,92 @@
     var nav = document.querySelector('nav[data-ct-nav="primary"]');
     box = document.createElement('section');
     box.className = 'cts'; box.setAttribute('aria-label', 'Ask Banky');
-    placeholder = STORIES ? 'Ask Banky, e.g. Kohli\u2019s technique' : 'Ask Banky, e.g. Root runs in Australia';
+    placeholder = STORIES ? 'Ask Banky, e.g. Kohli\u2019s technique'
+      : ALL ? 'Ask Banky anything about Test cricket' : 'Ask Banky, e.g. Root runs in Australia';
     box.innerHTML = '<form role="search">' + BANKY_IMG +
       '<input type="search" name="q" maxlength="200" autocomplete="off" ' +
       'placeholder="' + placeholder + '" aria-label="' + (STORIES ? 'Ask Banky about the stories' : 'Ask Banky a stats question') + '">' +
       (Rec ? MIC_HTML : '') + '<button type="submit">Ask</button></form><div class="cts-out" hidden aria-live="polite"></div>';
-    if (nav && nav.parentNode) nav.parentNode.insertBefore(box, nav.nextSibling);
+    var spot = ALL && document.getElementById('askBanky');
+    if (spot) { box.classList.add('cts-page'); spot.appendChild(box); }
+    else if (nav && nav.parentNode) nav.parentNode.insertBefore(box, nav.nextSibling);
     else document.body.insertBefore(box, document.body.firstChild);
     input = box.querySelector('input'); outEl = box.querySelector('.cts-out');
 
+    var close = '<button type="button" class="cts-close" aria-label="Close">\u00d7</button>';
+    var JOKES = [];
+    function setAsk(q) {
+      try { var u = new URL(location.href); u.searchParams.set('ask', q); history.replaceState(history.state, '', u.toString()); } catch (e) { /* fine */ }
+    }
+    // Every box: a question from this month's Yorker gets a wink, not an answer.
     function run(q, fromUrl) {
       q = String(q || '').trim();
+      if (!q) { if (STORIES) { outEl.hidden = true; outEl.innerHTML = ''; } return; }
+      input.value = q;
+      outEl.hidden = false; outEl.innerHTML = '<p class="cts-note">Working it out\u2026</p>';
+      Promise.all([bankyFun(), liveYorker()]).then(function (r) {
+        var fun = r[0] || {}, live = r[1];
+        JOKES = fun.jokes || [];
+        if (fun.serious && isSerious(q, fun.serious.triggers)) {   // never logged, never a joke, no results
+          outEl.innerHTML = close + renderSerious(fun.serious);
+          return;
+        }
+        if (yorkerMatch(q, live)) {
+          outEl.innerHTML = close + renderWink();
+          if (!fromUrl && !STORIES) logQuestion(q, { kind: 'yorker' });
+          return;
+        }
+        var hit = !STORIES && funMatch(q, fun.items);
+        if (hit) {
+          outEl.innerHTML = close + renderFun(hit, live);
+          if (!fromUrl) logQuestion(q, { kind: 'fun' });
+          setAsk(q);
+          return;
+        }
+        if (ALL) runAll(q, fromUrl); else answerQ(q, fromUrl);
+      });
+    }
+    // The Ask Banky page: stats for subscribers, the whole site for everyone.
+    function runAll(q, fromUrl) {
+      entitled().then(function (ok) {
+        if (!ok) {
+          var sub = looksLikeStats(q) ? '<p class="cts-sub">Stats answers are for subscribers. <a href="/subscribe.html?from=ask-banky">Subscribe</a> to ask Banky about runs, wickets and records.</p>' : '';
+          return publicPlayers().then(function (P) { return keywordFallback(P, q, false, 'found', true, !!sub); }).then(function (k) {
+            outEl.innerHTML = close + sub + k.sub + (k.html || (k.sub ? '' : missJoke(q, JOKES) + '<p class="cts-miss">Banky couldn\u2019t find anything on that. Try a player, a ground, a series or a word from a story.</p>'));
+            if (!fromUrl) logQuestion(q, null);
+            setAsk(q);
+          });
+        }
+        return data().then(function (X) {
+          var f = parse(q, X), r = answer(X, f);
+          if (r.kind === 'none') {
+            return keywordFallback(X, q, false, 'found').then(function (k) { outEl.innerHTML = close + (k.html || missJoke(q, JOKES) + render(X, f, r)); });
+          }
+          outEl.innerHTML = close + render(X, f, r);
+          return keywordFallback(X, q, true).then(function (k) { if (k.html) outEl.insertAdjacentHTML('beforeend', k.html); })
+            .then(function () { if (!fromUrl) logQuestion(q, f); setAsk(q); });
+        });
+      }).catch(function () {
+        outEl.innerHTML = '<p class="cts-miss">Banky couldn\u2019t load that just now. Please try again in a moment.</p>';
+      });
+    }
+    function answerQ(q, fromUrl) {
       if (STORIES) {   // archive: Banky finds stories, nothing else
         input.value = q;
-        if (!q) { outEl.hidden = true; outEl.innerHTML = ''; return; }
-        outEl.hidden = false; outEl.innerHTML = '<p class="cts-note">Looking through the stories\u2026</p>';
+        outEl.innerHTML = '<p class="cts-note">Looking through the stories\u2026</p>';
         archiveStories().then(function (items) {
           var hits = keywordSearch(items, q, 20);
-          var close = '<button type="button" class="cts-close" aria-label="Close">\u00d7</button>';
           outEl.innerHTML = close + (hits.length ? renderStories(hits)
             : '<p class="cts-miss">Banky couldn\u2019t find a story about that. Try a player, a ground, a series or a word from the story.</p>');
         }).catch(function () { outEl.innerHTML = '<p class="cts-miss">The stories haven\u2019t loaded. Please try again in a moment.</p>'; });
         return;
       }
-      if (!q) return;
-      input.value = q;
-      outEl.hidden = false; outEl.innerHTML = '<p class="cts-note">Working it out\u2026</p>';
       data().then(function (X) {
         var f = parse(q, X), r = answer(X, f);
-        var close = '<button type="button" class="cts-close" aria-label="Close">\u00d7</button>';
         outEl.innerHTML = close + (r.kind === 'none' ? '<p class="cts-note">Looking across the site\u2026</p>' : render(X, f, r));
         if (r.kind === 'none') {
-          keywordFallback(X, q).then(function (html) {
-            outEl.innerHTML = close + (html || render(X, f, r));
+          keywordFallback(X, q).then(function (k) {
+            outEl.innerHTML = close + (k.html || missJoke(q, JOKES) + render(X, f, r));
           }).catch(function () { outEl.innerHTML = close + render(X, f, r); });
         }
         if (!fromUrl) logQuestion(q, f);

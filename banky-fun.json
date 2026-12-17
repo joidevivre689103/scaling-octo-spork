@@ -1,0 +1,910 @@
+{
+ "_about": "Banky's fun answers (IJ, 2026-12-17), read by /ct-search.js on every Ask Banky box. Each answer was approved by IJ. The serious line (a short line of hope and a helpline link) shows only for clear, first-person words about wanting to die or hurt oneself; those questions get no results and are never logged. A daily scheduled task reads new stories against these questions and opens a PR to change a story link (or, rarely, an answer); merging is the approval. storiesCheckedThrough = the highest story number (/a/<n>/) already checked. Items may carry a `true` story {text, source, sourceUrl}: shown as 'True story:' with the source named in plain text, never linked (sourceUrl is for our own checking). serious.story shows under the helpline line with no source and no link. `jokes`: one shown at random when Banky finds nothing at all, never after sad or worrying words.",
+ "storiesCheckedThrough": 60,
+ "serious": {
+  "text": "You matter, and hard times do pass. You don't have to face this alone: findahelpline.com lists free, confidential helplines in your country. If you're in danger right now, please call your local emergency number.",
+  "link": "https://findahelpline.com",
+  "triggers": [
+   "kill myself",
+   "killing myself",
+   "end my life",
+   "ending my life",
+   "take my own life",
+   "want to die",
+   "wanna die",
+   "wish i was dead",
+   "wish i were dead",
+   "dont want to live",
+   "don't want to live",
+   "no reason to live",
+   "commit suicide",
+   "feel suicidal",
+   "feeling suicidal",
+   "im suicidal",
+   "i am suicidal",
+   "suicidal thoughts",
+   "thinking about suicide",
+   "self harm",
+   "self-harm",
+   "selfharm",
+   "hurt myself",
+   "hurting myself",
+   "harm myself",
+   "cut myself",
+   "cutting myself",
+   "i cant go on",
+   "i can't go on"
+  ],
+  "story": {
+   "text": "In 2010, 33 miners were trapped deep underground in Chile. For 17 days nobody knew they were alive. Then they sent a note up on a rescue drill: “We are well in the shelter, the 33 of us.” Once that message got through, help could reach them, and every one of them came home.",
+   "sourceUrl": "https://en.wikipedia.org/wiki/2010_Copiap%C3%B3_mining_accident"
+  }
+ },
+ "items": [
+  {
+   "id": 1,
+   "group": "playing",
+   "q": "I'm not scoring runs. What should I do?",
+   "also": [
+    "out of form",
+    "can't buy a run",
+    "batting slump"
+   ],
+   "answer": "Leave everything outside off stump for a week. Runs are like buses: none for ages, then a hundred.",
+   "story": {
+    "href": "/a/49/",
+    "title": "Keeping the faith"
+   },
+   "true": {
+    "text": "In August 2010 Alastair Cook had made 106 runs in eight innings and was close to being dropped. He made 110 at The Oval, then 766 runs in that winter's Ashes, and England won in Australia.",
+    "source": "Wikipedia",
+    "sourceUrl": "https://en.wikipedia.org/wiki/2010%E2%80%9311_Ashes_series"
+   }
+  },
+  {
+   "id": 2,
+   "group": "playing",
+   "q": "I'm not getting wickets. What should I do?",
+   "also": [
+    "can't take a wicket",
+    "bowling badly"
+   ],
+   "answer": "Bowl one at the stumps. Batters hate that. If they still survive, ask for a leg slip and a hopeful look.",
+   "story": {
+    "href": "/a/47/",
+    "title": "AvRate, part two: what does a wicket cost?"
+   },
+   "true": {
+    "text": "Shane Warne's first Test, Sydney 1992: 45 overs, 1 wicket for 150 runs. He finished with 708 Test wickets.",
+    "source": "cricket.com.au",
+    "sourceUrl": "https://www.cricket.com.au/videos/2961126/famous-test-debut-warne-does-it-tough-against-india"
+   }
+  },
+  {
+   "id": 3,
+   "group": "playing",
+   "q": "I keep dropping catches.",
+   "also": [
+    "butterfingers",
+    "can't catch"
+   ],
+   "answer": "Soft hands, eyes on the ball, and blame the sun. There's always a sun.",
+   "story": null
+  },
+  {
+   "id": 4,
+   "group": "playing",
+   "q": "I get nervous before I bat.",
+   "also": [
+    "nerves before batting"
+   ],
+   "answer": "Everyone does. Take guard, count the fielders slowly, and remember the bowler is nervous too. He's just better at hiding it.",
+   "story": null,
+   "true": {
+    "text": "Sachin Tendulkar was 16 when he walked out in Karachi in 1989 to face Imran, Wasim and a debutant Waqar. He made 15. It got better.",
+    "source": "Scroll.in",
+    "sourceUrl": "https://scroll.in/field/821616/"
+   }
+  },
+  {
+   "id": 5,
+   "group": "playing",
+   "q": "I got dropped from the team.",
+   "also": [
+    "left out of the XI",
+    "not picked"
+   ],
+   "answer": "Great players have been left out of finals. You're in good company. Net hard and carry the drinks like a champion.",
+   "story": {
+    "href": "/a/49/",
+    "title": "Keeping the faith"
+   },
+   "true": {
+    "text": "Australia dropped Steve Waugh in 1991. His replacement was his twin, Mark, who made 138 on debut. Steve came back and captained Australia.",
+    "source": "cricket.com.au",
+    "sourceUrl": "https://www.cricket.com.au/news/3280088/steve-mark-waugh-greatest-xi-innings"
+   }
+  },
+  {
+   "id": 6,
+   "group": "playing",
+   "q": "I got out first ball.",
+   "also": [
+    "golden duck",
+    "out for a duck"
+   ],
+   "answer": "A golden duck is still gold. Walk off slowly so it looks like you meant it.",
+   "story": null,
+   "true": {
+    "text": "Marvan Atapattu made five ducks and one single in his first six Test innings. He went on to score six double hundreds.",
+    "source": "Wikipedia",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Marvan_Atapattu"
+   }
+  },
+  {
+   "id": 7,
+   "group": "playing",
+   "q": "Should I bat or bowl if I win the toss?",
+   "also": [
+    "toss decision",
+    "bat first or bowl first"
+   ],
+   "answer": "Look at the pitch, look at the sky, then do what you were going to do anyway. Or read the toss guide first.",
+   "story": {
+    "href": "/a/42/",
+    "title": "A decision tree for the toss"
+   }
+  },
+  {
+   "id": 8,
+   "group": "playing",
+   "q": "How do I become a better captain?",
+   "also": [
+    "captaincy tips"
+   ],
+   "answer": "Move one fielder for no reason every few overs. It looks like a plan. Then see how famous toss calls really turned out.",
+   "story": {
+    "href": "/a/41/",
+    "title": "Do captains get it right?"
+   }
+  },
+  {
+   "id": 9,
+   "group": "playing",
+   "q": "I can't play spin.",
+   "also": [
+    "struggling against spinners",
+    "left-arm spin"
+   ],
+   "answer": "Use your feet, use your pad, or use your imagination. Someone we know faced a left-arm spinner in the nets and still has nightmares.",
+   "story": {
+    "href": "/a/54/",
+    "title": "Known Unknowns and Moneyball"
+   }
+  },
+  {
+   "id": 10,
+   "group": "playing",
+   "q": "How do I bowl faster?",
+   "also": [
+    "more pace",
+    "bowl quicker"
+   ],
+   "answer": "Run in quicker, grunt louder, and stare at the batter afterwards. Only one of those adds pace, but they all feel great.",
+   "story": null,
+   "true": {
+    "text": "Shoaib Akhtar bowled the fastest ball on record, 161.3 km/h, at Cape Town in 2003. The batter, Nick Knight, survived it.",
+    "source": "Guinness World Records",
+    "sourceUrl": "https://guinnessworldrecords.com/world-records/fastest-bowl-of-a-cricket-ball"
+   }
+  },
+  {
+   "id": 11,
+   "group": "playing",
+   "q": "I'm twelfth man again.",
+   "also": [
+    "carrying the drinks",
+    "always twelfth man"
+   ],
+   "answer": "The most important job nobody wants. And now we have to work out what to call you.",
+   "story": {
+    "href": "/a/17/",
+    "title": "If we now call batsmen batters what about 12th man, third man and night watchman?"
+   },
+   "true": {
+    "text": "Gary Pratt hadn't played a first-class game all season. On as a substitute fielder at Trent Bridge in 2005, he ran out Australia's captain and ended up on England's victory bus.",
+    "source": "Wikipedia",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Gary_Pratt"
+   }
+  },
+  {
+   "id": 12,
+   "group": "playing",
+   "q": "Should I walk if I nick it?",
+   "also": [
+    "walking",
+    "edged it"
+   ],
+   "answer": "Banky always walks. He also says sorry to the bowler. He doesn't get invited to many parties.",
+   "story": {
+    "href": "/a/53/",
+    "title": "Winning Well"
+   },
+   "true": {
+    "text": "In the 2003 World Cup semi-final the umpire gave Adam Gilchrist not out. He walked anyway.",
+    "source": "Dawn",
+    "sourceUrl": "https://www.dawn.com/news/amp/88454"
+   }
+  },
+  {
+   "id": 13,
+   "group": "playing",
+   "q": "Is a hundred better than a five-for?",
+   "also": [
+    "century or five-wicket haul"
+   ],
+   "answer": "Ask a batter and a bowler and you'll get two answers and an argument. We did the maths.",
+   "story": {
+    "href": "/a/15/",
+    "title": "Is a century equivalent to a 5 wicket haul?"
+   },
+   "true": {
+    "text": "Why choose? In Bombay in 1980 Ian Botham made 114 and took 13 wickets, the first to score a hundred and take ten in one Test.",
+    "source": "Guinness World Records",
+    "sourceUrl": "https://www.guinnessworldrecords.com/world-records/382476-first-player-to-score-a-century-and-take-10-wickets-in-a-test-match"
+   }
+  },
+  {
+   "id": 14,
+   "group": "watching",
+   "q": "It's raining and there's no play.",
+   "also": [
+    "rain delay",
+    "rain stopped play"
+   ],
+   "answer": "Rain is cricket's way of making you love the sun. Put the kettle on and read an old story.",
+   "story": null,
+   "true": {
+    "text": "Rain washed out the Melbourne Test in January 1971, so the teams played a one-day game instead. It became the first ODI.",
+    "source": "Wikipedia",
+    "sourceUrl": "https://en.wikipedia.org/wiki/MCC_tour_of_Australia_in_1970%E2%80%9371"
+   }
+  },
+  {
+   "id": 15,
+   "group": "watching",
+   "q": "My team keeps losing.",
+   "also": [
+    "why does my team always lose"
+   ],
+   "answer": "Every great side started by losing. Keep cheering; Banky's heard it helps.",
+   "story": null,
+   "true": {
+    "text": "New Zealand waited 26 years and 45 Tests for their first win. It came at Eden Park in 1956, and offices closed so people could watch.",
+    "source": "NZHistory",
+    "sourceUrl": "https://nzhistory.govt.nz/page/new-zealand-cricket-team-achieves-its-first-ever-test-victory-defeating-the-west-indies"
+   }
+  },
+  {
+   "id": 16,
+   "group": "watching",
+   "q": "Isn't a draw boring?",
+   "also": [
+    "boring draw",
+    "why do Tests end in draws"
+   ],
+   "answer": "A draw is five days of two sides refusing to give in. That's not boring. That's stubbornness, and it's beautiful.",
+   "story": null,
+   "true": {
+    "text": "Johannesburg 1995: Mike Atherton batted 643 minutes for 185 not out, and Jack Russell stayed with him, to save the Test. People still call it one of the great innings.",
+    "source": "Sky Sports",
+    "sourceUrl": "https://www.skysports.com/cricket/news/12123/11916380/mike-athertons-185no-how-england-openers-marathon-knock-saved-johannesburg-test"
+   }
+  },
+  {
+   "id": 17,
+   "group": "watching",
+   "q": "How do I explain cricket to my family?",
+   "also": [
+    "explain cricket to a friend",
+    "cricket rules for beginners"
+   ],
+   "answer": "Start with: one side's in, one side's out. By the time you get to the follow-on, they'll be asleep and you can watch in peace.",
+   "story": null
+  },
+  {
+   "id": 18,
+   "group": "watching",
+   "q": "Who's the greatest of all time?",
+   "also": [
+    "GOAT",
+    "best cricketer ever"
+   ],
+   "answer": "Banky doesn't do GOATs. He does GILTs: the greatest in your lifetime.",
+   "story": {
+    "href": "/a/37/",
+    "title": "No more GOAT, only GILT"
+   },
+   "true": {
+    "text": "Don Bradman needed four runs in his last innings to average 100. He was out second ball for 0, and finished on 99.94.",
+    "source": "cricket.com.au",
+    "sourceUrl": "https://www.cricket.com.au/news/3287113"
+   }
+  },
+  {
+   "id": 19,
+   "group": "watching",
+   "q": "Should I stay up all night to watch the Test?",
+   "also": [
+    "watching overnight",
+    "Test in another time zone"
+   ],
+   "answer": "Yes. Keep the commentary low; not everyone in your house is a cricket fan. Yet.",
+   "story": null
+  },
+  {
+   "id": 20,
+   "group": "watching",
+   "q": "Average or strike rate?",
+   "also": [
+    "which matters more, average or strike rate"
+   ],
+   "answer": "Both. That's why we added them up.",
+   "story": {
+    "href": "/a/45/",
+    "title": "Introducing AvRate"
+   }
+  },
+  {
+   "id": 21,
+   "group": "watching",
+   "q": "What should I bring to a Test match?",
+   "also": [
+    "going to a Test",
+    "what to take to the cricket"
+   ],
+   "answer": "A hat, sunscreen, a flask, and the patience of a nightwatchman.",
+   "story": null
+  },
+  {
+   "id": 22,
+   "group": "watching",
+   "q": "Can I eat cake during a Test?",
+   "also": [
+    "snacks for the cricket"
+   ],
+   "answer": "Resisting for five days is the real Test. Don't.",
+   "story": {
+    "href": "/a/55/",
+    "title": "Amma's Rich Christmas Cake"
+   }
+  },
+  {
+   "id": 23,
+   "group": "watching",
+   "q": "Who should I support?",
+   "also": [
+    "which team should I follow"
+   ],
+   "answer": "Anyone who plays with a smile. A captain they said was too small is a good place to start.",
+   "story": {
+    "href": "/a/60/",
+    "title": "Terrific Temba"
+   }
+  },
+  {
+   "id": 24,
+   "group": "watching",
+   "q": "This Test is so slow.",
+   "also": [
+    "Test cricket is boring",
+    "why is it five days"
+   ],
+   "answer": "Slow is the point. It's called a Test because it tests your patience too.",
+   "story": null,
+   "true": {
+    "text": "The Durban Test of 1939 was meant to go on until there was a result. After ten days England had to stop and catch their boat home, 42 runs short. It was a draw.",
+    "source": "Wikipedia",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Timeless_Test"
+   }
+  },
+  {
+   "id": 25,
+   "group": "watching",
+   "q": "Who's right, Banky or Cranky?",
+   "also": [
+    "Banky v Cranky"
+   ],
+   "answer": "Banky, obviously. Cranky would say the same about himself.",
+   "story": {
+    "href": "/a/46/",
+    "title": "Meet Banky and Cranky"
+   }
+  },
+  {
+   "id": 26,
+   "group": "everyday",
+   "q": "I need a pick-me-up.",
+   "also": [
+    "cheer me up",
+    "I'm feeling low"
+   ],
+   "answer": "Here's one: a cover drive, a cup of tea and a slice of Christmas cake. Banky recommends all three, in any order.",
+   "story": {
+    "href": "/a/55/",
+    "title": "Amma's Rich Christmas Cake"
+   },
+   "true": {
+    "text": "Headingley 1981: England followed on, bookmakers offered 500 to 1, then Botham made 149 not out and Willis took 8 for 43. England won by 18 runs.",
+    "source": "Sunday Territorian",
+    "sourceUrl": "https://www.pressreader.com/australia/sunday-territorian/20140105/282930973201172"
+   }
+  },
+  {
+   "id": 27,
+   "group": "everyday",
+   "q": "I hate Mondays.",
+   "also": [
+    "Monday blues"
+   ],
+   "answer": "Monday is just day one of a five-day Test. Plenty of time to turn it round.",
+   "story": null
+  },
+  {
+   "id": 28,
+   "group": "everyday",
+   "q": "I can't sleep.",
+   "also": [
+    "can't get to sleep"
+   ],
+   "answer": "Count the slips: first, second, third, gully… most people are asleep before point.",
+   "story": null
+  },
+  {
+   "id": 29,
+   "group": "everyday",
+   "q": "I'm bored.",
+   "also": [
+    "nothing to do"
+   ],
+   "answer": "Ask Banky about the year you were born. There was probably a Test on.",
+   "story": null
+  },
+  {
+   "id": 30,
+   "group": "everyday",
+   "q": "I'm stressed at work.",
+   "also": [
+    "work stress",
+    "busy day"
+   ],
+   "answer": "Treat it like a hostile spell: leave the ones you don't have to play, and wait for the bad ball.",
+   "story": null
+  },
+  {
+   "id": 31,
+   "group": "everyday",
+   "q": "I failed my exam.",
+   "also": [
+    "bad marks",
+    "didn't pass"
+   ],
+   "answer": "Plenty of great cricketers had bad days at school and still made hundreds. Take a fresh guard and go again.",
+   "story": null
+  },
+  {
+   "id": 32,
+   "group": "everyday",
+   "q": "My kids want to play cricket in the house.",
+   "also": [
+    "indoor cricket"
+   ],
+   "answer": "Soft ball, tape over the light switches, and agree that hitting the sofa is out.",
+   "story": null,
+   "true": {
+    "text": "Young Don Bradman practised alone, hitting a golf ball against the family water tank with a stump.",
+    "source": "Australian Dictionary of Biography",
+    "sourceUrl": "https://adb.anu.edu.au/biography/bradman-sir-donald-george-don-32376"
+   }
+  },
+  {
+   "id": 33,
+   "group": "everyday",
+   "q": "I need some motivation.",
+   "also": [
+    "motivate me",
+    "inspire me"
+   ],
+   "answer": "A boy they said was too small grew up to lift the mace at Lord's. Read his story, then go again.",
+   "story": {
+    "href": "/a/60/",
+    "title": "Terrific Temba"
+   }
+  },
+  {
+   "id": 34,
+   "group": "everyday",
+   "q": "I'm hungry.",
+   "also": [
+    "lunch time"
+   ],
+   "answer": "Lunch in a Test is usually at 12:30, tea at 3:40. Banky plans his whole day around both.",
+   "story": null
+  },
+  {
+   "id": 35,
+   "group": "everyday",
+   "q": "Tell me a joke.",
+   "also": [
+    "make me laugh",
+    "say something funny"
+   ],
+   "answer": "Why did the cricket team hire a chef? They needed a good batter.",
+   "story": null
+  },
+  {
+   "id": 36,
+   "group": "everyday",
+   "q": "I'm tired.",
+   "also": [
+    "exhausted"
+   ],
+   "answer": "Even the best fast bowlers need a rest between spells. Take yours.",
+   "story": null,
+   "true": {
+    "text": "Hanif Mohammad batted 970 minutes, more than 16 hours, for 337 to save a Test at Bridgetown in 1958. Still the longest Test innings.",
+    "source": "Wikipedia",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Hanif_Mohammad"
+   }
+  },
+  {
+   "id": 37,
+   "group": "everyday",
+   "q": "I had a bad day.",
+   "also": [
+    "today was rubbish"
+   ],
+   "answer": "Bad days are like bad sessions: they end, and tomorrow there's a new ball.",
+   "story": null,
+   "true": {
+    "text": "Kolkata 2001: India followed on 274 behind, then Laxman and Dravid batted all of day four and India won by 171 runs.",
+    "source": "Wikipedia",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Second_Test,_2000%E2%80%9301_Border%E2%80%93Gavaskar_Trophy"
+   }
+  },
+  {
+   "id": 38,
+   "group": "everyday",
+   "q": "Is it going to rain?",
+   "also": [
+    "weather",
+    "will it rain at the Test"
+   ],
+   "answer": "Banky's not a weather forecaster, but State of play on the homepage shows the forecast for every Test.",
+   "story": {
+    "href": "/",
+    "title": "Home page"
+   }
+  },
+  {
+   "id": 39,
+   "group": "travel",
+   "q": "I'm going to England. Any tips?",
+   "also": [
+    "watching cricket in England",
+    "travelling to England"
+   ],
+   "answer": "Pack a jumper for July, a raincoat for always, and learn to love a long tea.",
+   "story": {
+    "href": "/a/52/",
+    "title": "Meeting Farokh Engineer"
+   },
+   "true": {
+    "text": "The real Ashes urn, about 10 cm tall, stays in the museum at Lord's whoever wins. The winners lift a crystal copy.",
+    "source": "Lord's",
+    "sourceUrl": "https://www.lords.org/lords/news-stories/ashes-urn-to-travel-to-australia-for-state-library"
+   }
+  },
+  {
+   "id": 40,
+   "group": "travel",
+   "q": "I'm going to Australia. Any tips?",
+   "also": [
+    "watching cricket in Australia"
+   ],
+   "answer": "Hat, sunscreen and a good comeback for the crowd's banter. The sun gets to the ground before you do.",
+   "story": null,
+   "true": {
+    "text": "On Boxing Day 2025, 94,199 people filled the MCG, the biggest crowd for a day of Test cricket.",
+    "source": "MCG",
+    "sourceUrl": "https://www.mcg.org.au/news/2025/december/mcg-sets-new-all-time-cricket-attendance-record"
+   }
+  },
+  {
+   "id": 41,
+   "group": "travel",
+   "q": "I'm going to India. Any tips?",
+   "also": [
+    "watching cricket in India"
+   ],
+   "answer": "A full house in India sounds like a Test and a festival at once. Bring a cushion for the concrete stands.",
+   "story": {
+    "href": "/a/53/",
+    "title": "Winning Well"
+   },
+   "true": {
+    "text": "Chennai (then Madras), 1986: India and Australia tied, only the second tied Test ever. Bring water; it was famously hot.",
+    "source": "Wikipedia",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Tied_Test"
+   }
+  },
+  {
+   "id": 42,
+   "group": "travel",
+   "q": "I'm going to South Africa. Any tips?",
+   "also": [
+    "watching cricket in South Africa"
+   ],
+   "answer": "The Highveld sun is fierce and the ball flies. Pack sunscreen, then read about the captain from Langa.",
+   "story": {
+    "href": "/a/60/",
+    "title": "Terrific Temba"
+   }
+  },
+  {
+   "id": 43,
+   "group": "travel",
+   "q": "I'm going to the West Indies. Any tips?",
+   "also": [
+    "watching cricket in the Caribbean"
+   ],
+   "answer": "Bring a flag, a drum if you can carry it, and your best dancing. The cricket is serious; the stands aren't.",
+   "story": {
+    "href": "/a/13/",
+    "title": "Meeting Everton Weekes"
+   }
+  },
+  {
+   "id": 44,
+   "group": "travel",
+   "q": "I'm going to New Zealand. Any tips?",
+   "also": [
+    "watching cricket in New Zealand"
+   ],
+   "answer": "Four seasons in one day, sometimes in one session. Layers, a flask and a seat out of the wind.",
+   "story": null,
+   "true": {
+    "text": "Wellington's Basin Reserve sits in the middle of a big roundabout, and it's the only cricket ground on New Zealand's heritage list.",
+    "source": "Wikipedia",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Basin_Reserve"
+   }
+  },
+  {
+   "id": 45,
+   "group": "travel",
+   "q": "I'm going to Pakistan. Any tips?",
+   "also": [
+    "watching cricket in Pakistan"
+   ],
+   "answer": "Come hungry. Visitors are fed very well, and the crowds cheer good cricket from either side.",
+   "story": null,
+   "true": {
+    "text": "Karachi 2000: England won in near darkness, Pakistan's first Test defeat at the National Stadium in 35 matches.",
+    "source": "Wikipedia",
+    "sourceUrl": "https://en.wikipedia.org/wiki/English_cricket_team_in_Pakistan_in_2000%E2%80%9301"
+   }
+  },
+  {
+   "id": 46,
+   "group": "travel",
+   "q": "I'm going to Sri Lanka. Any tips?",
+   "also": [
+    "watching cricket in Sri Lanka"
+   ],
+   "answer": "Humidity like a warm towel, spin from the first morning, and the fort at Galle for a view of the sea.",
+   "story": null,
+   "true": {
+    "text": "Galle 2010: Muttiah Muralitharan took his 800th Test wicket with the last ball he ever bowled in Tests.",
+    "source": "RNZ",
+    "sourceUrl": "https://www.rnz.co.nz/news/sport/38314/live-sport"
+   }
+  },
+  {
+   "id": 47,
+   "group": "travel",
+   "q": "I'm going to Bangladesh. Any tips?",
+   "also": [
+    "watching cricket in Bangladesh"
+   ],
+   "answer": "Expect heat, turn and a crowd that cheers every run. Bring a hand fan.",
+   "story": null,
+   "true": {
+    "text": "In Bangladesh's first Test, Dhaka 2000, Aminul Islam made 145.",
+    "source": "The Daily Star",
+    "sourceUrl": "https://www.thedailystar.net/node/1992421"
+   }
+  },
+  {
+   "id": 48,
+   "group": "travel",
+   "q": "I'm going to Zimbabwe. Any tips?",
+   "also": [
+    "watching cricket in Zimbabwe"
+   ],
+   "answer": "Harare Sports Club is one of the prettiest grounds anywhere. Pack a hat and save a day for Victoria Falls.",
+   "story": null,
+   "true": {
+    "text": "In Zimbabwe's first Test, Harare 1992, captain Dave Houghton made 121 and they held India to a draw.",
+    "source": "Wikipedia",
+    "sourceUrl": "https://en.wikipedia.org/wiki/David_Houghton_(cricketer)"
+   }
+  },
+  {
+   "id": 49,
+   "group": "travel",
+   "q": "I'm going to Ireland. Any tips?",
+   "also": [
+    "watching cricket in Ireland"
+   ],
+   "answer": "A raincoat, an umbrella and a spare raincoat. The welcome makes up for all of it.",
+   "story": null,
+   "true": {
+    "text": "Malahide 2018, Ireland's first Test: Kevin O'Brien made Ireland's first Test hundred.",
+    "source": "RTÉ",
+    "sourceUrl": "https://www.rte.ie/sport/cricket/2018/0514/963536-obrien-hits-historic-tonne-to-keep-ireland-fighting/"
+   }
+  },
+  {
+   "id": 50,
+   "group": "travel",
+   "q": "I want to watch Afghanistan at home. Where do I go?",
+   "also": [
+    "watching cricket in Afghanistan"
+   ],
+   "answer": "Check the fixtures first: their home Tests have been played in India and the UAE. Then pack for heat and watch the spinners.",
+   "story": null,
+   "true": {
+    "text": "Afghanistan's home Tests have been played abroad. Their first Test win, over Ireland in 2019, came at Dehradun in India.",
+    "source": "RTÉ",
+    "sourceUrl": "https://www.rte.ie/sport/cricket/2019/0318/1037079-afghanistan-earn-a-first-ever-test-win-against-ireland/"
+   }
+  },
+  {
+   "id": 51,
+   "group": "banky",
+   "q": "Who are you?",
+   "also": [
+    "who is Banky",
+    "what are you"
+   ],
+   "answer": "I'm Banky. I live on the grass bank, I know a lot of numbers, and I keep exactly one secret: this month's Yorker.",
+   "story": {
+    "href": "/a/46/",
+    "title": "Meet Banky and Cranky"
+   }
+  },
+  {
+   "id": 52,
+   "group": "banky",
+   "q": "Are you a robot?",
+   "also": [
+    "are you AI",
+    "are you a real person"
+   ],
+   "answer": "I'm a green fella with a scorebook. I read your words and look things up. I don't make things up.",
+   "story": null
+  },
+  {
+   "id": 53,
+   "group": "banky",
+   "q": "Who's your favourite player?",
+   "also": [
+    "favourite cricketer"
+   ],
+   "answer": "Whoever's batting when I'm awake. Don't tell the others.",
+   "story": null
+  },
+  {
+   "id": 54,
+   "group": "banky",
+   "q": "Who is Cranky?",
+   "also": [
+    "Banky's friend"
+   ],
+   "answer": "My partner in every argument. We agree on nothing except tea.",
+   "story": {
+    "href": "/a/46/",
+    "title": "Meet Banky and Cranky"
+   }
+  },
+  {
+   "id": 55,
+   "group": "banky",
+   "q": "Can you play cricket?",
+   "also": [
+    "do you bat or bowl"
+   ],
+   "answer": "I bat at eleven and bowl only in the nets. But my scorebook has never dropped a catch.",
+   "story": null
+  },
+  {
+   "id": 56,
+   "group": "banky",
+   "q": "Are you married?",
+   "also": [
+    "do you have a girlfriend",
+    "do you have a boyfriend"
+   ],
+   "answer": "I'm married to the game. We argue about LBW.",
+   "story": null
+  },
+  {
+   "id": 57,
+   "group": "banky",
+   "q": "How old are you?",
+   "also": [
+    "Banky's age"
+   ],
+   "answer": "I stopped counting at 99.94.",
+   "story": null,
+   "true": {
+    "text": "Banky's not telling. Wilfred Rhodes played a Test at 52, the oldest ever.",
+    "source": "Wikipedia",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Wilfred_Rhodes"
+   }
+  },
+  {
+   "id": 58,
+   "group": "banky",
+   "q": "What's your favourite food?",
+   "also": [
+    "what do you eat"
+   ],
+   "answer": "Christmas cake, during a five-day Test.",
+   "story": {
+    "href": "/a/55/",
+    "title": "Amma's Rich Christmas Cake"
+   }
+  },
+  {
+   "id": 59,
+   "group": "banky",
+   "q": "Can I meet you?",
+   "also": [
+    "where do you live"
+   ],
+   "answer": "I'm always on the grass bank. Look for the green fella cheering the fielder in the deep.",
+   "story": null
+  },
+  {
+   "id": 60,
+   "group": "banky",
+   "q": "Do you know everything?",
+   "also": [
+    "how much do you know"
+   ],
+   "answer": "Every Test since 1877, give or take a scorecard. Never this month's Yorker answers, though.",
+   "story": null
+  },
+  {
+   "id": 61,
+   "group": "banky",
+   "q": "Thank you, Banky.",
+   "also": [
+    "thanks",
+    "you're great"
+   ],
+   "answer": "My pleasure. I'll keep a seat on the grass bank for you.",
+   "story": null
+  }
+ ],
+ "jokes": [
+  "Why are cricket grounds always cool? Every seat has a fan.",
+  "Why did the bowler bring a pencil to the match? To draw the batter forward.",
+  "Why did the batter bring string to the match? In case it ended in a tie.",
+  "Why do cricket bats never get lonely? They’re always in a partnership.",
+  "What did the bails say to the stumps? “Don’t worry, we’re on top of things.”",
+  "Banky looked everywhere for that one: the pavilion, the scorebook, under the covers. He found three lost balls and a sandwich.",
+  "That one beat Banky all ends up. He’s pretending he meant to leave it."
+ ]
+}

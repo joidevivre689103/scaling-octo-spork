@@ -182,7 +182,8 @@
     'index', 'about', 'subscribe', 'login', 'stories', 'article', 'terms',
     'privacy', 'voices', 'submit', 'yorker', 'servicearea', 'subscribed', 'wtc',
     'player', 'players', 'pages', 'fixtures', 'scores', 'scorecard', 'honours',
-    'different', 'dispatch', 'contributors', 'country', 'series', 'advertise'
+    'different', 'dispatch', 'contributors', 'country', 'series', 'advertise',
+    'ask-banky'
   ];
 
   // [Contract §5/Q2] "auth has settled" = the FIRST onAuthStateChanged
