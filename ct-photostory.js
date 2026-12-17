@@ -134,12 +134,17 @@
       if (s.caption) text.appendChild(el('p', 'ct-ps-caption', s.caption));
       if (s.credit) {
         var c = el('p', 'ct-ps-credit');
-        var label = (s.creditLabel ? String(s.creditLabel) : 'Photo') + ': ';
-        c.appendChild(document.createTextNode(label));
         var href = safeUrl(s.creditUrl);
+        // A slide whose source is one of our own stories (IJ, 2026-12-16; the
+        // year in pictures) reads "Read the story: <title>" and opens in the
+        // same tab, instead of "Photo: <credit>" in a new one.
+        var own = !!href && /^https:\/\/(www\.)?thegrassbank\.com\//i.test(href);
+        var label = (s.creditLabel ? String(s.creditLabel) : (own ? 'Read the story' : 'Photo')) + ': ';
+        c.appendChild(document.createTextNode(label));
         if (href) {
           var a = el('a', null, s.credit);
-          a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer nofollow';
+          a.href = href;
+          if (!own) { a.target = '_blank'; a.rel = 'noopener noreferrer nofollow'; }
           c.appendChild(a);
         } else {
           c.appendChild(document.createTextNode(String(s.credit)));
