@@ -4,8 +4,10 @@
  * On a phone in portrait the TGB ID in its own column took up much of the
  * screen. Now a table shows one or the other: tap the column heading to
  * switch, like the name/email switch on the sign-in pill. The choice is
- * remembered on this browser (localStorage 'tgb_id_view' = 'code'), so every
- * table on every page shows the same one. Both labels link to the scorecard.
+ * remembered on this browser (localStorage 'tgb_id_view' = 'code' or 'num'),
+ * so every table on every page shows the same one. Both labels link to the
+ * scorecard. With no choice made, phones (under 700px wide) show the Test
+ * number and wider screens the TGB ID™ (IJ, 2026-12-17).
  *
  * Markup:  heading  <th data-tgbid-toggle><span class="tgbid-a">Test #</span><span class="tgbid-b">TGB ID™</span></th>
  *          cell     <a href="…"><span class="tgbid-a">2650</span><span class="tgbid-b">AUNZ-H-035-063-2650</span></a>
@@ -14,7 +16,12 @@
 (function () {
   var KEY = 'tgb_id_view';
   var root = document.documentElement;
-  try { if (localStorage.getItem(KEY) === 'code') root.classList.add('tgbid'); } catch (e) { /* private mode */ }
+  var WIDE = '(min-width: 700px)';
+  var saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) { /* private mode */ }
+  var startOn = saved === 'code' ? true : saved === 'num' ? false
+              : !!(window.matchMedia && window.matchMedia(WIDE).matches);
+  if (startOn) root.classList.add('tgbid');
 
   var css = document.createElement('style');
   css.textContent =
@@ -36,7 +43,7 @@
   function flip() {
     var on = !root.classList.contains('tgbid');
     root.classList.toggle('tgbid', on);
-    try { on ? localStorage.setItem(KEY, 'code') : localStorage.removeItem(KEY); } catch (e) { /* this page only */ }
+    try { localStorage.setItem(KEY, on ? 'code' : 'num'); } catch (e) { /* this page only */ }
     labelAll();
   }
   function hit(e) { return e.target && e.target.closest ? e.target.closest('[data-tgbid-toggle]') : null; }
