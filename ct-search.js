@@ -747,7 +747,10 @@
   // stories only, ranked by relevance, each with a line from its summary (IJ,
   // 2026-12-17). No stats answers, no other pages, nothing logged. The page's
   // old search box and Order menu are gone; its filters stay for browsing.
-  var STORIES = !!(document.currentScript && document.currentScript.getAttribute('data-mode') === 'stories');
+  // Also stories mode on any archive page, so a browser holding an older copy
+  // of archive.html (which used data-attach) still gets stories, not stats.
+  var STORIES = !!((document.currentScript && (document.currentScript.getAttribute('data-mode') === 'stories' ||
+    document.currentScript.hasAttribute('data-attach'))) || root.CT_PAGE_ID === 'archive');
   var X = null, loading = null;
 
   function css() {
