@@ -325,6 +325,33 @@
             ]
           ],
           "cta": "Browse the players"
+        },
+        {
+          "key": "ask-banky",
+          "title": "Ask Banky",
+          "href": "/ask-banky.html",
+          "gate": "ask-banky",
+          "tier": "free",
+          "blurb": "One box for the whole site: ask about a player, a ground, a series or a story, typed or out loud. Subscribers get answers from our stats too.",
+          "questions": [
+            "Where did we write about that?",
+            "What was the answer to that old Googly?"
+          ],
+          "inside": [
+            [
+              "Finds",
+              "players, stories, past Yorker questions and answers, past Googlies, the Dispatch, series and country pages"
+            ],
+            [
+              "Subscribers",
+              "stats answers: a player's record with filters, leaderboards, a side's results, a Test by number"
+            ],
+            [
+              "Not",
+              "this month's Yorker questions. Nice try."
+            ]
+          ],
+          "cta": "Ask Banky"
         }
       ]
     },

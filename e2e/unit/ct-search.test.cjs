@@ -155,3 +155,69 @@ test('keyword fallback: players, stories, series, pages', () => {
   const html = S.renderKeywords(S.keywordSearch(items, '<script>bazball'));
   assert.ok(!/<script>/.test(html)); assert.match(html, /Stories/);
 });
+
+// ── Live Yorker guard (IJ, 2026-12-17) ──────────────────────────────────────
+// Questions from the December 2026 edition.
+const LIVE = [
+  { question: 'Who has taken more Test wickets?', options: ['M Muralidaran', 'SK Warne', 'JM Anderson'], correctIndex: 0 },
+  { question: 'Which spinner took 10 wickets in the match as South Africa beat Australia by 176 runs at the end of October?', options: ['a', 'b', 'c'], correctIndex: 0 },
+  { question: 'How many Test hundreds did BC Lara score?', options: ['34', '32', '36'], correctIndex: 0 },
+  { question: 'What is the Samoan form of cricket that Ross Taylor grew up playing?', options: ['Kilikiti', 'b', 'c'], correctIndex: 0 },
+  { question: 'After Nasser Hussain won the toss and bowled at the Gabba in November 2002, by how many runs did England lose?', options: ['384', 'b', 'c'], correctIndex: 0 },
+  { question: 'New Zealand beat India by 8 wickets in October 2024, despite India making 462 in their second innings. What did India make in their first?', options: ['46', 'b', 'c'], correctIndex: 0 },
+];
+
+test('a live Yorker question, as asked or reworded, is caught', () => {
+  LIVE.forEach((q) => assert.ok(S.yorkerMatch(q.question, LIVE), q.question));
+  ['how many hundreds did Lara score', 'Lara test hundreds', 'Samoan cricket Ross Taylor',
+   'who took 10 wickets when south africa beat australia by 176 runs',
+   'Nasser Hussain Gabba 2002 how many runs did England lose by',
+   'Did Murali or Warne take more wickets', 'Warne v Anderson wickets'].forEach((q) => assert.ok(S.yorkerMatch(q, LIVE), q));
+});
+
+test('ordinary questions are not caught', () => {
+  ['Root runs in Australia since 2015', 'most wickets v India', 'England in India', 'Lyon at Adelaide',
+   'Tendulkar v Australia', 'most hundreds for Pakistan', 'Bazball', 'Warne wickets', 'Anderson wickets in England',
+   'New Zealand in India', 'most runs for India in 2024', ''].forEach((q) => assert.equal(S.yorkerMatch(q, LIVE), null, q));
+  assert.equal(S.yorkerMatch('Lara test hundreds', []), null);
+});
+
+test('the wink: one of several lines, with the way to the Yorker', () => {
+  assert.ok(S.WINKS.length >= 3);
+  const seen = new Set([0, 0.25, 0.5, 0.75, 0.99].map((r) => S.renderWink(r)));
+  assert.ok(seen.size >= 3);
+  seen.forEach((h) => { assert.match(h, /\u{1F609}/u); assert.match(h, /href="\/yorker\.html"/); });
+});
+
+test('live and past editions go by the edition month and the reader\u2019s date', () => {
+  const dec = { published: true, goLive: '2026-12-01' };
+  assert.equal(S.isLiveEdition(dec, '2026-12-17'), true);
+  assert.equal(S.isLiveEdition(dec, '2027-01-01'), false);           // its month is over
+  assert.equal(S.isLiveEdition({ published: true, goLive: '2027-01-01' }, '2026-12-31'), false);
+  assert.equal(S.isLiveEdition({ published: false, goLive: '2026-12-01' }, '2026-12-17'), false);
+  assert.equal(S.isPastEdition({ published: true, goLive: '2026-11-01' }, '2026-12-17'), true);
+  assert.equal(S.isPastEdition(dec, '2026-12-17'), false);           // the live one is never "past"
+  assert.equal(S.isPastEdition({ published: true, goLive: '2027-01-01' }, '2026-12-17'), false);   // not out yet
+});
+
+test('stats-looking questions are spotted for readers without the stats', () => {
+  ['most wickets v India', 'Root runs', 'hundreds at Lords', 'Australia in India', 'Lara centuries'].forEach((q) => assert.ok(S.looksLikeStats(q), q));
+  ['Kohli technique', 'Bazball', 'Christmas cake', 'who kept wicket in the 1983 final', 'a run out'].forEach((q) => assert.ok(!S.looksLikeStats(q), q));
+});
+
+test('past Yorker questions, Googlies and Dispatch issues are searchable, with answers', () => {
+  const items = S.keywordItems(null, {
+    yorker: [{ edition: 'november-2026', editionName: 'Falling Bails, November 2026', question: 'When was the third stump introduced?',
+      options: ['1775', '1744'], answer: '1775', explainer: 'Too many balls passed between two stumps.' }],
+    googlies: [{ date: '2026-12-10', question: 'Who kept wicket in the 1983 final?', options: ['Kirmani', 'More', 'Engineer'], answer: 'Kirmani' }],
+    dispatch: [{ n: 4, title: 'Farokh, Moneyball and a Christmas cake', date: '11 December 2026', text: 'Amma\u2019s rich Christmas cake' }],
+  });
+  const stump = S.keywordSearch(items, 'third stump');
+  assert.equal(stump[0].type, 'yorker');
+  assert.equal(stump[0].href, '/yorker/november-2026/');
+  const html = S.renderKeywords(S.keywordSearch(items, 'kept wicket 1983 final'), false);
+  assert.match(html, /Past Googlies/);
+  assert.match(html, /Answer: Kirmani/);
+  assert.doesNotMatch(html, /href=""/);                              // a Googly has no page of its own
+  assert.equal(S.keywordSearch(items, 'christmas cake')[0].href, '/dispatch/4/');
+});
