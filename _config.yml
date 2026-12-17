@@ -25,7 +25,7 @@
 exclude:
   # --- Jekyll / build defaults (repeated so they stay excluded) ---
   - node_modules
-  - vendor
+  - vendor              # NOT our libraries: those live in libs/, which must stay served (CMS, admin tools)
   - Gemfile
   - Gemfile.lock
   - .sass-cache
