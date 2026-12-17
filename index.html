@@ -560,6 +560,22 @@ body{
 
 
 
+/* ─── FESTIVALS STRIP (IJ, 2026-12-17) ─── a quiet greeting line above
+   everything else, on the days a festival is set for in the CMS Festivals tab. */
+.festival-strip{
+  background:var(--surface2);
+  border-bottom:1px solid var(--border);
+  color:var(--green,#1E6B3A);
+  text-align:center;
+  padding:9px 24px;
+  font-family:'Source Serif 4',Georgia,serif;
+  font-style:italic;
+  font-size:15px;
+  line-height:1.4;
+}
+.festival-strip a{ color:inherit; text-decoration:underline; text-underline-offset:3px; margin-left:8px; font-style:normal; font-family:'Inter',sans-serif; font-size:13px; font-weight:500; }
+.festival-strip a:hover{ color:var(--accent); }
+
 /* ─── TICKER ─── */
 .ticker{
   background:var(--accent);
@@ -1205,6 +1221,11 @@ body.articles-loading .analysis-section{ visibility:hidden; }
      loadArticles(). Milestones always shows; Up next hides only when
      there is nothing to list; Most Read hides in a week with no article
      views (M is still Milestones). Repeated letters are fine. -->
+<!-- FESTIVALS STRIP (IJ, 2026-12-17). Shown only on the days set for a
+     festival in the CMS Festivals tab (config/festivals), going by the reader's
+     own date. Not an always-shown title, so it doesn't touch the A–Z rule. -->
+<div class="festival-strip" id="festivalStrip" role="note" hidden></div>
+
 <!-- MASTHEAD -->
 <header data-ct-nav="masthead"></header>
 
@@ -2403,6 +2424,50 @@ async function refreshFeedRow() {
   await _feedPlaced;
   row.hidden = false;
 }
+
+// Festivals strip (IJ, 2026-12-17): the first switched-on festival whose
+// dates include the reader's own date. A link shows only to our own pages, and
+// a link to a story (/a/<n>/) only once that story is published, so a New Year
+// greeting can point at a story scheduled for midnight Pacific time without
+// sending readers who reach 1 January earlier to "Page not found".
+(async function loadFestival() {
+  try {
+    await window._fsWait();
+    if (!window._fsDb) return;
+    const { getDoc, doc } = await import('https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js');
+    const snap = await getDoc(doc(window._fsDb, 'config', 'festivals'));
+    if (!snap.exists()) return;
+    const c = snap.data();
+    if (c.enabled === false || !Array.isArray(c.entries)) return;
+    const d = new Date();
+    const today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const f = c.entries.find(e => e && e.on !== false && typeof e.text === 'string' && e.text.trim()
+      && /^\d{4}-\d{2}-\d{2}$/.test(e.from || '') && /^\d{4}-\d{2}-\d{2}$/.test(e.to || '')
+      && e.from <= today && today <= e.to);
+    if (!f) return;
+    const el = document.getElementById('festivalStrip');
+    el.textContent = f.text.trim();
+    let href = typeof f.link === 'string' ? f.link.trim() : '';
+    if (href.startsWith('https://thegrassbank.com/')) href = href.slice('https://thegrassbank.com'.length);
+    if (href && /^\/(?!\/)[^\s<>"']*$/.test(href)) {
+      let ok = true;
+      const m = href.match(/^\/a\/(\d+)\/?/);
+      if (m) {
+        try {
+          const a = await getDoc(doc(window._fsDb, 'articles', m[1]));
+          ok = a.exists() && a.data().status === 'published';
+        } catch (e) { ok = false; }   // a draft can't be read: no link yet
+      }
+      if (ok) {
+        const a = document.createElement('a');
+        a.href = href;
+        a.textContent = (typeof f.linkText === 'string' && f.linkText.trim()) || 'Read more';
+        el.appendChild(a);
+      }
+    }
+    el.hidden = false;
+  } catch (e) { /* strip stays hidden */ }
+})();
 
 (async function loadTicker() {
   try {
