@@ -917,6 +917,14 @@
       return k && n.indexOf(' ' + k + ' ') >= 0;
     });
   }
+  // When Banky finds nothing at all he tells a joke (IJ, 2026-12-17), but not
+  // after words that sound sad or worried: a joke there could hurt.
+  var GENTLE = /\b(die[sd]?|dying|dead|death|funeral|passed away|grie[fv]\w*|sick|ill|hospital|cancer|hurt\w*|scared|afraid|frighten\w*|alone|lonely|sad|crying|cry|depress\w*|anxi\w*|help me|lost my|divorce|bull(y|ied|ying)|abus\w*|miss (him|her|them))\b/i;
+  function missJoke(q, jokes, r) {
+    if (!jokes || !jokes.length || GENTLE.test(String(q || ''))) return '';
+    r = r == null ? Math.random() : r;
+    return '<p class="cts-wink">' + esc(jokes[Math.floor(r * jokes.length) % jokes.length]) + '</p>';
+  }
   // A story is close to a live Yorker question when it shares three or more
   // of the question's words (half of them or more), or names one of its
   // options (by last word) and shares a word of the question. Stories are
@@ -967,7 +975,7 @@
     return '<p class="cts-serious">' + t + '</p>' + story;
   }
 
-  var core = { hasContactDetails: hasContactDetails, funMatch: funMatch, funWords: funWords, isSerious: isSerious, renderFun: renderFun, renderSerious: renderSerious, renderTrue: renderTrue, storyNearYorker: storyNearYorker, heldLine: heldLine, capPerType: capPerType, yorkerMatch: yorkerMatch, renderWink: renderWink, WINKS: WINKS, isPastEdition: isPastEdition, isLiveEdition: isLiveEdition, looksLikeStats: looksLikeStats, keywordItems: keywordItems, keywordSearch: keywordSearch, renderKeywords: renderKeywords, soundKey: soundKey, norm: norm, parse: parse, buildIndex: buildIndex, answer: answer, render: render, describe: describe, scorecardPath: scorecardPath };
+  var core = { hasContactDetails: hasContactDetails, funMatch: funMatch, funWords: funWords, isSerious: isSerious, renderFun: renderFun, renderSerious: renderSerious, renderTrue: renderTrue, missJoke: missJoke, storyNearYorker: storyNearYorker, heldLine: heldLine, capPerType: capPerType, yorkerMatch: yorkerMatch, renderWink: renderWink, WINKS: WINKS, isPastEdition: isPastEdition, isLiveEdition: isLiveEdition, looksLikeStats: looksLikeStats, keywordItems: keywordItems, keywordSearch: keywordSearch, renderKeywords: renderKeywords, soundKey: soundKey, norm: norm, parse: parse, buildIndex: buildIndex, answer: answer, render: render, describe: describe, scorecardPath: scorecardPath };
   if (typeof module !== 'undefined' && module.exports) { module.exports = core; return; }
 
   // ── The box (browser only) ──────────────────────────────────────────────
@@ -1260,6 +1268,7 @@
     input = box.querySelector('input'); outEl = box.querySelector('.cts-out');
 
     var close = '<button type="button" class="cts-close" aria-label="Close">\u00d7</button>';
+    var JOKES = [];
     function setAsk(q) {
       try { var u = new URL(location.href); u.searchParams.set('ask', q); history.replaceState(history.state, '', u.toString()); } catch (e) { /* fine */ }
     }
@@ -1271,6 +1280,7 @@
       outEl.hidden = false; outEl.innerHTML = '<p class="cts-note">Working it out\u2026</p>';
       Promise.all([bankyFun(), liveYorker()]).then(function (r) {
         var fun = r[0] || {}, live = r[1];
+        JOKES = fun.jokes || [];
         if (fun.serious && isSerious(q, fun.serious.triggers)) {   // never logged, never a joke, no results
           outEl.innerHTML = close + renderSerious(fun.serious);
           return;
@@ -1296,7 +1306,7 @@
         if (!ok) {
           var sub = looksLikeStats(q) ? '<p class="cts-sub">Stats answers are for subscribers. <a href="/subscribe.html?from=ask-banky">Subscribe</a> to ask Banky about runs, wickets and records.</p>' : '';
           return publicPlayers().then(function (P) { return keywordFallback(P, q, false, 'found', true, !!sub); }).then(function (k) {
-            outEl.innerHTML = close + sub + k.sub + (k.html || (k.sub ? '' : '<p class="cts-miss">Banky couldn\u2019t find anything on that. Try a player, a ground, a series or a word from a story.</p>'));
+            outEl.innerHTML = close + sub + k.sub + (k.html || (k.sub ? '' : missJoke(q, JOKES) + '<p class="cts-miss">Banky couldn\u2019t find anything on that. Try a player, a ground, a series or a word from a story.</p>'));
             if (!fromUrl) logQuestion(q, null);
             setAsk(q);
           });
@@ -1304,7 +1314,7 @@
         return data().then(function (X) {
           var f = parse(q, X), r = answer(X, f);
           if (r.kind === 'none') {
-            return keywordFallback(X, q, false, 'found').then(function (k) { outEl.innerHTML = close + (k.html || render(X, f, r)); });
+            return keywordFallback(X, q, false, 'found').then(function (k) { outEl.innerHTML = close + (k.html || missJoke(q, JOKES) + render(X, f, r)); });
           }
           outEl.innerHTML = close + render(X, f, r);
           return keywordFallback(X, q, true).then(function (k) { if (k.html) outEl.insertAdjacentHTML('beforeend', k.html); })
@@ -1330,7 +1340,7 @@
         outEl.innerHTML = close + (r.kind === 'none' ? '<p class="cts-note">Looking across the site\u2026</p>' : render(X, f, r));
         if (r.kind === 'none') {
           keywordFallback(X, q).then(function (k) {
-            outEl.innerHTML = close + (k.html || render(X, f, r));
+            outEl.innerHTML = close + (k.html || missJoke(q, JOKES) + render(X, f, r));
           }).catch(function () { outEl.innerHTML = close + render(X, f, r); });
         }
         if (!fromUrl) logQuestion(q, f);

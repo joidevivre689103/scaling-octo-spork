@@ -340,3 +340,14 @@ test('the support line: helpline first, then the true story, with no other link'
   assert.doesNotMatch(h, /Source:|wikipedia/i);
   assert.doesNotMatch(FUN.serious.story.text, /suicid|die\b|dead/i);
 });
+
+test('nothing found: a joke from a few, but never after sad or worried words', () => {
+  const J = FUN.jokes;
+  assert.ok(J.length >= 5);
+  J.forEach((j) => assert.doesNotMatch(j, /wife|husband|drunk|beer|kill|die|dead|stupid|fat/i, j));
+  assert.match(S.missJoke('purple elephants', J, 0), /cts-wink/);
+  assert.notEqual(S.missJoke('purple elephants', J, 0), S.missJoke('purple elephants', J, 0.99));
+  ['my dog died', 'I feel so alone', 'my grandad is in hospital', 'I am scared of the dark', 'help me please', 'I miss her']
+    .forEach((q) => assert.equal(S.missJoke(q, J, 0), '', q));
+  assert.equal(S.missJoke('purple elephants', [], 0), '');
+});

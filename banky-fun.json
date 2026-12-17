@@ -1,5 +1,5 @@
 {
- "_about": "Banky's fun answers (IJ, 2026-12-17), read by /ct-search.js on every Ask Banky box. Each answer was approved by IJ. The serious line (a short line of hope and a helpline link) shows only for clear, first-person words about wanting to die or hurt oneself; those questions get no results and are never logged. A daily scheduled task reads new stories against these questions and opens a PR to change a story link (or, rarely, an answer); merging is the approval. storiesCheckedThrough = the highest story number (/a/<n>/) already checked. Items may carry a `true` story {text, source, sourceUrl}: shown as 'True story:' with the source named in plain text, never linked (sourceUrl is for our own checking). serious.story shows under the helpline line with no source and no link.",
+ "_about": "Banky's fun answers (IJ, 2026-12-17), read by /ct-search.js on every Ask Banky box. Each answer was approved by IJ. The serious line (a short line of hope and a helpline link) shows only for clear, first-person words about wanting to die or hurt oneself; those questions get no results and are never logged. A daily scheduled task reads new stories against these questions and opens a PR to change a story link (or, rarely, an answer); merging is the approval. storiesCheckedThrough = the highest story number (/a/<n>/) already checked. Items may carry a `true` story {text, source, sourceUrl}: shown as 'True story:' with the source named in plain text, never linked (sourceUrl is for our own checking). serious.story shows under the helpline line with no source and no link. `jokes`: one shown at random when Banky finds nothing at all, never after sad or worrying words.",
  "storiesCheckedThrough": 60,
  "serious": {
   "text": "You matter, and hard times do pass. You don't have to face this alone: findahelpline.com lists free, confidential helplines in your country. If you're in danger right now, please call your local emergency number.",
@@ -897,5 +897,14 @@
    "answer": "My pleasure. I'll keep a seat on the grass bank for you.",
    "story": null
   }
+ ],
+ "jokes": [
+  "Why are cricket grounds always cool? Every seat has a fan.",
+  "What’s a ghost’s favourite fielding position? Silly mid-boo.",
+  "Why did the batter bring string to the match? In case it ended in a tie.",
+  "Why do cricket bats never get lonely? They’re always in a partnership.",
+  "What did the bails say to the stumps? “Don’t worry, we’re on top of things.”",
+  "Banky looked everywhere for that one: the pavilion, the scorebook, under the covers. He found three lost balls and a sandwich.",
+  "That one beat Banky all ends up. He’s pretending he meant to leave it."
  ]
 }
