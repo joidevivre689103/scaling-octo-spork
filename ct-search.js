@@ -1259,7 +1259,14 @@
         return Fn.httpsCallable(Fn.getFunctions(app, 'us-central1'), 'askBankyHaiku')({ q: String(q) });
       });
     }).then(function (res) {
-      var phrase = res && res.data && res.data.phrase;
+      var d = (res && res.data) || {};
+      if (d.fun) {   // one of Banky's own ready answers, by number
+        return bankyFun().then(function (F) {
+          var it = (F.items || []).filter(function (x) { return x.id === d.fun; })[0];
+          return it ? { item: it } : null;
+        });
+      }
+      var phrase = d.phrase;
       if (!phrase) return null;
       var f = parse(phrase, X), r = answer(X, f);
       if (r.kind === 'none') return null;
@@ -1291,7 +1298,7 @@
     input = box.querySelector('input'); outEl = box.querySelector('.cts-out');
 
     var close = '<button type="button" class="cts-close" aria-label="Close">\u00d7</button>';
-    var JOKES = [];
+    var JOKES = [], LIVE = [];
     function setAsk(q) {
       try { var u = new URL(location.href); u.searchParams.set('ask', q); history.replaceState(history.state, '', u.toString()); } catch (e) { /* fine */ }
     }
@@ -1304,6 +1311,7 @@
       Promise.all([bankyFun(), liveYorker()]).then(function (r) {
         var fun = r[0] || {}, live = r[1];
         JOKES = fun.jokes || [];
+        LIVE = live || [];
         if (fun.serious && isSerious(q, fun.serious.triggers)) {   // never logged, never a joke, no results
           outEl.innerHTML = close + renderSerious(fun.serious);
           return;
@@ -1339,6 +1347,11 @@
           if (r.kind === 'none') {
             outEl.innerHTML = '<p class="cts-note">Banky\u2019s thinking\u2026</p>';
             return viaHaiku(X, q).then(function (hk) {
+              if (hk && hk.item) {
+                outEl.innerHTML = close + renderFun(hk.item, LIVE);
+                if (!fromUrl) logQuestion(q, { kind: 'fun' });
+                return setAsk(q);
+              }
               if (hk) {
                 outEl.innerHTML = close + render(X, hk.f, hk.r);
                 return keywordFallback(X, q, true).then(function (k) { if (k.html) outEl.insertAdjacentHTML('beforeend', k.html); })
@@ -1371,6 +1384,7 @@
         outEl.innerHTML = close + (r.kind === 'none' ? '<p class="cts-note">Looking across the site\u2026</p>' : render(X, f, r));
         if (r.kind === 'none') {
           viaHaiku(X, q).then(function (hk) {
+            if (hk && hk.item) { outEl.innerHTML = close + renderFun(hk.item, LIVE); if (!fromUrl) logQuestion(q, { kind: 'fun' }); return; }
             if (hk) { outEl.innerHTML = close + render(X, hk.f, hk.r); if (!fromUrl) logQuestion(q, hk.f); return; }
             if (!fromUrl) logQuestion(q, f);
             return keywordFallback(X, q).then(function (k) {
