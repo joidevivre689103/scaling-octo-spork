@@ -1242,6 +1242,17 @@
     return entitledP;
   }
 
+  // One story can have two records: an early copy with a random id and the
+  // numbered one its /a/<n>/ page is built from. Keep one per headline,
+  // the numbered one when there is one, so links never land on the copy.
+  function onePerHeadline(list) {
+    var by = {};
+    list.forEach(function (a) {
+      var k = String(a.headline).trim().toLowerCase(), had = by[k];
+      if (!had || (!/^\d+$/.test(had.id) && /^\d+$/.test(a.id))) by[k] = a;
+    });
+    return list.filter(function (a) { return by[String(a.headline).trim().toLowerCase()] === a; });
+  }
   // For the keyword fallback: published stories and the series/country pages.
   var extras = null;
   function loadExtras() {
@@ -1259,14 +1270,14 @@
         return F.getDocs(F.query(F.collection(F.getFirestore(app), 'articles'), F.where('everPublished', '==', true)));
       });
     }).then(function (snap) {
-      return snap.docs.map(function (d) {
+      return onePerHeadline(snap.docs.map(function (d) {
         var a = d.data() || {};
         if (a.audioOnly) return null;
         var tags = ((a.autoTags && a.autoTags.players) || []).map(function (p) { return p && (p.name || p.full || ''); }).join(' ');
         var body = String(a.content || a.body || '').replace(/<[^>]+>/g, ' ').slice(0, 20000) + ' ' + tags;
         return { id: d.id, headline: a.headline || '', summary: a.summary || a.dek || '', body: body,
           note: [a.category, a.author].filter(Boolean).join(' \u00b7 ') };
-      }).filter(function (a) { return a && a.headline; });
+      }).filter(function (a) { return a && a.headline; }));
     }).catch(function () { return []; });
     // Each source has a time limit: a slow one is left out rather than holding up the answer.
     extras = Promise.all([within(urls, 5000, []), within(stories, 6000, []), within(pastYorker(), 6000, []),
@@ -1294,6 +1305,7 @@
           body: String(a.content || a.body || '').replace(/<[^>]+>/g, ' ').slice(0, 30000) + ' ' + tags,
           note: [a.category, a.author].filter(Boolean).join(' \u00b7 ') };
       }).filter(Boolean);
+      stories = onePerHeadline(stories);
       var items = keywordItems(null, { stories: stories }).filter(function (it) { return it.type === 'story'; });
       items.forEach(function (it, i) { it.summary = stories[i] && stories[i].summary; });
       return items;
