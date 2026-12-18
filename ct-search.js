@@ -268,6 +268,8 @@
     NICKS.forEach(function (n) {
       s = s.replace(new RegExp(' ' + n[0] + ' (?!' + n[1] + ' )', 'g'), ' ' + n[1] + ' ');
     });
+    // "The Ashes" is England v Australia, never a player's name.
+    s = s.replace(/ (?:the )?ashes /g, ' england australia ');
     var thisYear = (X && X.thisYear) || new Date().getFullYear();
     function cut(re, fn) {
       s = s.replace(re, function () { fn.apply(null, arguments); return ' '; });

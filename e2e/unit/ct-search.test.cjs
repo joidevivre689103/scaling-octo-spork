@@ -460,3 +460,10 @@ test('decide: two named players beat a ready answer', () => {
   assert.equal(S.decide(X, f0, r0, { fun: 18 }, [{ id: 18, q: 'Who is the greatest?' }]).use, 'banky');
   assert.equal(S.decide(X, { players: [{}], heard: [] }, r0, { fun: 18 }, [{ id: 18, q: 'g' }]).use, 'fun');
 });
+
+test('the Ashes is England v Australia, never a name', () => {
+  const f = S.parse('who won the Ashes in 2005', X);
+  assert.deepEqual([f.team, f.opp].sort(), ['Australia', 'England'].sort());
+  assert.equal(f.players.length, 0);
+  assert.equal(S.funMatch('What to do in England when I go for the Ashes?', FUN.items).id, 39);
+});
