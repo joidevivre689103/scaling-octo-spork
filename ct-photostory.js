@@ -29,7 +29,17 @@
  * story.link / story.linkText (optional): a link shown on the last slide,
  * e.g. to the story's own page.
  *
+ *   CTPhotostory.mount(element, story, { rotate: 10 })  // move on every 10 s
+ *   CTPhotostory.mount(element, story, { compact: true, onOpen: fn }) // homepage card
+ *   CTPhotostory.stack(element, story)   // slides one under another (article mode)
+ *
+ * story.rotate / story.layout / story.homeSwipe come from the article's
+ * psRotate / psLayout / psHomeSwipe (IJ, 2026-12-18).
+ *
  * Moves with: the arrow buttons, swiping, or the ← → keys when the slideshow has focus.
+ * Rotation never starts for readers who ask for less motion; it pauses while
+ * the pointer or focus is on the slideshow, while it is off screen or the tab
+ * is hidden, and stops for good once the reader moves it or presses pause.
  * All text is inserted as text (never as HTML), so nothing in a caption can run as code.
  */
 (function () {
@@ -56,13 +66,69 @@
     return safeUrl(u);
   }
 
-  function mount(root, story) {
+  // Heading, caption and source for one slide.
+  function slideText(s) {
+    var frag = document.createDocumentFragment();
+    if (s.title) frag.appendChild(el('h3', 'ct-ps-stitle', s.title));
+    if (s.caption) frag.appendChild(el('p', 'ct-ps-caption', s.caption));
+    if (s.credit) {
+      var c = el('p', 'ct-ps-credit');
+      var href = safeUrl(s.creditUrl);
+      // A slide whose source is one of our own stories (IJ, 2026-12-16; the
+      // year in pictures) reads "Read the story: <title>" and opens in the
+      // same tab, instead of "Photo: <credit>" in a new one.
+      var own = !!href && /^https:\/\/(www\.)?thegrassbank\.com\//i.test(href);
+      var label = (s.creditLabel ? String(s.creditLabel) : (own ? 'Read the story' : 'Photo')) + ': ';
+      c.appendChild(document.createTextNode(label));
+      if (href) {
+        var a = el('a', null, s.credit);
+        a.href = href;
+        if (!own) { a.target = '_blank'; a.rel = 'noopener noreferrer nofollow'; }
+        c.appendChild(a);
+      } else {
+        c.appendChild(document.createTextNode(String(s.credit)));
+      }
+      frag.appendChild(c);
+    }
+    return frag;
+  }
+
+  function validSlides(story) {
+    return (story && Array.isArray(story.slides) ? story.slides : []).filter(function (s) { return s && safeImg(s.image); });
+  }
+
+  // Article mode: every slide one under another, with its words under it.
+  function stack(root, story) {
+    if (!root) return null;
+    var slides = validSlides(story);
+    if (!slides.length) { root.hidden = true; return null; }
+    root.textContent = '';
+    root.classList.add('ct-ps-stack');
+    slides.forEach(function (s, i) {
+      var fig = el('figure', 'ct-ps-stack-item');
+      var img = document.createElement('img');
+      img.src = safeImg(s.image);
+      img.alt = s.alt ? String(s.alt) : (s.title ? String(s.title) : '');
+      img.decoding = 'async';
+      if (i > 0) img.loading = 'lazy';
+      fig.appendChild(img);
+      var t = slideText(s);
+      if (t.childNodes.length) { var cap = el('figcaption', 'ct-ps-text'); cap.appendChild(t); fig.appendChild(cap); }
+      root.appendChild(fig);
+    });
+    return { length: slides.length };
+  }
+
+  function mount(root, story, opts) {
+    opts = opts || {};
     if (!root || !story || !Array.isArray(story.slides)) return null;
-    var slides = story.slides.filter(function (s) { return s && safeImg(s.image); });
+    var slides = validSlides(story);
+    var compact = !!opts.compact;
     if (!slides.length) { root.hidden = true; return null; }
 
     root.textContent = '';
     root.classList.add('ct-ps');
+    if (compact) root.classList.add('ct-ps--compact');
     root.setAttribute('role', 'region');
     root.setAttribute('aria-roledescription', 'slideshow');
     root.setAttribute('aria-label', story.title ? String(story.title) : 'Photostory');
@@ -72,7 +138,7 @@
     }
 
     // Header
-    if (story.kicker || story.title || story.dek) {
+    if (!compact && (story.kicker || story.title || story.dek)) {
       var head = el('div', 'ct-ps-head');
       if (story.kicker) head.appendChild(el('p', 'ct-ps-kicker', story.kicker));
       if (story.title) head.appendChild(el('h2', 'ct-ps-title', story.title));
@@ -115,12 +181,15 @@
     // Caption area
     var foot = el('div', 'ct-ps-foot');
     var count = el('div', 'ct-ps-count');
+    var pauseBtn = el('button', 'ct-ps-pause');
+    pauseBtn.type = 'button';
     var text = el('div', 'ct-ps-text');
     text.setAttribute('aria-live', 'polite');
     foot.appendChild(count); foot.appendChild(text);
-    root.appendChild(foot);
+    if (!compact) root.appendChild(foot);
+    else { count.className = 'ct-ps-badgecount'; stage.appendChild(count); }
 
-    var idx = 0;
+    var idx = 0, moved = false;
 
     function load(i) {
       var im = imgs[i];
@@ -130,33 +199,18 @@
     function renderText() {
       var s = slides[idx];
       text.textContent = '';
-      if (s.title) text.appendChild(el('h3', 'ct-ps-stitle', s.title));
-      if (s.caption) text.appendChild(el('p', 'ct-ps-caption', s.caption));
-      if (s.credit) {
-        var c = el('p', 'ct-ps-credit');
-        var href = safeUrl(s.creditUrl);
-        // A slide whose source is one of our own stories (IJ, 2026-12-16; the
-        // year in pictures) reads "Read the story: <title>" and opens in the
-        // same tab, instead of "Photo: <credit>" in a new one.
-        var own = !!href && /^https:\/\/(www\.)?thegrassbank\.com\//i.test(href);
-        var label = (s.creditLabel ? String(s.creditLabel) : (own ? 'Read the story' : 'Photo')) + ': ';
-        c.appendChild(document.createTextNode(label));
-        if (href) {
-          var a = el('a', null, s.credit);
-          a.href = href;
-          if (!own) { a.target = '_blank'; a.rel = 'noopener noreferrer nofollow'; }
-          c.appendChild(a);
-        } else {
-          c.appendChild(document.createTextNode(String(s.credit)));
-        }
-        text.appendChild(c);
+      if (compact) return;
+      text.appendChild(slideText(s));
+      // A nudge on the first slide until the reader has moved (IJ, 2026-12-18).
+      if (idx === 0 && !moved && slides.length > 1) {
+        text.appendChild(el('p', 'ct-ps-hint', 'Swipe, or tap › for the next slide'));
       }
       if (idx === slides.length - 1) {
         var row = el('div', 'ct-ps-endrow');
         if (slides.length > 1) {
           var r = el('button', 'ct-ps-restart', 'Back to the start');
           r.type = 'button';
-          r.addEventListener('click', function () { go(0); root.focus(); });
+          r.addEventListener('click', function () { stopAuto(); go(0); root.focus(); });
           row.appendChild(r);
         }
         var lh = safeUrl(story.link);
@@ -170,28 +224,31 @@
     }
 
     function go(i) {
+      var was = idx;
       idx = Math.max(0, Math.min(slides.length - 1, i));
+      if (idx !== was) moved = true;
       track.style.transform = 'translateX(' + (-idx * 100) + '%)';
       load(idx); load(idx + 1); load(idx - 1);
-      count.textContent = (idx + 1) + ' / ' + slides.length;
+      count.textContent = compact ? 'Photostory · ' + (idx + 1) + ' of ' + slides.length : (idx + 1) + ' / ' + slides.length;
       bar.style.width = ((idx + 1) / slides.length * 100) + '%';
       prev.disabled = idx === 0;
       next.disabled = idx === slides.length - 1;
       renderText();
     }
 
-    prev.addEventListener('click', function () { go(idx - 1); });
-    next.addEventListener('click', function () { go(idx + 1); });
+    prev.addEventListener('click', function (e) { e.stopPropagation(); stopAuto(); go(idx - 1); });
+    next.addEventListener('click', function (e) { e.stopPropagation(); stopAuto(); go(idx + 1); });
     root.addEventListener('keydown', function (e) {
       if (e.target.closest && e.target.closest('a, input, textarea')) return;
-      if (e.key === 'ArrowLeft') { e.preventDefault(); go(idx - 1); }
-      else if (e.key === 'ArrowRight') { e.preventDefault(); go(idx + 1); }
+      if (compact && e.key === 'Enter' && e.target === root && typeof opts.onOpen === 'function') { e.preventDefault(); stopAuto(); opts.onOpen(idx); return; }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); stopAuto(); go(idx - 1); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); stopAuto(); go(idx + 1); }
     });
 
     // Swipe (touch, pen, mouse drag)
     var startX = 0, startY = 0, dx = 0, dragging = false, decided = false, horizontal = false;
     stage.addEventListener('pointerdown', function (e) {
-      if (e.target.closest('.ct-ps-btn')) return;
+      if (e.target.closest('button, a')) return;
       dragging = true; decided = false; horizontal = false;
       startX = e.clientX; startY = e.clientY; dx = 0;
     });
@@ -200,7 +257,7 @@
       var mx = e.clientX - startX, my = e.clientY - startY;
       if (!decided && (Math.abs(mx) > 8 || Math.abs(my) > 8)) {
         decided = true; horizontal = Math.abs(mx) > Math.abs(my);
-        if (horizontal) { track.classList.add('is-dragging'); try { stage.setPointerCapture(e.pointerId); } catch (_) {} }
+        if (horizontal) { stopAuto(); track.classList.add('is-dragging'); try { stage.setPointerCapture(e.pointerId); } catch (_) {} }
       }
       if (!horizontal) return;
       dx = mx;
@@ -212,6 +269,10 @@
       if (!dragging) return;
       dragging = false;
       track.classList.remove('is-dragging');
+      if (!horizontal && decided === false && compact && typeof opts.onOpen === 'function') {
+        stopAuto(); opts.onOpen(idx);   // a tap (no drag) on a homepage card
+        return;
+      }
       if (horizontal) {
         var threshold = Math.min(80, (stage.clientWidth || 300) * 0.18);
         if (dx < -threshold) go(idx + 1);
@@ -223,8 +284,45 @@
     stage.addEventListener('pointercancel', end);
     stage.addEventListener('lostpointercapture', end);
 
-    go(0);
-    return { go: go, get index() { return idx; }, get length() { return slides.length; } };
+    // Rotation (IJ, 2026-12-18): every opts.rotate seconds, back to the first
+    // slide after the last.
+    var secs = Number(opts.rotate) || 0;
+    var reduce = false;
+    try { reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) {}
+    var auto = secs > 0 && slides.length > 1 && !reduce;
+    var timer = null, hover = false, focusIn = false, onScreen = true, paused = false;
+    function canRun() { return auto && !paused && !hover && !focusIn && onScreen && !document.hidden; }
+    function tick() { timer = null; if (!canRun()) return; go(idx + 1 >= slides.length ? 0 : idx + 1); schedule(); }
+    function schedule() { if (timer) { clearTimeout(timer); timer = null; } if (canRun()) timer = setTimeout(tick, secs * 1000); }
+    function stopAuto() {
+      if (!auto) return;
+      auto = false; if (timer) { clearTimeout(timer); timer = null; }
+      pauseBtn.remove();
+    }
+    if (auto) {
+      pauseBtn.textContent = 'Pause';
+      pauseBtn.setAttribute('aria-label', 'Pause the slideshow');
+      pauseBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        paused = !paused;
+        pauseBtn.textContent = paused ? 'Play' : 'Pause';
+        pauseBtn.setAttribute('aria-label', paused ? 'Play the slideshow' : 'Pause the slideshow');
+        schedule();
+      });
+      if (compact) stage.appendChild(pauseBtn); else foot.insertBefore(pauseBtn, text);
+      root.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { hover = true; schedule(); } });
+      root.addEventListener('pointerleave', function () { hover = false; schedule(); });
+      root.addEventListener('focusin', function () { focusIn = true; schedule(); });
+      root.addEventListener('focusout', function () { focusIn = root.contains(document.activeElement); schedule(); });
+      document.addEventListener('visibilitychange', schedule);
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (es) { onScreen = es[0].isIntersecting; schedule(); }, { threshold: 0.5 }).observe(root);
+      }
+    }
+
+    go(opts.start || 0);
+    schedule();
+    return { go: go, stop: stopAuto, get index() { return idx; }, get length() { return slides.length; } };
   }
 
   function isPhotostory(a) {
@@ -242,7 +340,11 @@
       dek: opts.noTitle ? '' : (teaser || a.summary || ''),
       slides: Array.isArray(a.slides) ? a.slides : [],
       link: opts.link || null,
-      linkText: opts.linkText || null
+      linkText: opts.linkText || null,
+      // How it shows (IJ, 2026-12-18). Rotation defaults to 10 seconds.
+      layout: a.psLayout === 'scroll' ? 'scroll' : 'slideshow',
+      rotate: (typeof a.psRotate === 'number' && a.psRotate >= 0) ? a.psRotate : 10,
+      homeSwipe: a.psHomeSwipe === true
     };
   }
 
@@ -266,7 +368,7 @@
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     }
   }
-  function open(story) {
+  function open(story, start) {
     close();
     lastFocus = document.activeElement;
     overlay = el('div', 'ct-ps-overlay');
@@ -284,11 +386,11 @@
     document.body.appendChild(overlay);
     document.documentElement.classList.add('ct-ps-locked');
     document.addEventListener('keydown', onKey, true);
-    var api = mount(fig, story);
+    var api = mount(fig, story, { rotate: story && story.rotate, start: start || 0 });
     if (!api) { close(); return null; }
     fig.focus();
     return api;
   }
 
-  window.CTPhotostory = { mount: mount, open: open, close: close, fromArticle: fromArticle, isPhotostory: isPhotostory };
+  window.CTPhotostory = { mount: mount, stack: stack, open: open, close: close, fromArticle: fromArticle, isPhotostory: isPhotostory };
 })();

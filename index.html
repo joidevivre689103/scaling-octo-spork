@@ -661,6 +661,9 @@ body{
    "Photostory · N slides" label sits on the picture itself. */
 .ps-cover > img{ margin-bottom:0 !important; }
 .ps-cover--hero-image{ margin-bottom:16px; }
+.ps-inline.ps-cover--hero-image{ border-radius:4px; overflow:hidden; }
+.ps-inline.ps-cover--article-card-image{ border-radius:3px; overflow:hidden; }
+.ps-inline > img{ display:block; width:100%; height:auto; margin-bottom:0 !important; }
 .ps-cover--article-card-image{ margin-bottom:12px; }
 .ps-cover--article-mini-image{ width:80px; flex-shrink:0; align-self:flex-start; }
 .ps-cover--article-mini-image .ps-badge{ left:4px; bottom:4px; padding:2px 5px; font-size:10px; gap:3px; }
@@ -1909,6 +1912,11 @@ function cardImage(a, cls) {
   const n = psSlides(a).length;
   const small = cls === 'article-mini-image';
   const label = small ? String(n) : `Photostory · ${n} slide${n === 1 ? '' : 's'}`;
+  // Swipe on the homepage (IJ, 2026-12-18): a small slideshow in the picture
+  // slot, set per story in the CMS. The cover shows until it is mounted.
+  if (!small && a.psHomeSwipe === true && n > 1) {
+    return `<div class="ps-inline ps-cover--${cls}" data-ps-inline="${escapeHTML(String(a.id))}">${img}</div>`;
+  }
   return `<button type="button" class="ps-cover ps-cover--${cls}" data-ps-open="${escapeHTML(String(a.id))}" aria-label="Open the photostory: ${escapeHTML(a.headline)}, ${n} slide${n === 1 ? '' : 's'}">${img}<span class="ps-badge">${PS_CAMERA}${escapeHTML(label)}</span></button>`;
 }
 document.addEventListener('click', e => {
@@ -1917,8 +1925,31 @@ document.addEventListener('click', e => {
   const a = window._ctPsById.get(b.getAttribute('data-ps-open'));
   if (!a) return;
   e.preventDefault();
-  window.CTPhotostory.open(window.CTPhotostory.fromArticle(a, { link: `/a/${a.id}/`, linkText: 'Go to the story page' }));
+  openPsFromCard(a, 0);
 });
+// A story set to show one under another goes to its page; otherwise the
+// full-screen slideshow opens at the slide the reader tapped.
+function openPsFromCard(a, start) {
+  const story = window.CTPhotostory.fromArticle(a, { link: `/a/${a.id}/`, linkText: 'Go to the story page' });
+  if (story.layout === 'scroll') { location.href = `/a/${a.id}/`; return; }
+  window.CTPhotostory.open(story, start || 0);
+}
+function mountInlinePs(root) {
+  if (!window.CTPhotostory) return;
+  (root || document).querySelectorAll('[data-ps-inline]:not(.ct-ps)').forEach(box => {
+    const a = window._ctPsById.get(box.getAttribute('data-ps-inline'));
+    if (!a) return;
+    const story = window.CTPhotostory.fromArticle(a, { noTitle: true });
+    window.CTPhotostory.mount(box, story, { compact: true, rotate: story.rotate, onOpen: i => openPsFromCard(a, i) });
+    box.setAttribute('aria-label', `Photostory: ${a.headline}. Swipe or use the arrows; press Enter to open it.`);
+  });
+}
+let _psMountQueued = false;
+new MutationObserver(() => {
+  if (_psMountQueued) return;
+  _psMountQueued = true;
+  requestAnimationFrame(() => { _psMountQueued = false; mountInlinePs(); });
+}).observe(document.documentElement, { childList: true, subtree: true });
 
 (async function loadArticles() {
   try {
