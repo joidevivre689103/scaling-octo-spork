@@ -214,10 +214,15 @@
         wk: Number(s[9]) || 0, conc: Number(s[8]) || 0, bowled: (Number(s[6]) || 0) > 0 || (Number(s[9]) || 0) > 0 });
     });
     // Grounds and cities, for "at Lord's" / "in Adelaide".
-    var placeSet = new Map();
+    // Two grounds can share a name (Lord's in London and the old Lord's in
+    // Durban): the one with more Tests wins.
+    var placeSet = new Map(), used = { g: {}, c: {} };
+    Object.keys(D.M || {}).forEach(function (k) { var m = D.M[k]; used.c[m[0]] = (used.c[m[0]] || 0) + 1; used.g[m[1]] = (used.g[m[1]] || 0) + 1; });
     [[D.G, 'g'], [D.C, 'c']].forEach(function (pair) {
       (pair[0] || []).forEach(function (name, i) {
-        var n = norm(name); if (n && n.length >= 3 && !placeSet.has(pair[1] + n)) placeSet.set(pair[1] + n, { kind: pair[1], i: i, name: name, n: n });
+        var n = norm(name), key = pair[1] + n, had = placeSet.get(key);
+        if (!n || n.length < 3) return;
+        if (!had || (used[pair[1]][i] || 0) > (used[pair[1]][had.i] || 0)) placeSet.set(key, { kind: pair[1], i: i, name: name, n: n });
       });
     });
     X.places = Array.from(placeSet.values()).sort(function (a, b) { return b.n.length - a.n.length; });
@@ -329,20 +334,26 @@
       else if (!out.host) out.host = h.team;
     });
 
-    // Grounds and cities after "at" or "in".
+    // Grounds and cities after "at" or "in". Every "at"/"in" is tried, so
+    // "best figures in an innings at Galle" still finds Galle.
     if (X) {
-      cut(/\b(?:at|in)\s+((?:[a-z0-9\-]+\s?){1,5})/, function (m0, words) {
-        var w = norm(words);
+      var pre = /\b(at|in)\s+((?:[a-z0-9\-]+\s?){1,5})/g, pm, hit = null;
+      while (!hit && (pm = pre.exec(s))) {
+        var w = norm(pm[2]);
         for (var j = 0; j < X.places.length; j++) {
           var p = X.places[j];
           if (w === p.n || w.indexOf(p.n + ' ') === 0 || (p.n.indexOf(w.split(' ')[0]) === 0 && w.split(' ')[0].length >= 4)) {
-            out.place = { kind: p.kind, i: p.i, name: p.name };
-            var rest = w.indexOf(p.n) === 0 ? w.slice(p.n.length) : w.split(' ').slice(1).join(' ');
-            s += ' ' + rest; return;
+            hit = { start: pm.index, end: pm.index + pm[0].length, p: p,
+              rest: w.indexOf(p.n) === 0 ? w.slice(p.n.length) : w.split(' ').slice(1).join(' ') };
+            break;
           }
         }
-        s += ' ' + w;   // not a place: give the words back
-      });
+        pre.lastIndex = pm.index + pm[1].length + 1;
+      }
+      if (hit) {
+        out.place = { kind: hit.p.kind, i: hit.p.i, name: hit.p.name };
+        s = s.slice(0, hit.start) + ' ' + s.slice(hit.end) + ' ' + hit.rest;
+      }
     }
 
     // Players: longest run of words that names one.
@@ -897,8 +908,8 @@
   // A trip to a Test nation ("Traveling to England for the Ashes - what do I do
   // while I am there?") goes to that country's travel answer, however it's
   // worded: a travel word and a country, and no statistic asked for.
-  var TRAVEL = /\b(travel+ing|travel|trip|visit|visiting|heading|holiday|vacation|going to|go to|fly(ing)? to|while i(?: a|')m there|when i(?: a|')m there|tips|advice|what (?:do|should|can) i do|where (?:do|should) i)\b/;
-  var TRAVEL_PLACE = { 'west indies': 43, caribbean: 43, windies: 43, nz: 44, uk: 39 };
+  var TRAVEL = /\b(travel+ing|travel|trip|visit|visiting|heading|holiday|vacation|going to|go to|fly(ing)? to|while i(?: a|')m there|when i(?: a|')m there|tips|advice|what (?:do|should|can) i do|what to do|things to do|where (?:do|should) i)\b/;
+  var TRAVEL_PLACE = { 'west indies': 43, caribbean: 43, windies: 43, nz: 44, uk: 39, sa: 42 };
   function travelMatch(q, items) {
     var n = ' ' + norm(String(q || '').replace(/-/g, ' ')) + ' ';
     if (!TRAVEL.test(n) || !items) return null;

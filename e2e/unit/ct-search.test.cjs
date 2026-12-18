@@ -375,3 +375,13 @@ test('long questions: ordinary words are not read as players by sound', () => {
   const g = S.parse('rooot hundreds', X4);   // a short question still is
   assert.equal(g.players[0] && g.players[0].id, 1);
 });
+
+test('places: every "at"/"in" is tried, and a shared ground name goes to the busier ground', () => {
+  const D5 = JSON.parse(JSON.stringify(D));
+  D5.G = ["Lord's", 'Adelaide Oval', 'Eden Gardens', "Lord's"];   // 3 = the old Durban ground, no Tests here
+  const X5 = S.buildIndex(D5);
+  const f = S.parse('best bowling in an innings at Adelaide', X5);
+  assert.equal(f.place && f.place.name, 'Adelaide Oval');
+  assert.equal(S.parse("most wickets at Lord's", X5).place.i, 0);
+  assert.equal((S.funMatch('What to do in SA', FUN.items) || {}).id, 42);
+});
