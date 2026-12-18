@@ -1451,6 +1451,10 @@
     // lists matching pages and stories under the answer.
     var NUDGE = '<p class="cts-sub">Banky\u2019s used up his clever answers for you this month. Subscribers get five times as many, plus the stats behind every answer. <a href="/subscribe.html?from=ask-banky-haiku">Subscribe</a></p>';
     var nudged = false;
+    // A signed-out reader whose question found nothing: once a visit, a line
+    // saying an account helps (signed-in readers get Haiku's reading).
+    var SIGNIN = '<p class="cts-sub">Sign in and Banky understands more questions. <a href="/login.html?returnUrl=%2Fask-banky.html">Sign in</a></p>';
+    var signinShown = false;
     function statsAnswer(X, q, fromUrl, onPage) {
       var f = parse(q, X), r = answer(X, f);
       var after = function (ff) {
@@ -1496,9 +1500,13 @@
             }
             var nudge = '';
             if (rep && rep.reason === 'monthly' && !k.html && !nudged) { nudge = NUDGE; nudged = true; }
-            outEl.innerHTML = close + nudge + sub + k.sub + (k.html || (k.sub || nudge ? '' : missJoke(q, JOKES) + '<p class="cts-miss">Banky couldn\u2019t find anything on that. Try a player, a ground, a series or a word from a story.</p>'));
-            if (!fromUrl) logQuestion(q, null);
-            setAsk(q);
+            return authUser().then(function (user) {
+              var signin = '';
+              if (!user && chatty && !k.html && !k.sub && !sub && !signinShown) { signin = SIGNIN; signinShown = true; }
+              outEl.innerHTML = close + nudge + sub + k.sub + (k.html || (k.sub || nudge ? '' : missJoke(q, JOKES) + '<p class="cts-miss">Banky couldn\u2019t find anything on that. Try a player, a ground, a series or a word from a story.</p>' + signin));
+              if (!fromUrl) logQuestion(q, null);
+              setAsk(q);
+            });
           });
         }
         return timed('stats data', data()).then(function (X) { return statsAnswer(X, q, fromUrl, true); });
