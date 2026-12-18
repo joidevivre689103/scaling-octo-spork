@@ -376,6 +376,63 @@ test('long questions: ordinary words are not read as players by sound', () => {
   assert.equal(g.players[0] && g.players[0].id, 1);
 });
 
+test('Haiku phrases: every example in askBankyHaiku.js parses to the intended answer', () => {
+  // Copy of the EXAMPLES phrases in super-fortnight functions/askBankyHaiku.js (keep in step).
+  const D3 = JSON.parse(JSON.stringify(D));
+  D3.T.push('New Zealand', 'Pakistan', 'West Indies');
+  D3.P.push([8, 'JJ Bumrah', 'Jasprit Jasbirsingh Bumrah', 'India', 2018, 2026], [9, 'MA Starc', 'Mitchell Aaron Starc', 'Australia', 2011, 2026],
+    [10, 'KS Williamson', 'Kane Stuart Williamson', 'New Zealand', 2010, 2026], [11, 'Babar Azam', 'Babar Azam', 'Pakistan', 2016, 2026],
+    [12, 'BC Lara', 'Brian Charles Lara', 'West Indies', 1990, 2006]);
+  D3.G.push('Galle International Stadium'); D3.C.push('Galle');
+  const X3 = S.buildIndex(D3);
+  const want = [
+    ['most hundreds for India v Australia', { kind: 'leaders', metric: 'hundreds', team: 'India', opp: 'Australia' }],
+    ['Joe Root in Australia since 2016', { kind: 'player', host: 'Australia', from: 2016 }],
+    ["most wickets at Lord's", { kind: 'leaders', metric: 'wkts' }],
+    ['highest batting average for New Zealand in the 1990s minimum 20 innings', { kind: 'leaders', metric: 'avg', team: 'New Zealand', from: 1990, to: 1999, minInns: 20 }],
+    ['Pakistan in England', { kind: 'team', team: 'Pakistan', host: 'England' }],
+    ['Bumrah Starc', { kind: 'player' }],
+    ['highest scores in West Indies', { kind: 'leaders', metric: 'hs', host: 'West Indies' }],
+    ['best bowling at Galle', { kind: 'leaders', metric: 'bb' }],
+    ['most ducks for England', { kind: 'leaders', metric: 'ducks', team: 'England' }],
+  ];
+  want.forEach(([phrase, exp]) => {
+    const f = S.parse(phrase, X3);
+    Object.keys(exp).forEach((k) => assert.equal(f[k], exp[k], phrase + ' → ' + k));
+    assert.deepEqual(f.ignored, [], phrase);
+  });
+  assert.equal(S.parse('Bumrah Starc', X3).players.length, 2);
+});
+
+test('Haiku is asked only when Banky did not read the question cleanly', () => {
+  const read = (q) => { const f = S.parse(q, X); return S.cleanReading(f, S.answer(X, f)); };
+  assert.equal(read('Joe Root'), true);
+  assert.equal(read('most wickets v India'), true);
+  assert.equal(read('how did Joe Root go in Australia'), true);   // "go" is too short to matter
+  assert.equal(read('purple elephants'), false);                  // nothing read
+  assert.equal(read('Root and Smith compared'), false);           // a word of substance left over
+});
+
+test('decide: a ready answer, Haiku\'s reading, Banky\'s own, or "can\'t answer yet"', () => {
+  const f0 = S.parse('who won the 2005 Ashes', X); const r0 = S.answer(X, f0);
+  const items = FUN.items;
+  // No reply (signed out, a limit, a failure): Banky's own reading, as before Haiku.
+  assert.equal(S.decide(X, f0, r0, null, items).use, r0.kind === 'none' ? 'none' : 'banky');
+  // A ready answer by number; an unknown number is ignored.
+  assert.equal(S.decide(X, f0, r0, { fun: 39 }, items).use, 'fun');
+  assert.equal(S.decide(X, f0, r0, { fun: 999 }, items).use === 'fun', false);
+  // Haiku's phrase that Banky can answer.
+  const d = S.decide(X, f0, r0, { phrase: 'most wickets v India' }, items);
+  assert.equal(d.use, 'haiku'); assert.equal(d.f.haiku, 'most wickets v India');
+  // Haiku says NONE: Banky's reading stands unless he guessed a name by sound.
+  const fg = Object.assign(S.parse('Joe Root', X), { heard: [['ashes', 'Azan Awais']] });
+  assert.equal(S.decide(X, fg, S.answer(X, fg), {}, items).use, 'cant');
+  const fc = S.parse('Root and Smith compared', X);
+  assert.equal(S.decide(X, fc, S.answer(X, fc), {}, items).use, 'banky');
+  const fn = S.parse('purple elephants', X);
+  assert.equal(S.decide(X, fn, S.answer(X, fn), {}, items).use, 'cant');
+});
+
 test('places: every "at"/"in" is tried, and a shared ground name goes to the busier ground', () => {
   const D5 = JSON.parse(JSON.stringify(D));
   D5.G = ["Lord's", 'Adelaide Oval', 'Eden Gardens', "Lord's"];   // 3 = the old Durban ground, no Tests here
@@ -396,6 +453,12 @@ test("places: \"Lord's\" means Lord's, not \"Lord's, Durban\"", () => {
 
 test('nicknames: Sachin becomes Tendulkar unless the surname follows', () => {
   assert.ok(!S.parse('who is better sachin or lara', X).ignored.includes('sachin'));
+});
+
+test('decide: two named players beat a ready answer', () => {
+  const f0 = { q: 'x', players: [{}, {}], heard: [], ignored: ['better'] }, r0 = { kind: 'compare' };
+  assert.equal(S.decide(X, f0, r0, { fun: 18 }, [{ id: 18, q: 'Who is the greatest?' }]).use, 'banky');
+  assert.equal(S.decide(X, { players: [{}], heard: [] }, r0, { fun: 18 }, [{ id: 18, q: 'g' }]).use, 'fun');
 });
 
 test('the Ashes is England v Australia, never a name', () => {
