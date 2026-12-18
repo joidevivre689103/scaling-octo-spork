@@ -397,3 +397,10 @@ test("places: \"Lord's\" means Lord's, not \"Lord's, Durban\"", () => {
 test('nicknames: Sachin becomes Tendulkar unless the surname follows', () => {
   assert.ok(!S.parse('who is better sachin or lara', X).ignored.includes('sachin'));
 });
+
+test('the Ashes is England v Australia, never a name', () => {
+  const f = S.parse('who won the Ashes in 2005', X);
+  assert.deepEqual([f.team, f.opp].sort(), ['Australia', 'England'].sort());
+  assert.equal(f.players.length, 0);
+  assert.equal(S.funMatch('What to do in England when I go for the Ashes?', FUN.items).id, 39);
+});
