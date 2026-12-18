@@ -385,3 +385,11 @@ test('places: every "at"/"in" is tried, and a shared ground name goes to the bus
   assert.equal(S.parse("most wickets at Lord's", X5).place.i, 0);
   assert.equal((S.funMatch('What to do in SA', FUN.items) || {}).id, 42);
 });
+
+test("places: \"Lord's\" means Lord's, not \"Lord's, Durban\"", () => {
+  const D6 = JSON.parse(JSON.stringify(D));
+  D6.G = ["Lord's, Durban", 'Adelaide Oval', 'Eden Gardens', "Lord's"];
+  const X6 = S.buildIndex(D6);
+  assert.equal(S.parse("most wickets at Lord's", X6).place.name, "Lord's");
+  assert.equal(S.parse('best bowling at Adelaide', X6).place.name, 'Adelaide Oval');
+});
