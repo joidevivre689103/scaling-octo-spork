@@ -36,7 +36,9 @@
     { href: '/keeping.html',    label: 'Keeping' },
     { href: '/captaincy.html',  label: 'Captaincy' },
     // Records (2026-12-18, IJ): free top-10 Test records, /records/.
-    { href: '/records/',        label: 'Records' },
+    // Footer only (IJ, 2026-12-18): in the top nav it pushed the row past the
+    // page width, cutting off the first and last items.
+    { href: '/records/',        label: 'Records', footerOnly: true },
     { href: '/compare.html',    label: 'Compare' },
     { href: '/simulations.html', label: 'Simulations' },
     // Renamed 2026-08-14: the quiz brand was "Oracle" until CricketArchive's own
