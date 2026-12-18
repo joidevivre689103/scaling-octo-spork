@@ -255,11 +255,19 @@
   }
 
   // ── Reading the question ────────────────────────────────────────────────
+  var NICKS = [['sachin', 'tendulkar'], ['jimmy', 'anderson'], ['muralis', 'muralidaran'], ['murali', 'muralidaran'],
+    ['punter', 'ponting'], ['dada', 'ganguly'], ['the don', 'bradman']];
+
   function parse(q, X) {
     var out = { q: q, kind: null, metric: null, players: [], team: null, opp: null, host: null, place: null,
       from: null, to: null, ha: null, n: 20, minInns: null, minWkts: null, asc: false, test: null,
       notes: [], ignored: [], alts: [], heard: [] };
     var s = ' ' + norm(q) + ' ';
+    // Common nicknames, so "Sachin or Lara" finds Tendulkar without Haiku.
+    // Left alone when the surname follows ("Jimmy Anderson").
+    NICKS.forEach(function (n) {
+      s = s.replace(new RegExp(' ' + n[0] + ' (?!' + n[1] + ' )', 'g'), ' ' + n[1] + ' ');
+    });
     var thisYear = (X && X.thisYear) || new Date().getFullYear();
     function cut(re, fn) {
       s = s.replace(re, function () { fn.apply(null, arguments); return ' '; });

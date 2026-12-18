@@ -450,3 +450,8 @@ test("places: \"Lord's\" means Lord's, not \"Lord's, Durban\"", () => {
   assert.equal(S.parse("most wickets at Lord's", X6).place.name, "Lord's");
   assert.equal(S.parse('best bowling at Adelaide', X6).place.name, 'Adelaide Oval');
 });
+
+test('nicknames: Sachin becomes Tendulkar unless the surname follows', () => {
+  assert.ok(!S.parse('who is better sachin or lara', X).ignored.includes('sachin'));
+  assert.ok(!S.parse('sachin tendulkar v pakistan', X).ignored.includes('tendulkar'));
+});
