@@ -351,3 +351,27 @@ test('nothing found: a joke from a few, but never after sad or worried words', (
     .forEach((q) => assert.equal(S.missJoke(q, J, 0), '', q));
   assert.equal(S.missJoke('purple elephants', [], 0), '');
 });
+
+test('a trip to a Test nation gets its travel answer, however it is worded', () => {
+  const id = (q) => (S.funMatch(q, FUN.items) || {}).id;
+  assert.equal(id('Traveling to England for the Ashes - what do I do while I am there?'), 39);
+  assert.equal(id('heading to sri lanka next month, any advice'), 46);
+  assert.equal(id('visiting the Caribbean for the Tests'), 43);
+  assert.equal(id('trip to NZ'), 44);
+  assert.equal(id('what should I do in Pakistan'), 45);
+  // Stats questions stay stats questions.
+  ['Root runs in England', 'most hundreds in England', 'India tour of England', 'England in India'].forEach((q) => assert.equal(id(q), undefined, q));
+});
+
+test('long questions: ordinary words are not read as players by sound', () => {
+  const X4 = S.buildIndex(JSON.parse(JSON.stringify(D)));
+  const add = (sur, p) => { const k = S.soundKey(sur); X4.sounds.set(k, (X4.sounds.get(k) || []).concat({ p, sur })); };
+  add('awais', { id: 90, name: 'Azan Awais', full: 'Azan Awais', country: 'Pakistan', tests: 5 });
+  add('willey', { id: 91, name: 'P Willey', full: 'Peter Willey', country: 'England', tests: 26 });
+  add('root', X4.byId.get(1));
+  const f = S.parse('Traveling to England for the Ashes - what do I do while I am there?', X4);
+  assert.equal(f.players.length, 0);
+  assert.equal(f.heard.length, 0);
+  const g = S.parse('rooot hundreds', X4);   // a short question still is
+  assert.equal(g.players[0] && g.players[0].id, 1);
+});

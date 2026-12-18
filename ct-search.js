@@ -365,7 +365,11 @@
       }
       // Nobody found: try each leftover word by sound ("coley" → Kohli), closest
       // spelling first, then most Tests. The answer says how it read the word.
-      if (!out.players.length) {
+      // Only for a short question: in a long one ("traveling to England for the
+      // Ashes, what do I do while I am there") ordinary words would be read as
+      // players ("ashes" as Azan Awais, "while" as Willey).
+      var unknown = words.filter(function (w, k) { return !used[k] && w.length >= 4; }).length;
+      if (!out.players.length && unknown <= 2) {
         words.forEach(function (w, k) {
           if (used[k] || w.length < 4 || out.players.length >= 2) return;
           var c = X.sounds.get(soundKey(w));
@@ -890,9 +894,35 @@
   }
   // The fun answer whose question (or one of its other phrasings) the reader
   // asked, word for word give or take a couple of filler words; else null.
+  // A trip to a Test nation ("Traveling to England for the Ashes - what do I do
+  // while I am there?") goes to that country's travel answer, however it's
+  // worded: a travel word and a country, and no statistic asked for.
+  var TRAVEL = /\b(travel+ing|travel|trip|visit|visiting|heading|holiday|vacation|going to|go to|fly(ing)? to|while i(?: a|')m there|when i(?: a|')m there|tips|advice|what (?:do|should|can) i do|where (?:do|should) i)\b/;
+  var TRAVEL_PLACE = { 'west indies': 43, caribbean: 43, windies: 43, nz: 44, uk: 39 };
+  function travelMatch(q, items) {
+    var n = ' ' + norm(String(q || '').replace(/-/g, ' ')) + ' ';
+    if (!TRAVEL.test(n) || !items) return null;
+    if (METRICS.some(function (m) { return n.indexOf(' ' + m[0] + ' ') >= 0 && !/^(tests?|matches|caps|appearances)$/.test(m[0]); })) return null;
+    var travel = items.filter(function (it) { return it.group === 'travel'; });
+    var hit = null;
+    Object.keys(TEAM_ALIASES).some(function (team) {
+      return TEAM_ALIASES[team].some(function (a) {
+        if (a.length < 4 || n.indexOf(' ' + a + ' ') < 0) return false;
+        hit = travel.filter(function (it) { return norm(it.q + ' ' + (it.also || []).join(' ')).indexOf(norm(team)) >= 0; })[0] || null;
+        return !!hit;
+      });
+    });
+    if (!hit) Object.keys(TRAVEL_PLACE).some(function (k) {
+      if (n.indexOf(' ' + k + ' ') < 0) return false;
+      hit = travel.filter(function (it) { return it.id === TRAVEL_PLACE[k]; })[0] || null; return !!hit;
+    });
+    return hit;
+  }
   function funMatch(q, items) {
     var R = funWords(q);
     if (!R.length || !items) return null;
+    var trip = travelMatch(q, items);
+    if (trip) return trip;
     for (var i = 0; i < items.length; i++) {
       var it = items[i], phr = [it.q].concat(it.also || []);
       for (var j = 0; j < phr.length; j++) {
@@ -975,7 +1005,7 @@
     return '<p class="cts-serious">' + t + '</p>' + story;
   }
 
-  var core = { hasContactDetails: hasContactDetails, funMatch: funMatch, funWords: funWords, isSerious: isSerious, renderFun: renderFun, renderSerious: renderSerious, renderTrue: renderTrue, missJoke: missJoke, storyNearYorker: storyNearYorker, heldLine: heldLine, capPerType: capPerType, yorkerMatch: yorkerMatch, renderWink: renderWink, WINKS: WINKS, isPastEdition: isPastEdition, isLiveEdition: isLiveEdition, looksLikeStats: looksLikeStats, keywordItems: keywordItems, keywordSearch: keywordSearch, renderKeywords: renderKeywords, soundKey: soundKey, norm: norm, parse: parse, buildIndex: buildIndex, answer: answer, render: render, describe: describe, scorecardPath: scorecardPath };
+  var core = { hasContactDetails: hasContactDetails, funMatch: funMatch, travelMatch: travelMatch, funWords: funWords, isSerious: isSerious, renderFun: renderFun, renderSerious: renderSerious, renderTrue: renderTrue, missJoke: missJoke, storyNearYorker: storyNearYorker, heldLine: heldLine, capPerType: capPerType, yorkerMatch: yorkerMatch, renderWink: renderWink, WINKS: WINKS, isPastEdition: isPastEdition, isLiveEdition: isLiveEdition, looksLikeStats: looksLikeStats, keywordItems: keywordItems, keywordSearch: keywordSearch, renderKeywords: renderKeywords, soundKey: soundKey, norm: norm, parse: parse, buildIndex: buildIndex, answer: answer, render: render, describe: describe, scorecardPath: scorecardPath };
   if (typeof module !== 'undefined' && module.exports) { module.exports = core; return; }
 
   // ── The box (browser only) ──────────────────────────────────────────────
