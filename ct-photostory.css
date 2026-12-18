@@ -71,15 +71,15 @@
 /* Prev / next */
 .ct-ps-btn {
   position: absolute; top: 50%; transform: translateY(-50%);
-  width: 44px; height: 44px; border-radius: 50%;
-  border: 1px solid var(--ps-rule);
-  background: rgba(255, 253, 247, .92); color: var(--ps-ink);
-  font: 22px/1 Georgia, serif; cursor: pointer;
+  width: 54px; height: 54px; border-radius: 50%;
+  border: 2px solid var(--ps-crimson);
+  background: rgba(255, 253, 247, .96); color: var(--ps-crimson);
+  font: 700 32px/1 Georgia, serif; cursor: pointer; padding-bottom: 4px;
   display: flex; align-items: center; justify-content: center;
   box-shadow: 0 1px 4px rgba(0,0,0,.12);
   transition: opacity .2s, background .2s;
 }
-.ct-ps-btn:hover { background: var(--ps-paper); }
+.ct-ps-btn:hover { background: var(--ps-crimson); color: var(--ps-paper); }
 .ct-ps-btn:focus-visible { outline: 2px solid var(--ps-crimson); outline-offset: 2px; }
 .ct-ps-btn[disabled] { opacity: 0; pointer-events: none; }
 .ct-ps-prev { left: 10px; }
@@ -191,10 +191,7 @@ html.ct-ps-locked, html.ct-ps-locked body { overflow: hidden; }
 .ct-ps--compact { border: 0; box-shadow: none; background: transparent; cursor: pointer; }
 .ct-ps--compact .ct-ps-stage { border-radius: inherit; }
 .ct-ps--compact .ct-ps-progress { height: 3px; }
-.ct-ps--compact .ct-ps-btn { width: 34px; height: 34px; font-size: 18px; opacity: 0; }
-.ct-ps--compact:hover .ct-ps-btn:not([disabled]),
-.ct-ps--compact:focus-within .ct-ps-btn:not([disabled]) { opacity: 1; }
-@media (hover: none) { .ct-ps--compact .ct-ps-btn { display: none; } }
+.ct-ps--compact .ct-ps-btn { width: 44px; height: 44px; font-size: 26px; }
 .ct-ps-badgecount {
   position: absolute; left: 8px; bottom: 8px;
   padding: 3px 8px; border-radius: 999px;
@@ -215,3 +212,7 @@ html.ct-ps-locked, html.ct-ps-locked body { overflow: hidden; }
 .ct-ps-stack-item { margin: 0 0 28px; }
 .ct-ps-stack-item img { display: block; width: 100%; height: auto; border: 1px solid var(--ps-rule, #e2dccb); }
 .ct-ps-stack-item .ct-ps-text { padding: 8px 2px 0; }
+
+/* First-slide nudge (IJ, 2026-12-18) */
+.ct-ps-hint { margin: 8px 0 0; font-size: 13px; font-weight: 600; color: var(--ps-crimson); }
+@media (max-width: 600px) { .ct-ps-btn { width: 46px; height: 46px; font-size: 28px; } }

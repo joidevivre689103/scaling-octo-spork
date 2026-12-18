@@ -189,7 +189,7 @@
     if (!compact) root.appendChild(foot);
     else { count.className = 'ct-ps-badgecount'; stage.appendChild(count); }
 
-    var idx = 0;
+    var idx = 0, moved = false;
 
     function load(i) {
       var im = imgs[i];
@@ -201,6 +201,10 @@
       text.textContent = '';
       if (compact) return;
       text.appendChild(slideText(s));
+      // A nudge on the first slide until the reader has moved (IJ, 2026-12-18).
+      if (idx === 0 && !moved && slides.length > 1) {
+        text.appendChild(el('p', 'ct-ps-hint', 'Swipe, or tap › for the next slide'));
+      }
       if (idx === slides.length - 1) {
         var row = el('div', 'ct-ps-endrow');
         if (slides.length > 1) {
@@ -220,7 +224,9 @@
     }
 
     function go(i) {
+      var was = idx;
       idx = Math.max(0, Math.min(slides.length - 1, i));
+      if (idx !== was) moved = true;
       track.style.transform = 'translateX(' + (-idx * 100) + '%)';
       load(idx); load(idx + 1); load(idx - 1);
       count.textContent = compact ? 'Photostory · ' + (idx + 1) + ' of ' + slides.length : (idx + 1) + ' / ' + slides.length;
