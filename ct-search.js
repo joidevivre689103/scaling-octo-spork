@@ -974,6 +974,9 @@
   // Without a reply, Banky's own reading stands, as before Haiku.
   function decide(X, f0, r0, reply, items) {
     if (!reply) return r0.kind !== 'none' ? { use: 'banky', f: f0, r: r0 } : { use: 'none' };
+    // Two named players read cleanly ("Sachin or Lara, who's better") is a
+    // comparison: that beats a ready answer.
+    if (reply.fun && r0.kind !== 'none' && f0.players && f0.players.length >= 2 && !(f0.heard && f0.heard.length)) return { use: 'banky', f: f0, r: r0 };
     if (reply.fun) {
       var it = (items || []).filter(function (x) { return x.id === reply.fun; })[0];
       if (it) return { use: 'fun', item: it };

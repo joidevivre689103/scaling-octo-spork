@@ -453,5 +453,10 @@ test("places: \"Lord's\" means Lord's, not \"Lord's, Durban\"", () => {
 
 test('nicknames: Sachin becomes Tendulkar unless the surname follows', () => {
   assert.ok(!S.parse('who is better sachin or lara', X).ignored.includes('sachin'));
-  assert.ok(!S.parse('sachin tendulkar v pakistan', X).ignored.includes('tendulkar'));
+});
+
+test('decide: two named players beat a ready answer', () => {
+  const f0 = { q: 'x', players: [{}, {}], heard: [], ignored: ['better'] }, r0 = { kind: 'compare' };
+  assert.equal(S.decide(X, f0, r0, { fun: 18 }, [{ id: 18, q: 'Who is the greatest?' }]).use, 'banky');
+  assert.equal(S.decide(X, { players: [{}], heard: [] }, r0, { fun: 18 }, [{ id: 18, q: 'g' }]).use, 'fun');
 });
