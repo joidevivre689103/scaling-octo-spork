@@ -1382,7 +1382,7 @@
     var nav = document.querySelector('nav[data-ct-nav="primary"]');
     box = document.createElement('section');
     box.className = 'cts'; box.setAttribute('aria-label', 'Ask Banky');
-    placeholder = STORIES ? 'Ask Banky, e.g. Kohli\u2019s technique'
+    placeholder = STORIES ? 'Ask Banky, e.g. Temba Bavuma'
       : ALL ? 'Ask Banky anything about Test cricket' : 'Ask Banky, e.g. Root runs in Australia';
     box.innerHTML = '<form role="search">' + BANKY_IMG +
       '<input type="search" name="q" maxlength="200" autocomplete="off" ' +
