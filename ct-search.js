@@ -365,7 +365,11 @@
       }
       // Nobody found: try each leftover word by sound ("coley" → Kohli), closest
       // spelling first, then most Tests. The answer says how it read the word.
-      if (!out.players.length) {
+      // Only for a short question: in a long one ("traveling to England for the
+      // Ashes, what do I do while I am there") ordinary words would be read as
+      // players ("ashes" as Azan Awais, "while" as Willey).
+      var unknown = words.filter(function (w, k) { return !used[k] && w.length >= 4; }).length;
+      if (!out.players.length && unknown <= 2) {
         words.forEach(function (w, k) {
           if (used[k] || w.length < 4 || out.players.length >= 2) return;
           var c = X.sounds.get(soundKey(w));
@@ -891,9 +895,35 @@
   }
   // The fun answer whose question (or one of its other phrasings) the reader
   // asked, word for word give or take a couple of filler words; else null.
+  // A trip to a Test nation ("Traveling to England for the Ashes - what do I do
+  // while I am there?") goes to that country's travel answer, however it's
+  // worded: a travel word and a country, and no statistic asked for.
+  var TRAVEL = /\b(travel+ing|travel|trip|visit|visiting|heading|holiday|vacation|going to|go to|fly(ing)? to|while i(?: a|')m there|when i(?: a|')m there|tips|advice|what (?:do|should|can) i do|where (?:do|should) i)\b/;
+  var TRAVEL_PLACE = { 'west indies': 43, caribbean: 43, windies: 43, nz: 44, uk: 39 };
+  function travelMatch(q, items) {
+    var n = ' ' + norm(String(q || '').replace(/-/g, ' ')) + ' ';
+    if (!TRAVEL.test(n) || !items) return null;
+    if (METRICS.some(function (m) { return n.indexOf(' ' + m[0] + ' ') >= 0 && !/^(tests?|matches|caps|appearances)$/.test(m[0]); })) return null;
+    var travel = items.filter(function (it) { return it.group === 'travel'; });
+    var hit = null;
+    Object.keys(TEAM_ALIASES).some(function (team) {
+      return TEAM_ALIASES[team].some(function (a) {
+        if (a.length < 4 || n.indexOf(' ' + a + ' ') < 0) return false;
+        hit = travel.filter(function (it) { return norm(it.q + ' ' + (it.also || []).join(' ')).indexOf(norm(team)) >= 0; })[0] || null;
+        return !!hit;
+      });
+    });
+    if (!hit) Object.keys(TRAVEL_PLACE).some(function (k) {
+      if (n.indexOf(' ' + k + ' ') < 0) return false;
+      hit = travel.filter(function (it) { return it.id === TRAVEL_PLACE[k]; })[0] || null; return !!hit;
+    });
+    return hit;
+  }
   function funMatch(q, items) {
     var R = funWords(q);
     if (!R.length || !items) return null;
+    var trip = travelMatch(q, items);
+    if (trip) return trip;
     for (var i = 0; i < items.length; i++) {
       var it = items[i], phr = [it.q].concat(it.also || []);
       for (var j = 0; j < phr.length; j++) {
@@ -976,7 +1006,7 @@
     return '<p class="cts-serious">' + t + '</p>' + story;
   }
 
-  var core = { hasContactDetails: hasContactDetails, funMatch: funMatch, funWords: funWords, isSerious: isSerious, renderFun: renderFun, renderSerious: renderSerious, renderTrue: renderTrue, missJoke: missJoke, storyNearYorker: storyNearYorker, heldLine: heldLine, capPerType: capPerType, yorkerMatch: yorkerMatch, renderWink: renderWink, WINKS: WINKS, isPastEdition: isPastEdition, isLiveEdition: isLiveEdition, looksLikeStats: looksLikeStats, keywordItems: keywordItems, keywordSearch: keywordSearch, renderKeywords: renderKeywords, soundKey: soundKey, norm: norm, parse: parse, buildIndex: buildIndex, answer: answer, render: render, describe: describe, scorecardPath: scorecardPath };
+  var core = { hasContactDetails: hasContactDetails, funMatch: funMatch, travelMatch: travelMatch, funWords: funWords, isSerious: isSerious, renderFun: renderFun, renderSerious: renderSerious, renderTrue: renderTrue, missJoke: missJoke, storyNearYorker: storyNearYorker, heldLine: heldLine, capPerType: capPerType, yorkerMatch: yorkerMatch, renderWink: renderWink, WINKS: WINKS, isPastEdition: isPastEdition, isLiveEdition: isLiveEdition, looksLikeStats: looksLikeStats, keywordItems: keywordItems, keywordSearch: keywordSearch, renderKeywords: renderKeywords, soundKey: soundKey, norm: norm, parse: parse, buildIndex: buildIndex, answer: answer, render: render, describe: describe, scorecardPath: scorecardPath };
   if (typeof module !== 'undefined' && module.exports) { module.exports = core; return; }
 
   // ── The box (browser only) ──────────────────────────────────────────────
@@ -1087,7 +1117,9 @@
         });
       });
     }).catch(function () { return []; }), 5000, []);
-    liveQs.then(function (l) { if (!l.length) liveQs = null; });   // try again next time if nothing came
+    // Nothing live (or the check didn't answer): keep that for 10 minutes
+    // rather than waiting up to 5 seconds again on every question.
+    liveQs.then(function (l) { if (!l.length) setTimeout(function () { liveQs = null; }, 600000); });
     return liveQs;
   }
   function pastYorker() {
@@ -1117,11 +1149,15 @@
       .then(function (j) { return j.issues || []; }).catch(function () { return []; });
   }
   // Players for readers without the stats: the public list (playerIndex/all).
+  var publicP = null;
   function publicPlayers() {
-    return fsReady().then(function (c) { return c.F.getDoc(c.F.doc(c.db, 'playerIndex', 'all')); }).then(function (d) {
+    if (publicP) return publicP;
+    publicP = within(fsReady().then(function (c) { return c.F.getDoc(c.F.doc(c.db, 'playerIndex', 'all')); }).then(function (d) {
       var raw = d.exists() ? JSON.parse(d.data().json || '[]') : [];
       return { players: raw.map(function (r) { return { id: r[0], name: r[1] || '', full: r[2] || '', country: r[3] || '', tests: r[6] || 0 }; }) };
-    }).catch(function () { return { players: [] }; });
+    }).catch(function () { return { players: [] }; }), 6000, { players: [] });
+    publicP.then(function (P) { if (!P.players.length) publicP = null; });
+    return publicP;
   }
   // Does this reader get stats answers? The same check the stats pages make.
   var entitledP = null;
@@ -1166,7 +1202,9 @@
           note: [a.category, a.author].filter(Boolean).join(' \u00b7 ') };
       }).filter(function (a) { return a && a.headline; });
     }).catch(function () { return []; });
-    extras = Promise.all([urls, stories, pastYorker(), pastGooglies(), dispatchIssues()]).then(function (r) {
+    // Each source has a time limit: a slow one is left out rather than holding up the answer.
+    extras = Promise.all([within(urls, 5000, []), within(stories, 6000, []), within(pastYorker(), 6000, []),
+      within(pastGooglies(), 5000, []), within(dispatchIssues(), 5000, [])]).then(function (r) {
       return { urls: r[0], stories: r[1], yorker: r[2], googlies: r[3], dispatch: r[4] };
     });
     return extras;
@@ -1213,6 +1251,7 @@
   // become a count and a Subscribe link. Returns { html, sub }.
   function keywordFallback(X, q, noStories, heading, free, alsoHeld) {
     return Promise.all([loadExtras(), liveYorker()]).then(function (r) {
+      if (root.__bankyMark) root.__bankyMark('site search');
       if (!kwItems || kwFor !== X) { kwItems = keywordItems(X, r[0]); kwFor = X; }
       var live = r[1];
       var all = keywordSearch(kwItems, q, 999).filter(function (it) {
@@ -1302,13 +1341,30 @@
     function setAsk(q) {
       try { var u = new URL(location.href); u.searchParams.set('ask', q); history.replaceState(history.state, '', u.toString()); } catch (e) { /* fine */ }
     }
+    // ?timing=1 on any page with Banky: a line under each answer saying where
+    // the time went (IJ, 2026-12-18). Nothing is sent anywhere.
+    var TIMING = false;
+    try { TIMING = new URL(location.href).searchParams.get('timing') === '1'; } catch (e) { /* old browser */ }
+    var t0 = 0, marks = [];
+    if (TIMING) root.__bankyMark = mark;
+    function mark(name) { if (TIMING && t0) marks.push(name + ' ' + ((Date.now() - t0) / 1000).toFixed(1) + 's'); }
+    function timed(name, p) { return TIMING ? p.then(function (v) { mark(name); return v; }) : p; }
+    if (TIMING && typeof MutationObserver === 'function') {
+      new MutationObserver(function () {
+        if (!t0 || outEl.querySelector('.cts-timing') || /cts-note/.test(outEl.innerHTML.slice(0, 40))) return;
+        mark('shown');
+        outEl.insertAdjacentHTML('beforeend', '<p class="cts-timing" style="font-size:12px;color:#888">Timing: ' + esc(marks.join(' \u00b7 ')) + '</p>');
+        t0 = 0;
+      }).observe(outEl, { childList: true });
+    }
     // Every box: a question from this month's Yorker gets a wink, not an answer.
     function run(q, fromUrl) {
+      t0 = Date.now(); marks = [];
       q = String(q || '').trim();
       if (!q) { if (STORIES) { outEl.hidden = true; outEl.innerHTML = ''; } return; }
       input.value = q;
       outEl.hidden = false; outEl.innerHTML = '<p class="cts-note">Working it out\u2026</p>';
-      Promise.all([bankyFun(), liveYorker()]).then(function (r) {
+      Promise.all([timed('answers', bankyFun()), timed('yorker check', liveYorker())]).then(function (r) {
         var fun = r[0] || {}, live = r[1];
         JOKES = fun.jokes || [];
         LIVE = live || [];
@@ -1333,7 +1389,7 @@
     }
     // The Ask Banky page: stats for subscribers, the whole site for everyone.
     function runAll(q, fromUrl) {
-      entitled().then(function (ok) {
+      timed('subscriber check', entitled()).then(function (ok) {
         if (!ok) {
           var sub = looksLikeStats(q) ? '<p class="cts-sub">Stats answers are for subscribers. <a href="/subscribe.html?from=ask-banky">Subscribe</a> to ask Banky about runs, wickets and records.</p>' : '';
           return publicPlayers().then(function (P) { return keywordFallback(P, q, false, 'found', true, !!sub); }).then(function (k) {
@@ -1342,7 +1398,7 @@
             setAsk(q);
           });
         }
-        return data().then(function (X) {
+        return timed('stats data', data()).then(function (X) {
           var f = parse(q, X), r = answer(X, f);
           if (r.kind === 'none') {
             outEl.innerHTML = '<p class="cts-note">Banky\u2019s thinking\u2026</p>';
@@ -1379,7 +1435,7 @@
         }).catch(function () { outEl.innerHTML = '<p class="cts-miss">The stories haven\u2019t loaded. Please try again in a moment.</p>'; });
         return;
       }
-      data().then(function (X) {
+      timed('stats data', data()).then(function (X) {
         var f = parse(q, X), r = answer(X, f);
         outEl.innerHTML = close + (r.kind === 'none' ? '<p class="cts-note">Looking across the site\u2026</p>' : render(X, f, r));
         if (r.kind === 'none') {
@@ -1442,7 +1498,26 @@
     });
     var asked = null;
     try { asked = new URL(location.href).searchParams.get('ask'); } catch (e) { /* old browser */ }
-    if (asked) run(asked, true);
+    // Get ready before the question (IJ, 2026-12-18: answers were slow). On
+    // page load: the ready answers, the Yorker check, the subscriber check and,
+    // for subscribers, the stats data. When the reader starts typing: the site
+    // search's stories, Googlies and Dispatch (heavier, so only on intent).
+    function warm() {
+      bankyFun(); liveYorker();
+      if (STORIES) return;
+      entitled().then(function (ok) { if (ok) data().catch(function () { /* the question will retry */ }); });
+    }
+    var warmedSearch = false;
+    function warmSearch() {
+      if (warmedSearch || STORIES) return;
+      warmedSearch = true;
+      loadExtras();
+      if (ALL) entitled().then(function (ok) { if (!ok) publicPlayers(); });
+    }
+    input.addEventListener('focus', warmSearch);
+    input.addEventListener('input', warmSearch);
+    if (mic) mic.addEventListener('click', warmSearch);
+    if (asked) { warmSearch(); run(asked, true); } else setTimeout(warm, 0);
   }
 
   function start() { css(); mount(); }
