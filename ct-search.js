@@ -340,8 +340,12 @@
       var pre = /\b(at|in)\s+((?:[a-z0-9\-]+\s?){1,5})/g, pm, hit = null;
       while (!hit && (pm = pre.exec(s))) {
         var w = norm(pm[2]);
-        for (var j = 0; j < X.places.length; j++) {
-          var p = X.places[j];
+        // A ground named in full ("Lord's") beats a longer one that merely starts with
+        // the word ("Lord's, Durban").
+        var exact = X.places.filter(function (p) { return p.kind === 'g' && (w === p.n || w.indexOf(p.n + ' ') === 0); });
+        var cands = exact.length ? exact : X.places;
+        for (var j = 0; j < cands.length; j++) {
+          var p = cands[j];
           if (w === p.n || w.indexOf(p.n + ' ') === 0 || (p.n.indexOf(w.split(' ')[0]) === 0 && w.split(' ')[0].length >= 4)) {
             hit = { start: pm.index, end: pm.index + pm[0].length, p: p,
               rest: w.indexOf(p.n) === 0 ? w.slice(p.n.length) : w.split(' ').slice(1).join(' ') };
