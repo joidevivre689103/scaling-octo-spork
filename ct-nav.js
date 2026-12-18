@@ -35,6 +35,8 @@
     { href: '/bowling.html',    label: 'Bowling' },
     { href: '/keeping.html',    label: 'Keeping' },
     { href: '/captaincy.html',  label: 'Captaincy' },
+    // Records (2026-12-18, IJ): free top-10 Test records, /records/.
+    { href: '/records/',        label: 'Records' },
     { href: '/compare.html',    label: 'Compare' },
     { href: '/simulations.html', label: 'Simulations' },
     // Renamed 2026-08-14: the quiz brand was "Oracle" until CricketArchive's own
@@ -254,6 +256,7 @@
     // filename above — renaming the folder without renaming this string silently
     // kills the active underline on every edition page.
     if (path.indexOf('/yorker/') === 0) return 'yorker.html';
+    if (path.indexOf('/records/') === 0) return 'records/';
     var seg = path.split('/').filter(Boolean).pop() || '';
     // Post index-swap (2026-06-05): the homepage lives at / (index.html).
     // NOTE for the CMS tagline override: the homepage slug is now 'index'
@@ -317,7 +320,7 @@
   // ever goes missing from the footer.
   var FOOTER_GROUPS = [
     { title: 'Read',  hrefs: ['/', '/ask-banky.html', '/all-stories/', '/dispatch/', '/audio.html', '/players.html', '/country/', '/honours.html', '/different.html'] },
-    { title: 'Stats', hrefs: ['/countries.html', '/batting.html', '/bowling.html', '/keeping.html', '/captaincy.html', '/compare.html', '/simulations.html', '/scores.html', '/fixtures.html', '/wtc.html'] },
+    { title: 'Stats', hrefs: ['/records/', '/countries.html', '/batting.html', '/bowling.html', '/keeping.html', '/captaincy.html', '/compare.html', '/simulations.html', '/scores.html', '/fixtures.html', '/wtc.html'] },
     { title: 'Play',  hrefs: ['/yorker.html', '/yorker-archives.html', '/yorker-leaderboard.html', '/game-plan.html', '/game-plan-leaderboard.html'] },
     { title: 'Members', hrefs: ['/archive.html', '/bts.html', '/subscribe.html', '/manage.html'] },
     { title: 'The Grass Bank', hrefs: ['/about.html', '/contributors/', '/submit.html', '/pages.html', 'mailto:contact@thegrassbank.com', '/advertise.html', '/servicearea.html', '/terms.html', '/privacy.html'] }
