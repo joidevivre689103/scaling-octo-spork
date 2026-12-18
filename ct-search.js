@@ -935,6 +935,35 @@
     }
     return null;
   }
+  // Did Banky read the whole question by himself? Not if he found nothing,
+  // guessed a name by sound, or left a word of substance unused. Only then is
+  // Claude Haiku asked (IJ, 2026-12-18).
+  function meaningfulIgnored(f) {
+    return ((f && f.ignored) || []).filter(function (w) {
+      return w && w.length >= 3 && /[a-z]/.test(w) && !FUN_STOP.has(w) && !FUN_FILLER.has(w) && !STOP.has(w);
+    });
+  }
+  function cleanReading(f, r) {
+    return !!(r && r.kind !== 'none' && f && !(f.heard && f.heard.length) && !meaningfulIgnored(f).length);
+  }
+  // Banky's reading and Haiku's reply ({ phrase, fun } or null) → what to show:
+  // a ready answer, Haiku's reading, Banky's own, or "can't answer that yet".
+  // Without a reply, Banky's own reading stands, as before Haiku.
+  function decide(X, f0, r0, reply, items) {
+    if (!reply) return r0.kind !== 'none' ? { use: 'banky', f: f0, r: r0 } : { use: 'none' };
+    if (reply.fun) {
+      var it = (items || []).filter(function (x) { return x.id === reply.fun; })[0];
+      if (it) return { use: 'fun', item: it };
+    }
+    if (reply.phrase && X) {
+      var f1 = parse(reply.phrase, X), r1 = answer(X, f1);
+      if (r1.kind !== 'none') { f1.q = f0.q; f1.haiku = reply.phrase; return { use: 'haiku', f: f1, r: r1 }; }
+    }
+    // Haiku says Banky can't answer it. Trust Banky's reading only if he
+    // didn't guess a name by sound (that is where the wrong answers came from).
+    if (r0.kind !== 'none' && !(f0.heard && f0.heard.length)) return { use: 'banky', f: f0, r: r0 };
+    return { use: 'cant' };
+  }
   // An email address, or 7+ digits in one run (a phone number): such questions are never kept.
   function hasContactDetails(q) {
     var s = String(q || '');
@@ -1006,7 +1035,7 @@
     return '<p class="cts-serious">' + t + '</p>' + story;
   }
 
-  var core = { hasContactDetails: hasContactDetails, funMatch: funMatch, travelMatch: travelMatch, funWords: funWords, isSerious: isSerious, renderFun: renderFun, renderSerious: renderSerious, renderTrue: renderTrue, missJoke: missJoke, storyNearYorker: storyNearYorker, heldLine: heldLine, capPerType: capPerType, yorkerMatch: yorkerMatch, renderWink: renderWink, WINKS: WINKS, isPastEdition: isPastEdition, isLiveEdition: isLiveEdition, looksLikeStats: looksLikeStats, keywordItems: keywordItems, keywordSearch: keywordSearch, renderKeywords: renderKeywords, soundKey: soundKey, norm: norm, parse: parse, buildIndex: buildIndex, answer: answer, render: render, describe: describe, scorecardPath: scorecardPath };
+  var core = { hasContactDetails: hasContactDetails, funMatch: funMatch, travelMatch: travelMatch, cleanReading: cleanReading, meaningfulIgnored: meaningfulIgnored, decide: decide, funWords: funWords, isSerious: isSerious, renderFun: renderFun, renderSerious: renderSerious, renderTrue: renderTrue, missJoke: missJoke, storyNearYorker: storyNearYorker, heldLine: heldLine, capPerType: capPerType, yorkerMatch: yorkerMatch, renderWink: renderWink, WINKS: WINKS, isPastEdition: isPastEdition, isLiveEdition: isLiveEdition, looksLikeStats: looksLikeStats, keywordItems: keywordItems, keywordSearch: keywordSearch, renderKeywords: renderKeywords, soundKey: soundKey, norm: norm, parse: parse, buildIndex: buildIndex, answer: answer, render: render, describe: describe, scorecardPath: scorecardPath };
   if (typeof module !== 'undefined' && module.exports) { module.exports = core; return; }
 
   // ── The box (browser only) ──────────────────────────────────────────────
@@ -1160,15 +1189,24 @@
     return publicP;
   }
   // Does this reader get stats answers? The same check the stats pages make.
+  var userP = null;
+  function authUser() {
+    if (userP) return userP;
+    var FF = root.CTFeatureFlags;
+    userP = within((FF && FF.firebaseReady ? FF.firebaseReady : Promise.reject(new Error('no firebase'))).then(function (app) {
+      return import(SDK + 'firebase-auth.js').then(function (A) {
+        var auth = A.getAuth(app);
+        return new Promise(function (res) { var u = A.onAuthStateChanged(auth, function (user) { u(); res(user); }); });
+      });
+    }).catch(function () { return null; }), 8000, null);
+    return userP;
+  }
   var entitledP = null;
   function entitled() {
     if (entitledP) return entitledP;
     var FF = root.CTFeatureFlags;
     entitledP = within(fsReady().then(function (c) {
-      return import(SDK + 'firebase-auth.js').then(function (A) {
-        var auth = A.getAuth(c.app);
-        return new Promise(function (res) { var u = A.onAuthStateChanged(auth, function (user) { u(); res(user); }); });
-      }).then(function (user) {
+      return authUser().then(function (user) {
         if (!user || !user.email || !FF.requireAccess) return false;
         return FF.requireAccess(c.db, { page: 'batting', email: user.email, user: user }).then(function (v) { return !!(v && v.allowed); });
       });
@@ -1285,33 +1323,25 @@
     }).catch(function () { /* logging never gets in the way */ });
   }
 
-  // Claude Haiku reads a question the phrase parser couldn't (IJ, 2026-12-18):
-  // the server turns it into a phrase parse() reads, and the answer still comes
-  // from our own data. Subscribers only, 500 a month; any refusal or failure
-  // just means Banky carries on without it. Nothing about the reader is sent.
-  function viaHaiku(X, q) {
+  // Claude Haiku (IJ, 2026-12-18): asked only when Banky's own reading isn't
+  // clean, for signed-in readers only. Subscribers get Haiku's reading of a
+  // stats question or one of Banky's ready answers; free accounts only the
+  // ready answers. The reply is { phrase, fun, reason }, or null when Haiku
+  // isn't available (not signed in, a limit, a failure, too slow). Nothing
+  // about the reader is sent.
+  function haikuAsk(q) {
     var FF = root.CTFeatureFlags;
-    var words = String(q || '').trim().split(/\s+/).length;
-    if (!FF || !FF.firebaseReady || words < 2 || String(q).length > 300 || hasContactDetails(q)) return Promise.resolve(null);
-    return within(FF.firebaseReady.then(function (app) {
-      return import(SDK + 'firebase-functions.js').then(function (Fn) {
-        return Fn.httpsCallable(Fn.getFunctions(app, 'us-central1'), 'askBankyHaiku')({ q: String(q) });
-      });
-    }).then(function (res) {
-      var d = (res && res.data) || {};
-      if (d.fun) {   // one of Banky's own ready answers, by number
-        return bankyFun().then(function (F) {
-          var it = (F.items || []).filter(function (x) { return x.id === d.fun; })[0];
-          return it ? { item: it } : null;
+    if (!FF || !FF.firebaseReady || String(q || '').trim().split(/\s+/).length < 2 || String(q).length > 300 || hasContactDetails(q)) {
+      return Promise.resolve(null);
+    }
+    return within(authUser().then(function (user) {
+      if (!user) return null;
+      return FF.firebaseReady.then(function (app) {
+        return import(SDK + 'firebase-functions.js').then(function (Fn) {
+          return Fn.httpsCallable(Fn.getFunctions(app, 'us-central1'), 'askBankyHaiku')({ q: String(q) });
         });
-      }
-      var phrase = d.phrase;
-      if (!phrase) return null;
-      var f = parse(phrase, X), r = answer(X, f);
-      if (r.kind === 'none') return null;
-      f.q = q; f.haiku = phrase;
-      return { f: f, r: r };
-    }).catch(function () { return null; }), 9000, null);
+      }).then(function (res) { return (res && res.data) || null; });
+    }).catch(function () { return null; }), 6000, null);
   }
 
   var MIC_HTML = '<button type="button" class="cts-mic" aria-label="Ask out loud" title="Ask out loud">' +
@@ -1388,38 +1418,62 @@
       });
     }
     // The Ask Banky page: stats for subscribers, the whole site for everyone.
+    // A subscriber's stats question: Banky's own reading when it's clean,
+    // else Haiku's help (see decide()). onPage: the Ask Banky page, which also
+    // lists matching pages and stories under the answer.
+    var NUDGE = '<p class="cts-sub">Banky\u2019s used up his clever answers for you this month. Subscribers get five times as many, plus the stats behind every answer. <a href="/subscribe.html?from=ask-banky-haiku">Subscribe</a></p>';
+    var nudged = false;
+    function statsAnswer(X, q, fromUrl, onPage) {
+      var f = parse(q, X), r = answer(X, f);
+      var after = function (ff) {
+        var more = onPage ? keywordFallback(X, q, true).then(function (k) { if (k.html) outEl.insertAdjacentHTML('beforeend', k.html); }) : Promise.resolve();
+        return more.then(function () { if (!fromUrl) logQuestion(q, ff); setAsk(q); });
+      };
+      if (cleanReading(f, r)) { outEl.innerHTML = close + render(X, f, r); return after(f); }
+      outEl.innerHTML = '<p class="cts-note">Banky\u2019s thinking\u2026</p>';
+      return Promise.all([timed('Haiku', haikuAsk(q)), bankyFun()]).then(function (got) {
+        var rep = got[0], reply = !rep || rep.reason ? null : rep;
+        var d = decide(X, f, r, reply, (got[1] || {}).items);
+        if (d.use === 'fun') {
+          outEl.innerHTML = close + renderFun(d.item, LIVE);
+          if (!fromUrl) logQuestion(q, { kind: 'fun' });
+          return setAsk(q);
+        }
+        if (d.use === 'haiku' || d.use === 'banky') { outEl.innerHTML = close + render(X, d.f, d.r); return after(d.f); }
+        var cant = d.use === 'cant' ? '<p class="cts-miss">Banky can\u2019t answer that one yet.</p>' : '';
+        return keywordFallback(X, q, false, 'found').then(function (k) {
+          outEl.innerHTML = close + cant + (k.html || (cant ? missJoke(q, JOKES) : missJoke(q, JOKES) + render(X, f, r)));
+          if (!fromUrl) logQuestion(q, f); setAsk(q);
+        });
+      });
+    }
+    // The Ask Banky page: stats for subscribers, the whole site for everyone.
     function runAll(q, fromUrl) {
       timed('subscriber check', entitled()).then(function (ok) {
         if (!ok) {
           var sub = looksLikeStats(q) ? '<p class="cts-sub">Stats answers are for subscribers. <a href="/subscribe.html?from=ask-banky">Subscribe</a> to ask Banky about runs, wickets and records.</p>' : '';
-          return publicPlayers().then(function (P) { return keywordFallback(P, q, false, 'found', true, !!sub); }).then(function (k) {
-            outEl.innerHTML = close + sub + k.sub + (k.html || (k.sub ? '' : missJoke(q, JOKES) + '<p class="cts-miss">Banky couldn\u2019t find anything on that. Try a player, a ground, a series or a word from a story.</p>'));
+          // A free account's chatty question may match one of Banky's ready
+          // answers in other words: Haiku is asked alongside the site search
+          // (signed-in only; short or stats-looking questions don't use it).
+          var chatty = !sub && String(q).trim().split(/\s+/).length >= 3;
+          var hp = chatty ? timed('Haiku', haikuAsk(q)) : Promise.resolve(null);
+          var kp = publicPlayers().then(function (P) { return keywordFallback(P, q, false, 'found', true, !!sub); });
+          return Promise.all([kp, hp, bankyFun()]).then(function (got) {
+            var k = got[0], rep = got[1], items = (got[2] || {}).items || [];
+            var it = rep && rep.fun ? items.filter(function (x) { return x.id === rep.fun; })[0] : null;
+            if (it) {
+              outEl.innerHTML = close + renderFun(it, LIVE);
+              if (!fromUrl) logQuestion(q, { kind: 'fun' });
+              return setAsk(q);
+            }
+            var nudge = '';
+            if (rep && rep.reason === 'monthly' && !k.html && !nudged) { nudge = NUDGE; nudged = true; }
+            outEl.innerHTML = close + nudge + sub + k.sub + (k.html || (k.sub || nudge ? '' : missJoke(q, JOKES) + '<p class="cts-miss">Banky couldn\u2019t find anything on that. Try a player, a ground, a series or a word from a story.</p>'));
             if (!fromUrl) logQuestion(q, null);
             setAsk(q);
           });
         }
-        return timed('stats data', data()).then(function (X) {
-          var f = parse(q, X), r = answer(X, f);
-          if (r.kind === 'none') {
-            outEl.innerHTML = '<p class="cts-note">Banky\u2019s thinking\u2026</p>';
-            return viaHaiku(X, q).then(function (hk) {
-              if (hk && hk.item) {
-                outEl.innerHTML = close + renderFun(hk.item, LIVE);
-                if (!fromUrl) logQuestion(q, { kind: 'fun' });
-                return setAsk(q);
-              }
-              if (hk) {
-                outEl.innerHTML = close + render(X, hk.f, hk.r);
-                return keywordFallback(X, q, true).then(function (k) { if (k.html) outEl.insertAdjacentHTML('beforeend', k.html); })
-                  .then(function () { if (!fromUrl) logQuestion(q, hk.f); setAsk(q); });
-              }
-              return keywordFallback(X, q, false, 'found').then(function (k) { outEl.innerHTML = close + (k.html || missJoke(q, JOKES) + render(X, f, r)); });
-            });
-          }
-          outEl.innerHTML = close + render(X, f, r);
-          return keywordFallback(X, q, true).then(function (k) { if (k.html) outEl.insertAdjacentHTML('beforeend', k.html); })
-            .then(function () { if (!fromUrl) logQuestion(q, f); setAsk(q); });
-        });
+        return timed('stats data', data()).then(function (X) { return statsAnswer(X, q, fromUrl, true); });
       }).catch(function () {
         outEl.innerHTML = '<p class="cts-miss">Banky couldn\u2019t load that just now. Please try again in a moment.</p>';
       });
@@ -1436,22 +1490,7 @@
         return;
       }
       timed('stats data', data()).then(function (X) {
-        var f = parse(q, X), r = answer(X, f);
-        outEl.innerHTML = close + (r.kind === 'none' ? '<p class="cts-note">Looking across the site\u2026</p>' : render(X, f, r));
-        if (r.kind === 'none') {
-          viaHaiku(X, q).then(function (hk) {
-            if (hk && hk.item) { outEl.innerHTML = close + renderFun(hk.item, LIVE); if (!fromUrl) logQuestion(q, { kind: 'fun' }); return; }
-            if (hk) { outEl.innerHTML = close + render(X, hk.f, hk.r); if (!fromUrl) logQuestion(q, hk.f); return; }
-            if (!fromUrl) logQuestion(q, f);
-            return keywordFallback(X, q).then(function (k) {
-              outEl.innerHTML = close + (k.html || missJoke(q, JOKES) + render(X, f, r));
-            });
-          }).catch(function () { outEl.innerHTML = close + render(X, f, r); });
-        } else if (!fromUrl) logQuestion(q, f);
-        try {
-          var u = new URL(location.href); u.searchParams.set('ask', q);
-          history.replaceState(history.state, '', u.toString());
-        } catch (e) { /* fine */ }
+        return statsAnswer(X, q, fromUrl, false);
       }).catch(function () {
         outEl.innerHTML = '<p class="cts-miss">The stats haven\u2019t loaded. Please try again in a moment.</p>';
       });

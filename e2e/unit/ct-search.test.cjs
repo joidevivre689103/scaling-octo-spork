@@ -403,3 +403,32 @@ test('Haiku phrases: every example in askBankyHaiku.js parses to the intended an
   });
   assert.equal(S.parse('Bumrah Starc', X3).players.length, 2);
 });
+
+test('Haiku is asked only when Banky did not read the question cleanly', () => {
+  const read = (q) => { const f = S.parse(q, X); return S.cleanReading(f, S.answer(X, f)); };
+  assert.equal(read('Joe Root'), true);
+  assert.equal(read('most wickets v India'), true);
+  assert.equal(read('how did Joe Root go in Australia'), true);   // "go" is too short to matter
+  assert.equal(read('purple elephants'), false);                  // nothing read
+  assert.equal(read('Root and Smith compared'), false);           // a word of substance left over
+});
+
+test('decide: a ready answer, Haiku\'s reading, Banky\'s own, or "can\'t answer yet"', () => {
+  const f0 = S.parse('who won the 2005 Ashes', X); const r0 = S.answer(X, f0);
+  const items = FUN.items;
+  // No reply (signed out, a limit, a failure): Banky's own reading, as before Haiku.
+  assert.equal(S.decide(X, f0, r0, null, items).use, r0.kind === 'none' ? 'none' : 'banky');
+  // A ready answer by number; an unknown number is ignored.
+  assert.equal(S.decide(X, f0, r0, { fun: 39 }, items).use, 'fun');
+  assert.equal(S.decide(X, f0, r0, { fun: 999 }, items).use === 'fun', false);
+  // Haiku's phrase that Banky can answer.
+  const d = S.decide(X, f0, r0, { phrase: 'most wickets v India' }, items);
+  assert.equal(d.use, 'haiku'); assert.equal(d.f.haiku, 'most wickets v India');
+  // Haiku says NONE: Banky's reading stands unless he guessed a name by sound.
+  const fg = Object.assign(S.parse('Joe Root', X), { heard: [['ashes', 'Azan Awais']] });
+  assert.equal(S.decide(X, fg, S.answer(X, fg), {}, items).use, 'cant');
+  const fc = S.parse('Root and Smith compared', X);
+  assert.equal(S.decide(X, fc, S.answer(X, fc), {}, items).use, 'banky');
+  const fn = S.parse('purple elephants', X);
+  assert.equal(S.decide(X, fn, S.answer(X, fn), {}, items).use, 'cant');
+});
