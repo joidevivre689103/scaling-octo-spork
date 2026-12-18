@@ -376,7 +376,6 @@ test('long questions: ordinary words are not read as players by sound', () => {
   assert.equal(g.players[0] && g.players[0].id, 1);
 });
 
-<<<<<<< HEAD
 test('Haiku phrases: every example in askBankyHaiku.js parses to the intended answer', () => {
   // Copy of the EXAMPLES phrases in super-fortnight functions/askBankyHaiku.js (keep in step).
   const D3 = JSON.parse(JSON.stringify(D));
@@ -432,7 +431,8 @@ test('decide: a ready answer, Haiku\'s reading, Banky\'s own, or "can\'t answer 
   assert.equal(S.decide(X, fc, S.answer(X, fc), {}, items).use, 'banky');
   const fn = S.parse('purple elephants', X);
   assert.equal(S.decide(X, fn, S.answer(X, fn), {}, items).use, 'cant');
-=======
+});
+
 test('places: every "at"/"in" is tried, and a shared ground name goes to the busier ground', () => {
   const D5 = JSON.parse(JSON.stringify(D));
   D5.G = ["Lord's", 'Adelaide Oval', 'Eden Gardens', "Lord's"];   // 3 = the old Durban ground, no Tests here
@@ -441,5 +441,4 @@ test('places: every "at"/"in" is tried, and a shared ground name goes to the bus
   assert.equal(f.place && f.place.name, 'Adelaide Oval');
   assert.equal(S.parse("most wickets at Lord's", X5).place.i, 0);
   assert.equal((S.funMatch('What to do in SA', FUN.items) || {}).id, 42);
->>>>>>> banky-reading-fixes-2
 });
