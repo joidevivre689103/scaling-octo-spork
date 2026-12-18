@@ -593,6 +593,7 @@
       return '<p class="cts-miss">Banky couldn\u2019t follow that one. Try a player, a side, a ground or a record, for example:</p>' + examples();
     }
     h += '<div class="cts-read">Showing: <b>' + esc(describe(f) || f.q) + '</b>' +
+      (f.haiku ? ' <span class="cts-ign">(read with Claude Haiku)</span>' : '') +
       (f.heard.length ? ' <span class="cts-ign">(read ' + f.heard.map(function (x) { return '\u201c' + esc(x[0]) + '\u201d as ' + esc(x[1]); }).join(', ') + ')</span>' : '') +
       (f.ignored.length ? ' <span class="cts-ign">(didn\u2019t use: ' + esc(f.ignored.join(', ')) + ')</span>' : '') + '</div>';
     if (r.kind === 'test') {
@@ -1245,6 +1246,28 @@
     }).catch(function () { /* logging never gets in the way */ });
   }
 
+  // Claude Haiku reads a question the phrase parser couldn't (IJ, 2026-12-18):
+  // the server turns it into a phrase parse() reads, and the answer still comes
+  // from our own data. Subscribers only, 500 a month; any refusal or failure
+  // just means Banky carries on without it. Nothing about the reader is sent.
+  function viaHaiku(X, q) {
+    var FF = root.CTFeatureFlags;
+    var words = String(q || '').trim().split(/\s+/).length;
+    if (!FF || !FF.firebaseReady || words < 2 || String(q).length > 300 || hasContactDetails(q)) return Promise.resolve(null);
+    return within(FF.firebaseReady.then(function (app) {
+      return import(SDK + 'firebase-functions.js').then(function (Fn) {
+        return Fn.httpsCallable(Fn.getFunctions(app, 'us-central1'), 'askBankyHaiku')({ q: String(q) });
+      });
+    }).then(function (res) {
+      var phrase = res && res.data && res.data.phrase;
+      if (!phrase) return null;
+      var f = parse(phrase, X), r = answer(X, f);
+      if (r.kind === 'none') return null;
+      f.q = q; f.haiku = phrase;
+      return { f: f, r: r };
+    }).catch(function () { return null; }), 9000, null);
+  }
+
   var MIC_HTML = '<button type="button" class="cts-mic" aria-label="Ask out loud" title="Ask out loud">' +
     '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>';
   var BANKY_IMG = '<img class="cts-banky" src="/comics/banky.webp" alt="Banky" width="46" height="48">';
@@ -1314,7 +1337,15 @@
         return data().then(function (X) {
           var f = parse(q, X), r = answer(X, f);
           if (r.kind === 'none') {
-            return keywordFallback(X, q, false, 'found').then(function (k) { outEl.innerHTML = close + (k.html || missJoke(q, JOKES) + render(X, f, r)); });
+            outEl.innerHTML = '<p class="cts-note">Banky\u2019s thinking\u2026</p>';
+            return viaHaiku(X, q).then(function (hk) {
+              if (hk) {
+                outEl.innerHTML = close + render(X, hk.f, hk.r);
+                return keywordFallback(X, q, true).then(function (k) { if (k.html) outEl.insertAdjacentHTML('beforeend', k.html); })
+                  .then(function () { if (!fromUrl) logQuestion(q, hk.f); setAsk(q); });
+              }
+              return keywordFallback(X, q, false, 'found').then(function (k) { outEl.innerHTML = close + (k.html || missJoke(q, JOKES) + render(X, f, r)); });
+            });
           }
           outEl.innerHTML = close + render(X, f, r);
           return keywordFallback(X, q, true).then(function (k) { if (k.html) outEl.insertAdjacentHTML('beforeend', k.html); })
@@ -1339,11 +1370,14 @@
         var f = parse(q, X), r = answer(X, f);
         outEl.innerHTML = close + (r.kind === 'none' ? '<p class="cts-note">Looking across the site\u2026</p>' : render(X, f, r));
         if (r.kind === 'none') {
-          keywordFallback(X, q).then(function (k) {
-            outEl.innerHTML = close + (k.html || missJoke(q, JOKES) + render(X, f, r));
+          viaHaiku(X, q).then(function (hk) {
+            if (hk) { outEl.innerHTML = close + render(X, hk.f, hk.r); if (!fromUrl) logQuestion(q, hk.f); return; }
+            if (!fromUrl) logQuestion(q, f);
+            return keywordFallback(X, q).then(function (k) {
+              outEl.innerHTML = close + (k.html || missJoke(q, JOKES) + render(X, f, r));
+            });
           }).catch(function () { outEl.innerHTML = close + render(X, f, r); });
-        }
-        if (!fromUrl) logQuestion(q, f);
+        } else if (!fromUrl) logQuestion(q, f);
         try {
           var u = new URL(location.href); u.searchParams.set('ask', q);
           history.replaceState(history.state, '', u.toString());
