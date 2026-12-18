@@ -375,3 +375,32 @@ test('long questions: ordinary words are not read as players by sound', () => {
   const g = S.parse('rooot hundreds', X4);   // a short question still is
   assert.equal(g.players[0] && g.players[0].id, 1);
 });
+
+test('places: every "at"/"in" is tried, and a shared ground name goes to the busier ground', () => {
+  const D5 = JSON.parse(JSON.stringify(D));
+  D5.G = ["Lord's", 'Adelaide Oval', 'Eden Gardens', "Lord's"];   // 3 = the old Durban ground, no Tests here
+  const X5 = S.buildIndex(D5);
+  const f = S.parse('best bowling in an innings at Adelaide', X5);
+  assert.equal(f.place && f.place.name, 'Adelaide Oval');
+  assert.equal(S.parse("most wickets at Lord's", X5).place.i, 0);
+  assert.equal((S.funMatch('What to do in SA', FUN.items) || {}).id, 42);
+});
+
+test("places: \"Lord's\" means Lord's, not \"Lord's, Durban\"", () => {
+  const D6 = JSON.parse(JSON.stringify(D));
+  D6.G = ["Lord's, Durban", 'Adelaide Oval', 'Eden Gardens', "Lord's"];
+  const X6 = S.buildIndex(D6);
+  assert.equal(S.parse("most wickets at Lord's", X6).place.name, "Lord's");
+  assert.equal(S.parse('best bowling at Adelaide', X6).place.name, 'Adelaide Oval');
+});
+
+test('nicknames: Sachin becomes Tendulkar unless the surname follows', () => {
+  assert.ok(!S.parse('who is better sachin or lara', X).ignored.includes('sachin'));
+});
+
+test('the Ashes is England v Australia, never a name', () => {
+  const f = S.parse('who won the Ashes in 2005', X);
+  assert.deepEqual([f.team, f.opp].sort(), ['Australia', 'England'].sort());
+  assert.equal(f.players.length, 0);
+  assert.equal(S.funMatch('What to do in England when I go for the Ashes?', FUN.items).id, 39);
+});
