@@ -183,7 +183,7 @@
     'privacy', 'voices', 'submit', 'yorker', 'servicearea', 'subscribed', 'wtc',
     'player', 'players', 'pages', 'fixtures', 'scores', 'scorecard', 'honours',
     'different', 'dispatch', 'contributors', 'country', 'series', 'advertise',
-    'ask-banky'
+    'ask-banky', 'records'
   ];
 
   // [Contract §5/Q2] "auth has settled" = the FIRST onAuthStateChanged
