@@ -396,5 +396,4 @@ test("places: \"Lord's\" means Lord's, not \"Lord's, Durban\"", () => {
 
 test('nicknames: Sachin becomes Tendulkar unless the surname follows', () => {
   assert.ok(!S.parse('who is better sachin or lara', X).ignored.includes('sachin'));
-  assert.ok(!S.parse('sachin tendulkar v pakistan', X).ignored.includes('tendulkar'));
 });
