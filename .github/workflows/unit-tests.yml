@@ -1,0 +1,25 @@
+name: Unit tests
+
+# Small checks of individual pieces of the site's code (e2e/unit/*.test.cjs),
+# on every PR and every push to main (added 2026-12-18). No browser, no
+# network, no secrets.
+
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: node --test e2e/unit/*.test.cjs

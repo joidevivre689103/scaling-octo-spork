@@ -199,8 +199,19 @@ function safeSheetName(n) {
   return String(n || 'Data').replace(/[\\\/\?\*\[\]:]/g, '-').slice(0, 31) || 'Data';
 }
 
+/* Formula guard (security check 2026-12-18). Spreadsheet apps run a CSV or
+   pasted cell that starts with = + @ (or a tab/return) as a formula, so a text
+   cell starting with one gets a leading apostrophe and shows as plain text.
+   Numbers, including negative ones, are left alone. Today every cell comes
+   from our own data; this keeps it safe if that ever changes. */
+function noFormula(v) {
+  if (typeof v !== 'string' || !v) return v;
+  if (/^[=+@\t\r]/.test(v) || (v[0] === '-' && v.length > 1 && isNaN(Number(v)))) return "'" + v;
+  return v;
+}
+
 function csvCell(v) {
-  const t = String(v === null || v === undefined ? '' : v);
+  const t = String(v === null || v === undefined ? '' : noFormula(v));
   return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
 }
 function buildCsv(m) {
@@ -491,8 +502,8 @@ Instance.prototype.exportSheets = async function () {
   const m = this.model();
   if (!m) return;
   const sh = dataSheet(m);
-  const tsv = [].concat(sh.headers ? [sh.headers.join('\t')] : [],
-                        sh.rows.map(function (r) { return r.join('\t'); }),
+  const tsv = [].concat(sh.headers ? [sh.headers.map(noFormula).join('\t')] : [],
+                        sh.rows.map(function (r) { return r.map(noFormula).join('\t'); }),
                         [''], legalLines()).join('\n');
 
   download(new Blob(['\ufeff' + buildCsv(m)], { type:'text/csv;charset=utf-8' }), m.base + '.csv');
@@ -721,7 +732,7 @@ global.CTExport = {
   run: function (fmt) { if (instances[0]) instances[0].run(fmt); },
   _internals: { normalise: normalise, dataSheet: dataSheet, summarySheet: summarySheet,
                 numericCols: numericCols, buildCsv: buildCsv, clipboardHtml: clipboardHtml,
-                csvCell: csvCell, pdfSafe: pdfSafe, safeSheetName: safeSheetName, legalLines: legalLines }
+                csvCell: csvCell, noFormula: noFormula, pdfSafe: pdfSafe, safeSheetName: safeSheetName, legalLines: legalLines }
 };
 
 })(typeof window !== 'undefined' ? window : this);

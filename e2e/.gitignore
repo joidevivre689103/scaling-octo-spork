@@ -1,0 +1,4 @@
+# Installed and generated locally or in CI; never committed (2026-12-18).
+node_modules/
+report/
+test-results/
