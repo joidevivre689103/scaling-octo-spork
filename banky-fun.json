@@ -1,6 +1,6 @@
 {
  "_about": "Banky's fun answers (IJ, 2026-12-17), read by /ct-search.js on every Ask Banky box. Each answer was approved by IJ. The serious line (a short line of hope and a helpline link) shows only for clear, first-person words about wanting to die or hurt oneself; those questions get no results and are never logged. A daily scheduled task reads new stories against these questions and opens a PR to change a story link (or, rarely, an answer); merging is the approval. storiesCheckedThrough = the highest story number (/a/<n>/) already checked. Items may carry a `true` story {text, source, sourceUrl}: shown as 'True story:' with the source named in plain text, never linked (sourceUrl is for our own checking). serious.story shows under the helpline line with no source and no link. `jokes`: one shown at random when Banky finds nothing at all, never after sad or worrying words.",
- "storiesCheckedThrough": 60,
+ "storiesCheckedThrough": 61,
  "serious": {
   "text": "You matter, and hard times do pass. You don't have to face this alone: findahelpline.com lists free, confidential helplines in your country. If you're in danger right now, please call your local emergency number.",
   "link": "https://findahelpline.com",
@@ -52,8 +52,8 @@
    ],
    "answer": "Leave everything outside off stump for a week. Runs are like buses: none for ages, then a hundred.",
    "story": {
-    "href": "/a/49/",
-    "title": "Keeping the faith"
+    "href": "/a/61/",
+    "title": "Magnificent Joe"
    },
    "true": {
     "text": "In August 2010 Alastair Cook had made 106 runs in eight innings and was close to being dropped. He made 110 at The Oval, then 766 runs in that winter's Ashes, and England won in Australia.",
