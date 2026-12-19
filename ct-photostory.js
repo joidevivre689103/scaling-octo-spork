@@ -189,6 +189,26 @@
     if (!compact) root.appendChild(foot);
     else { count.className = 'ct-ps-badgecount'; stage.appendChild(count); }
 
+    // Phones (IJ, 2026-12-19): nothing sits on the picture. The arrows (and,
+    // on a homepage card, the "Photostory · 3 of 15" label and Pause) move to
+    // a strip above it, since slides are full of text right up to the edges.
+    // Wider screens keep them on the picture. Same buttons, just moved.
+    var nav = el('div', 'ct-ps-nav');
+    root.insertBefore(nav, stage);
+    var phone = null;
+    try { phone = window.matchMedia('(max-width: 600px)'); } catch (_) {}
+    function placeControls() {
+      var on = !!(phone && phone.matches);
+      if (on) {
+        if (compact) { nav.appendChild(count); if (pauseBtn.isConnected) nav.appendChild(pauseBtn); }
+        nav.appendChild(prev); nav.appendChild(next);
+      } else {
+        stage.appendChild(prev); stage.appendChild(next);
+        if (compact) { stage.appendChild(count); if (pauseBtn.isConnected) stage.appendChild(pauseBtn); }
+      }
+      root.classList.toggle('ct-ps--navbar', on);
+    }
+
     var idx = 0, moved = false;
 
     function load(i) {
@@ -310,6 +330,7 @@
         schedule();
       });
       if (compact) stage.appendChild(pauseBtn); else foot.insertBefore(pauseBtn, text);
+      placeControls();
       root.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { hover = true; schedule(); } });
       root.addEventListener('pointerleave', function () { hover = false; schedule(); });
       root.addEventListener('focusin', function () { focusIn = true; schedule(); });
@@ -320,6 +341,11 @@
       }
     }
 
+    placeControls();
+    if (phone) {
+      if (phone.addEventListener) phone.addEventListener('change', placeControls);
+      else if (phone.addListener) phone.addListener(placeControls);
+    }
     go(opts.start || 0);
     schedule();
     return { go: go, stop: stopAuto, get index() { return idx; }, get length() { return slides.length; } };
