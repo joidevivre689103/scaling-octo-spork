@@ -69,7 +69,7 @@
 .ct-ps-slide.is-cover img { object-fit: cover; }
 
 /* Countdown to the next slide while a slideshow turns by itself
-   (IJ, 2026-12-19). Sits under the slide-position bar; ct-photostory.js
+   (IJ, 2026-12-19). Sits right under the picture; ct-photostory.js
    animates the width over the rotation's seconds. */
 .ct-ps-countdown { height: 3px; background: rgba(212, 197, 169, .45); overflow: hidden; }
 .ct-ps-countdown > span { display: block; height: 100%; width: 0; background: var(--ps-green); }
