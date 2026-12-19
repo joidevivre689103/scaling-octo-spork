@@ -312,12 +312,40 @@
     var auto = secs > 0 && slides.length > 1 && !reduce;
     var timer = null, hover = false, focusIn = false, onScreen = true, paused = false;
     function canRun() { return auto && !paused && !hover && !focusIn && onScreen && !document.hidden; }
+    // Countdown bar (IJ, 2026-12-19): while the slideshow turns by itself, a
+    // thin bar under the slide-position bar fills over the seconds until the
+    // next slide. It goes back to empty whenever the countdown stops (Pause,
+    // mouse over, focus, off screen), since the countdown then starts again
+    // from the beginning, and it disappears once the reader takes over.
+    var countdown = null, cdFill = null;
+    if (auto) {
+      countdown = el('div', 'ct-ps-countdown');
+      countdown.setAttribute('aria-hidden', 'true');
+      cdFill = el('span');
+      countdown.appendChild(cdFill);
+      root.insertBefore(countdown, progress.nextSibling);
+    }
+    function runBar(on) {
+      if (!cdFill) return;
+      cdFill.style.transition = 'none';
+      cdFill.style.width = '0';
+      if (!on) return;
+      void cdFill.offsetWidth;                  // restart from empty
+      cdFill.style.transition = 'width ' + secs + 's linear';
+      cdFill.style.width = '100%';
+    }
     function tick() { timer = null; if (!canRun()) return; go(idx + 1 >= slides.length ? 0 : idx + 1); schedule(); }
-    function schedule() { if (timer) { clearTimeout(timer); timer = null; } if (canRun()) timer = setTimeout(tick, secs * 1000); }
+    function schedule() {
+      if (timer) { clearTimeout(timer); timer = null; }
+      var run = canRun();
+      if (run) timer = setTimeout(tick, secs * 1000);
+      runBar(run);
+    }
     function stopAuto() {
       if (!auto) return;
       auto = false; if (timer) { clearTimeout(timer); timer = null; }
       pauseBtn.remove();
+      if (countdown) countdown.remove();
     }
     if (auto) {
       pauseBtn.textContent = 'Pause';
