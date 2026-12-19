@@ -312,28 +312,38 @@
     var auto = secs > 0 && slides.length > 1 && !reduce;
     var timer = null, hover = false, focusIn = false, onScreen = true, paused = false;
     function canRun() { return auto && !paused && !hover && !focusIn && onScreen && !document.hidden; }
-    // Countdown bar (IJ, 2026-12-19): while the slideshow turns by itself, a
-    // thin bar right under the picture fills over the seconds until the next
-    // slide. Under the picture rather than at the top so it stays on screen
-    // on small phones, where the top of the slide can be scrolled off. It goes back to empty whenever the countdown stops (Pause,
-    // mouse over, focus, off screen), since the countdown then starts again
-    // from the beginning, and it disappears once the reader takes over.
-    var countdown = null, cdFill = null;
+    // Countdown (IJ, 2026-12-19): while the slideshow turns by itself, two
+    // thin green bars close in on the picture's bottom-right corner, one
+    // along the bottom (left to right) and one down the right side (top to
+    // bottom), and meet there as the slide turns. One timer, two edges, so
+    // it is still in view however much of the slide is on screen. Both sit
+    // outside the picture (the picture gives up 3px of width for the side
+    // bar), so nothing on the slide is covered. They go back to empty
+    // whenever the countdown stops (Pause, mouse over, focus, off screen),
+    // since it then starts again from the beginning, and they disappear,
+    // giving the picture its full width back, once the reader takes over.
+    var frame = null, cdFills = [];
     if (auto) {
-      countdown = el('div', 'ct-ps-countdown');
-      countdown.setAttribute('aria-hidden', 'true');
-      cdFill = el('span');
-      countdown.appendChild(cdFill);
-      root.insertBefore(countdown, stage.nextSibling);
+      frame = el('div', 'ct-ps-frame');
+      root.insertBefore(frame, stage);
+      frame.appendChild(stage);
+      ['ct-ps-countdown ct-ps-countdown--side', 'ct-ps-countdown ct-ps-countdown--bottom'].forEach(function (cls) {
+        var bar = el('div', cls);
+        bar.setAttribute('aria-hidden', 'true');
+        var fill = el('span');
+        bar.appendChild(fill);
+        frame.appendChild(bar);
+        cdFills.push(fill);
+      });
     }
     function runBar(on) {
-      if (!cdFill) return;
-      cdFill.style.transition = 'none';
-      cdFill.style.width = '0';
-      if (!on) return;
-      void cdFill.offsetWidth;                  // restart from empty
-      cdFill.style.transition = 'width ' + secs + 's linear';
-      cdFill.style.width = '100%';
+      cdFills.forEach(function (f) { f.style.transition = 'none'; f.style.transform = ''; });
+      if (!on || !cdFills.length) return;
+      void cdFills[0].offsetWidth;              // restart from empty
+      cdFills.forEach(function (f) {
+        f.style.transition = 'transform ' + secs + 's linear';
+        f.style.transform = 'none';
+      });
     }
     function tick() { timer = null; if (!canRun()) return; go(idx + 1 >= slides.length ? 0 : idx + 1); schedule(); }
     function schedule() {
@@ -346,7 +356,7 @@
       if (!auto) return;
       auto = false; if (timer) { clearTimeout(timer); timer = null; }
       pauseBtn.remove();
-      if (countdown) countdown.remove();
+      if (frame) { root.insertBefore(stage, frame); frame.remove(); frame = null; cdFills = []; }
     }
     if (auto) {
       pauseBtn.textContent = 'Pause';
