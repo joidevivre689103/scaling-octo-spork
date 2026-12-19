@@ -313,8 +313,9 @@
     var timer = null, hover = false, focusIn = false, onScreen = true, paused = false;
     function canRun() { return auto && !paused && !hover && !focusIn && onScreen && !document.hidden; }
     // Countdown bar (IJ, 2026-12-19): while the slideshow turns by itself, a
-    // thin bar under the slide-position bar fills over the seconds until the
-    // next slide. It goes back to empty whenever the countdown stops (Pause,
+    // thin bar right under the picture fills over the seconds until the next
+    // slide. Under the picture rather than at the top so it stays on screen
+    // on small phones, where the top of the slide can be scrolled off. It goes back to empty whenever the countdown stops (Pause,
     // mouse over, focus, off screen), since the countdown then starts again
     // from the beginning, and it disappears once the reader takes over.
     var countdown = null, cdFill = null;
@@ -323,7 +324,7 @@
       countdown.setAttribute('aria-hidden', 'true');
       cdFill = el('span');
       countdown.appendChild(cdFill);
-      root.insertBefore(countdown, progress.nextSibling);
+      root.insertBefore(countdown, stage.nextSibling);
     }
     function runBar(on) {
       if (!cdFill) return;
