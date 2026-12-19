@@ -338,6 +338,23 @@ body{
 .lc-next b{ font-weight:600; color:var(--text); }
 /* Weather at the ground (IJ, 2026-12-16): one small column per day of the
    Test, from liveScores/weather (matchWeather, MET Norway's forecast). */
+/* Weather on the back of the card (IJ, 2026-12-19): the card was too long on
+   phones, so the front carries one line, "Check the weather →", and tapping
+   it flips the card to the forecast; "← Back to the score" flips it back.
+   The back covers the front rather than replacing it, so the card keeps its
+   height and the row of cards doesn't jump (lsCard.equalize is untouched). */
+.lc.has-wx{ position:relative; }
+.lc.is-wx > :not(.lc-wx){ visibility:hidden; }
+.lc:not(.is-wx) > .lc-wx{ display:none; }
+.lc.is-wx > .lc-wx{ position:absolute; inset:0; margin:0; padding:11px 14px 13px; background:var(--surface); border-radius:0 0 3px 3px; gap:6px; overflow:hidden; }
+.lc-flip{ align-self:flex-start; margin:2px 0 0; padding:0; border:0; background:none; cursor:pointer; font-family:'Inter',sans-serif; font-size:12px; font-weight:600; letter-spacing:0.02em; color:var(--accent); line-height:1.4; text-align:left; }
+.lc-flip:hover{ color:var(--accent-hover); text-decoration:underline; }
+.lc-flip:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+.lc-wx-title{ margin:0; font-family:'Playfair Display',serif; font-size:16.5px; font-weight:600; line-height:1.25; color:var(--text); }
+.lc-wx .lc-flip-back{ margin-top:8px; }
+.lc.is-flipping{ animation:lcFlip .32s ease-out; }
+@keyframes lcFlip{ from{ transform:perspective(900px) rotateY(-80deg); opacity:.4; } to{ transform:none; opacity:1; } }
+@media (prefers-reduced-motion: reduce){ .lc.is-flipping{ animation:none; } }
 .lc-wx{ margin:2px 0 0; display:flex; flex-direction:column; gap:3px; }
 .lc-wx-days{ display:flex; gap:4px; }
 .lc-wx-day{ flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center; gap:1px; padding:3px 0; border:1px solid var(--surface3); border-radius:3px; font-variant-numeric:tabular-nums; }
@@ -3148,10 +3165,18 @@ window.ctToolRow = function (links, cap) {
       showers: '\u{1F326}\uFE0F', rain: '\u{1F327}\uFE0F', storm: '\u26C8\uFE0F', snow: '\u2744\uFE0F' };
     // One column per day of play still to come: day, sky, top temperature
     // (°C), and rain if 1 mm or more. "—" for a day past the forecast's reach.
+    // On the back of the card since 2026-12-19 (IJ): the front gets a
+    // "Check the weather →" link that flips the card; the back has the
+    // ground's name, the days, the MET Norway credit and "← Back to the score".
     const wxBox = (card, m) => {
       const w = weatherFor(m);
       if (!w || !Array.isArray(w.days) || !w.days.length) return;
       const wrap = el('div', 'lc-wx');
+      const wxId = 'lc-wx-' + String(m.matchId || Math.random().toString(36).slice(2)).replace(/[^\w-]/g, '');
+      wrap.id = wxId;
+      const ground = (m.venue || '').split(',')[0].trim();
+      wrap.appendChild(el('p', 'lc-wx-title', ground ? 'Weather at ' + ground : 'Weather at the ground'));
+      wrap.appendChild(el('p', 'lc-sub', (m.teams || []).join(' v ')));
       const row = el('div', 'lc-wx-days');
       row.setAttribute('role', 'list');
       w.days.forEach(d => {
@@ -3175,13 +3200,36 @@ window.ctToolRow = function (links, cap) {
       });
       wrap.appendChild(row);
       // CC BY 4.0 credit, required by MET Norway.
-      const src = el('span', 'lc-cap lc-wx-src', 'Weather at the ground \u00b7 ');
+      const src = el('span', 'lc-cap lc-wx-src', 'Forecast \u00b7 ');
       const a = el('a', '', 'MET Norway');
       a.href = 'https://www.met.no/en';
       a.target = '_blank';
       a.rel = 'noopener';
       src.appendChild(a);
       wrap.appendChild(src);
+      // The two sides. Focus follows the flip so keyboard and screen-reader
+      // users land on the side they asked for.
+      const front = el('button', 'lc-flip', 'Check the weather \u2192');
+      front.type = 'button';
+      front.setAttribute('aria-controls', wxId);
+      front.setAttribute('aria-expanded', 'false');
+      const back = el('button', 'lc-flip lc-flip-back',
+        m.state === 'upcoming' ? '\u2190 Back to the match' : '\u2190 Back to the score');
+      back.type = 'button';
+      const flip = on => {
+        card.classList.toggle('is-wx', on);
+        front.setAttribute('aria-expanded', on ? 'true' : 'false');
+        card.classList.remove('is-flipping');
+        void card.offsetWidth;                  // restart the animation
+        card.classList.add('is-flipping');
+        (on ? back : front).focus({ preventScroll: true });
+      };
+      card.addEventListener('animationend', () => card.classList.remove('is-flipping'));
+      front.addEventListener('click', () => flip(true));
+      back.addEventListener('click', () => flip(false));
+      wrap.appendChild(back);
+      card.classList.add('has-wx');
+      card.appendChild(front);
       card.appendChild(wrap);
     };
     // Format for the card colour and label: from fetchScores (m.format), else

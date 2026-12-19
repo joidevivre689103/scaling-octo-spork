@@ -216,3 +216,12 @@ html.ct-ps-locked, html.ct-ps-locked body { overflow: hidden; }
 /* First-slide nudge (IJ, 2026-12-18) */
 .ct-ps-hint { margin: 8px 0 0; font-size: 13px; font-weight: 600; color: var(--ps-crimson); }
 @media (max-width: 600px) { .ct-ps-btn { width: 46px; height: 46px; font-size: 28px; } }
+
+/* Phones: arrows at the top of the picture, not the middle (IJ, 2026-12-19).
+   In the middle they sat on the slide's text; the top edge is where the
+   pictures have spare room. Slightly smaller and see-through so even there
+   they cover as little as possible. */
+@media (max-width: 600px) {
+  .ct-ps-btn { top: 8px; transform: none; width: 40px; height: 40px; font-size: 24px; background: rgba(255, 253, 247, .88); }
+  .ct-ps-prev { left: 8px; } .ct-ps-next { right: 8px; }
+}
