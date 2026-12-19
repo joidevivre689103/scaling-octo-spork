@@ -1758,8 +1758,11 @@ function renderArticle(container, article, related, archiveNote) {
 
   layoutPictures(container.querySelector('.article-body'));
   if (isPs) {
-    window.CTPhotostory.mount(container.querySelector('#photostory'),
-      window.CTPhotostory.fromArticle(article, { noTitle: true }));
+    // Slideshow, or one under another like an article (IJ, 2026-12-18).
+    const psStory = window.CTPhotostory.fromArticle(article, { noTitle: true });
+    const psEl = container.querySelector('#photostory');
+    if (psStory.layout === 'scroll' && window.CTPhotostory.stack) window.CTPhotostory.stack(psEl, psStory);
+    else window.CTPhotostory.mount(psEl, psStory, { rotate: psStory.rotate });
   }
 
   // A link straight to a section (thegrassbank.com/a/55/#playing-xi): the
