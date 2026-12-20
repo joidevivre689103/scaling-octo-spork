@@ -1309,6 +1309,9 @@
         return new Promise(function (res) { var u = A.onAuthStateChanged(auth, function (user) { u(); res(user); }); });
       });
     }).catch(function () { return null; }), 8000, null);
+    // A slow sign-in check is not "signed out": ask again next time
+    // (IJ, 2026-12-19: signed in as superadmin, shown the subscribe teaser).
+    userP.then(function (u) { if (!u) userP = null; });
     return userP;
   }
   var entitledP = null;
@@ -1320,7 +1323,11 @@
         if (!user || !user.email || !FF.requireAccess) return false;
         return FF.requireAccess(c.db, { page: 'batting', email: user.email, user: user }).then(function (v) { return !!(v && v.allowed); });
       });
-    }).catch(function () { return false; }), 8000, false);
+    }).catch(function () { return false; }), 12000, false);
+    // Only a yes is kept for the visit: a no (or a check that ran out of time)
+    // is asked again on the next question, so one slow start can't lock a
+    // subscriber out of their answers until they reload.
+    entitledP.then(function (ok) { if (!ok) entitledP = null; });
     return entitledP;
   }
 
