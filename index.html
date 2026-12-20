@@ -2611,6 +2611,9 @@ async function refreshFeedRow() {
     const rows = (snap.data().table || []).filter(r => r && r.team).slice(0, 6);
     const moves = snap.data().moves || {};
     if (!rows.length) return;
+    // * = a result from State of play our scorecards don't have yet (2026-12-20).
+    const prov = {};
+    (snap.data().fromScores || []).forEach(x => { prov[x.host] = 1; prov[x.visitor] = 1; });
     const box = document.getElementById('wtcStripTeams');
     // Each team under the cloche: name, WTC %, and its move in % since the
     // last result (build_wtc.py records `moves` only when the results change).
@@ -2620,7 +2623,7 @@ async function refreshFeedRow() {
       a.href = '/wtc.html?team=' + encodeURIComponent(r.team);
       const team = document.createElement('span');
       team.className = 'wtc-cloche-team';
-      team.textContent = r.team;
+      team.textContent = r.team + (prov[r.team] ? ' *' : '');
       const fig = document.createElement('span');
       fig.className = 'wtc-cloche-fig';
       // Whole numbers (IJ, 2026-10-31): 75%, not 75.0%. A move that rounds
@@ -2644,7 +2647,8 @@ async function refreshFeedRow() {
       const dt = new Date(to + 'T12:00:00Z');
       const when = dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
       document.getElementById('wtcFresh').textContent =
-        'Figures are points %, not chances of winning. Includes every result to ' + when + '. The table is free to see, no account needed.';
+        'Figures are points %, not chances of winning. Includes every result to ' + when + '. The table is free to see, no account needed.' +
+        (Object.keys(prov).length ? ' * Points could change if a penalty, such as for a slow over rate, is announced later.' : '');
     }
     document.getElementById('wtcStrip').hidden = false;
     // The pointer's copy, from the same document so its numbers stay true as
