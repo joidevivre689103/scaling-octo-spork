@@ -771,8 +771,15 @@
     return items;
   }
 
+  // Words that say how to search, not what for ("find all articles with cake"):
+  // left out of the keyword search so they can't match by themselves (IJ,
+  // 2026-12-19: "find" and "articles" brought up Dispatch issues with no cake).
+  var ASK_WORDS = new Set(('find search look looking show give tell want see read any anything something there ' +
+    'please pls can could you would like about mention mentions mentioning mentioned contain contains containing ' +
+    'include includes including related regarding featuring feature features article articles story stories piece ' +
+    'pieces post posts writing written wrote write site page pages everything every some that this those these').split(' '));
   function keywordSearch(items, q, perType) {
-    var toks = norm(q).split(' ').filter(function (w) { return w && (w.length >= 3 || /^\d+$/.test(w)) && !STOP.has(w); });
+    var toks = norm(q).split(' ').filter(function (w) { return w && (w.length >= 3 || /^\d+$/.test(w)) && !STOP.has(w) && !ASK_WORDS.has(w); });
     if (!toks.length) return [];
     var need = Math.max(1, Math.ceil(toks.length / 2));
     var hits = [];
