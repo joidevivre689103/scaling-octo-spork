@@ -1616,6 +1616,14 @@
       });
     }
     outEl.addEventListener('click', function (e) {
+      // A result opened from Banky: remember where the answer was, so the page
+      // it opens can offer a way back (ct-nav.js; IJ, 2026-12-19). This tab only.
+      var link = e.target.closest('a[href]');
+      if (link && link.origin === location.origin && !link.closest('.cts-close')) {
+        try {
+          sessionStorage.setItem('ct_banky_back', JSON.stringify({ from: location.href, to: link.pathname, at: Date.now() }));
+        } catch (e3) { /* private mode: no way back, and that's fine */ }
+      }
       var ex = e.target.closest('[data-cts-ex]');
       if (ex) { run(ex.getAttribute('data-cts-ex')); return; }
       if (e.target.closest('.cts-close')) {
