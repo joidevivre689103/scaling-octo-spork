@@ -59,6 +59,8 @@ test('the plan uses only the guide\'s own lines, under day headings', () => {
   assert.match(w, /Day 6: after the Test<\/h4><ul><li><b>MCG Tour<\/b>/);
   assert.match(w, /Day 7: after the Test<\/h4><ul><li>The Fitzroy Gardens\./);
   assert.doesNotMatch(w, /finishes early/);
+  assert.doesNotMatch(h, /nobody pays/);
+  assert.match(S.renderTrip(Object.assign({}, G[0], { named: true }), 3), /nobody pays to be here/);
   assert.match(S.renderTrip(G[1], 7), /Day 7: back at the cricket/);   // no things to do in the guide
   assert.match(S.renderTripTeaser(G[0]), /Subscribers get Banky’s trip planner/);
 });
