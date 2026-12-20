@@ -1142,7 +1142,7 @@
       h += '<h4>Day ' + d + ': ' + (d === 1 ? 'at the cricket' : 'back at the cricket') + '</h4>' + tripList(items);
     }
     if (extra.length) h += '<h4>If the Test finishes early</h4>' + tripList(extra);
-    return h + '<p class="cts-note"><a href="' + esc(g.path) + '">The full guide to ' + esc(g.name) + ' \u2192</a> Times, prices and routes change: check before you go.</p></div>';
+    return h + '<p class="cts-note"><a href="' + esc(g.path) + '">The full guide to ' + esc(g.name) + ' \u2192</a> ' + (g.named ? 'Places are named because our sources feature them; nobody pays to be here. ' : '') + 'Times, prices and routes change: check before you go.</p></div>';
   }
   function renderTripTeaser(g) {
     return '<div class="cts-trip">' + tripNext(g) +
