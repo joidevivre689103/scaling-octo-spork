@@ -1243,9 +1243,20 @@
   }
 
   // For the keyword fallback: published stories and the series/country pages.
-  var extras = null;
+  // The sources are fetched once per visit, but the time limit applies per
+  // question: a source that was too slow for one question is still used when
+  // it arrives, for the next (IJ, 2026-12-19: "cake" missed the Christmas cake
+  // story on a slow connection, then found it on a later try).
+  var sources = null;
   function loadExtras() {
-    if (extras) return extras;
+    if (!sources) sources = fetchSources();
+    var s = sources;
+    return Promise.all([within(s.urls, 5000, []), within(s.stories, 6000, []), within(s.yorker, 6000, []),
+      within(s.googlies, 5000, []), within(s.dispatch, 5000, [])]).then(function (r) {
+      return { urls: r[0], stories: r[1], yorker: r[2], googlies: r[3], dispatch: r[4] };
+    });
+  }
+  function fetchSources() {
     var urls = fetch('/sitemap.xml').then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
       var out = [], re = /<loc>https:\/\/thegrassbank\.com(\/(?:series|country)\/[a-z0-9-]+\/)<\/loc>/g, m;
       while ((m = re.exec(t))) out.push(m[1]);
@@ -1268,12 +1279,9 @@
           note: [a.category, a.author].filter(Boolean).join(' \u00b7 ') };
       }).filter(function (a) { return a && a.headline; });
     }).catch(function () { return []; });
-    // Each source has a time limit: a slow one is left out rather than holding up the answer.
-    extras = Promise.all([within(urls, 5000, []), within(stories, 6000, []), within(pastYorker(), 6000, []),
-      within(pastGooglies(), 5000, []), within(dispatchIssues(), 5000, [])]).then(function (r) {
-      return { urls: r[0], stories: r[1], yorker: r[2], googlies: r[3], dispatch: r[4] };
-    });
-    return extras;
+    // Each source has a time limit (in loadExtras): a slow one is left out of
+    // that answer rather than holding it up.
+    return { urls: urls, stories: stories, yorker: pastYorker(), googlies: pastGooglies(), dispatch: dispatchIssues() };
   }
   // The archive's stories: every article ever published (as archive.html lists
   // them), with headline, summary, text and the players it's tagged with.
