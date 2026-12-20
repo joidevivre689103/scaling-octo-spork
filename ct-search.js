@@ -1113,20 +1113,33 @@
   var tripList = function (items) { return '<ul>' + items.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>'; };
   // The guide's lines are already HTML, written by our own build from IJ's
   // approved guide; nothing a reader typed goes into them.
+  // "Where to eat" lines start with a bold label: Coffee, Breakfast, Dinner, Try.
+  function tripEat(g, want) {
+    return tripSection(g, /eat/).filter(function (x) { return want.test(x); });
+  }
   function renderTrip(g, days) {
     var stay = tripSection(g, /stay/), there = tripSection(g, /getting there/), day = tripSection(g, /on the day/),
-      extra = tripSection(g, /day of it|day out|nearby|around/);
+      extra = tripSection(g, /day of it|day out|nearby|around/),
+      coffee = tripEat(g, /^<b>coffee/i), morning = tripEat(g, /^<b>breakfast/i), evening = tripEat(g, /^<b>dinner/i), tries = tripEat(g, /^<b>try/i);
     var h = '<div class="cts-trip"><p class="cts-trip-h">' + days + ' ' + (days === 1 ? 'day' : 'days') + ' in ' + esc(g.city || g.name) + '</p>' +
       '<p class="cts-sub-note">Built line by line from our guide to <a href="' + esc(g.path) + '">' + esc(g.name) + '</a>.</p>' + tripNext(g);
     if (stay.length) h += '<h4>Before you go: where to stay</h4>' + tripList(stay);
-    h += '<h4>Day 1: at the cricket</h4>' + tripList(there.concat(day));
     // A Test is five days: every day up to five is at the cricket, and only
     // days beyond the Test are days away (IJ, 2026-12-19: "Day 3 away from
-    // cricket while it is a 5 day test?"). What's left is for an early finish.
-    for (var d = 2; d <= days; d++) {
+    // cricket while it is a 5 day test?"). Each cricket day gets a morning and
+    // an evening from the guide's "Where to eat", taken in turn (its coffee
+    // tip on day 1 only), and one thing
+    // to try while they last (IJ: "breakfast and dinner options on days 1-5").
+    // What's left of the things to do is for an early finish.
+    for (var d = 1; d <= days; d++) {
       var x = d > 5 ? extra.shift() : null;
-      h += x ? '<h4>Day ' + d + ': after the Test</h4>' + tripList([x])
-        : '<h4>Day ' + d + ': back at the cricket</h4><p class="cts-sub-note">As on day 1.</p>';
+      if (x) { h += '<h4>Day ' + d + ': after the Test</h4>' + tripList([x]); continue; }
+      var items = d === 1 ? coffee.slice() : [];   // the coffee tip once, on day 1
+      if (morning.length) items.push(morning[(d - 1) % morning.length]);
+      items = items.concat(d === 1 ? there.concat(day) : ['<b>At the cricket:</b> as on day 1.']);
+      if (evening.length) items.push(evening[(d - 1) % evening.length]);
+      if (tries.length) items.push(tries.shift());
+      h += '<h4>Day ' + d + ': ' + (d === 1 ? 'at the cricket' : 'back at the cricket') + '</h4>' + tripList(items);
     }
     if (extra.length) h += '<h4>If the Test finishes early</h4>' + tripList(extra);
     return h + '<p class="cts-note"><a href="' + esc(g.path) + '">The full guide to ' + esc(g.name) + ' \u2192</a> Times, prices and routes change: check before you go.</p></div>';
