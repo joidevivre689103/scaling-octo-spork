@@ -160,6 +160,7 @@ body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-
       </tr></thead>
       <tbody></tbody>
     </table>
+    <p class="asof" id="wtcProvNote" hidden></p>
   </div>
   <p class="note">% is points won as a share of points available (12 a win, 4 a draw, 6 a tie, less any points docked for slow over rates). Best possible is the % a team finishes on if it wins every Test it has left. The top two at the end of the cycle play the final. Through and out follow from the points alone; points docked later could still change them. &ldquo;In own hands&rdquo;: win every Test they have left and they finish in the top two, whatever happens elsewhere.</p>
   <p class="note" style="margin-top:6px">Afghanistan, Ireland and Zimbabwe play Tests but aren't part of the 2025–27 WTC.</p>
@@ -388,6 +389,18 @@ body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-
   }
 
   // ── Free part ───────────────────────────────────────────────────────────
+  function provTeams() {
+    var t = {};
+    (PUB.fromScores || []).forEach(function (x) { t[x.host] = 1; t[x.visitor] = 1; });
+    return t;
+  }
+  function renderProvNote() {
+    var n = document.getElementById('wtcProvNote'), f = PUB.fromScores || [];
+    if (!n) return;
+    n.hidden = !f.length;
+    n.textContent = f.length ? '* Includes ' + f.map(function (x) { return x.host + ' v ' + x.visitor; }).join(', ') +
+      ' from live scores. Points could change if a penalty, such as for a slow over rate, is announced later.' : '';
+  }
   function renderTable() {
     var tb = document.querySelector('#wtcTable tbody');
     var base0 = {};
@@ -399,7 +412,9 @@ body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-
       if (i < 2) tr.classList.add('top2');
       if (r.team === picked) tr.classList.add('picked');
       tr.appendChild(el('td', 'hide-xs', String(i + 1)));
-      tr.appendChild(el('td', 'left team', r.team));
+      // * = a result from State of play that our scorecards don't have yet
+      // (IJ, 2026-12-20): points could still change if a penalty comes later.
+      tr.appendChild(el('td', 'left team', r.team + (provTeams()[r.team] ? ' *' : '')));
       tr.appendChild(el('td', 'hide-xs', String(r.played)));
       ['won', 'lost', 'drawn'].forEach(function (k) { tr.appendChild(el('td', 'hide-sm', String(r[k] + (k === 'drawn' ? (r.tied || 0) : 0)))); });
       tr.appendChild(el('td', 'hide-sm', r.deducted ? '−' + r.deducted : '0'));
@@ -705,6 +720,7 @@ body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-
     document.getElementById('asof').textContent = (PUB.resultsTo ? 'Includes Tests finished by ' + fmtDate(PUB.resultsTo) + ' · ' : '') +
       'Updated as soon as we get the data';
     renderTable();
+    renderProvNote();
     renderTakes();
     renderRemaining();
     setTeam(picked);
