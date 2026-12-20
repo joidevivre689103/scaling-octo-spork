@@ -1070,7 +1070,72 @@
     return '<p class="cts-serious">' + t + '</p>' + story;
   }
 
-  var core = { hasContactDetails: hasContactDetails, funMatch: funMatch, travelMatch: travelMatch, cleanReading: cleanReading, meaningfulIgnored: meaningfulIgnored, decide: decide, funWords: funWords, isSerious: isSerious, renderFun: renderFun, renderSerious: renderSerious, renderTrue: renderTrue, missJoke: missJoke, storyNearYorker: storyNearYorker, heldLine: heldLine, capPerType: capPerType, yorkerMatch: yorkerMatch, renderWink: renderWink, WINKS: WINKS, isPastEdition: isPastEdition, isLiveEdition: isLiveEdition, looksLikeStats: looksLikeStats, keywordItems: keywordItems, keywordSearch: keywordSearch, renderKeywords: renderKeywords, soundKey: soundKey, norm: norm, parse: parse, buildIndex: buildIndex, answer: answer, render: render, describe: describe, scorecardPath: scorecardPath };
+  // ── Banky's trip planner (IJ, 2026-12-19) ───────────────────────────────
+  // A trip question that names a ground with an approved guide ("planning to
+  // visit Melbourne for the cricket, can you build an itinerary?") gets a
+  // day-by-day plan, for subscribers, built only from that guide's own lines
+  // (/ground/guides.json, written by super-fortnight scripts/ground_pages.mjs).
+  // Banky writes nothing new: he arranges IJ's approved lines under day
+  // headings. Everyone else gets a pointer to the free guide.
+  var TRIP = /\b(itinerary|itineraries|plan|planning|trip|visit|visiting|heading to|going to|travel+ing|travel|holiday|vacation|days? in|weekend in|week in|where (?:to|should i) stay)\b/;
+  var TRIP_NUM = { one: 1, a: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7 };
+  function tripMatch(q, guides) {
+    var n = ' ' + norm(String(q || '').replace(/[-'’]/g, ' ')) + ' ';
+    if (!guides || !guides.length || !TRIP.test(n)) return null;
+    // A statistics question that names a ground ("most runs at the MCG") is not a trip.
+    if (METRICS.some(function (m) { return n.indexOf(' ' + m[0] + ' ') >= 0 && !/^(tests?|matches|caps|appearances)$/.test(m[0]); })) return null;
+    var best = null, bestLen = 0;
+    guides.forEach(function (g) {
+      (g.aliases || []).forEach(function (a) {
+        var w = norm(String(a).replace(/[-'’]/g, ' '));
+        if (w.length >= 3 && w.length > bestLen && n.indexOf(' ' + w + ' ') >= 0) { best = g; bestLen = w.length; }
+      });
+    });
+    return best ? { guide: best, days: tripDays(n) } : null;
+  }
+  function tripDays(n) {
+    var m = /\b(\d{1,2}|one|a|two|three|four|five|six|seven)\s+(days?|nights?)\b/.exec(n);
+    var d = m ? (TRIP_NUM[m[1]] || parseInt(m[1], 10)) : /\bweek\b/.test(n) ? 7 : /\bweekend\b/.test(n) ? 2 : 3;
+    return Math.max(1, Math.min(7, d || 3));
+  }
+  function tripSection(g, want) {
+    var hit = (g.sections || []).filter(function (s) { return want.test(String(s.h).toLowerCase()); })[0];
+    return hit ? hit.items.slice() : [];
+  }
+  function tripDate(iso) {
+    try { return new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }); } catch (e) { return iso; }
+  }
+  function tripNext(g) {
+    var f = (g.next || [])[0];
+    return f ? '<p class="cts-trip-next"><b>At the ground:</b> ' + esc(f.host) + ' v ' + esc(f.visitor) +
+      (f.match ? ', ' + esc(f.match) : '') + ', from ' + esc(tripDate(f.start)) + '.</p>' : '';
+  }
+  var tripList = function (items) { return '<ul>' + items.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>'; };
+  // The guide's lines are already HTML, written by our own build from IJ's
+  // approved guide; nothing a reader typed goes into them.
+  function renderTrip(g, days) {
+    var stay = tripSection(g, /stay/), there = tripSection(g, /getting there/), day = tripSection(g, /on the day/),
+      extra = tripSection(g, /day of it|day out|nearby|around/);
+    var h = '<div class="cts-trip"><p class="cts-trip-h">' + days + ' ' + (days === 1 ? 'day' : 'days') + ' in ' + esc(g.city || g.name) + '</p>' +
+      '<p class="cts-sub-note">Built line by line from our guide to <a href="' + esc(g.path) + '">' + esc(g.name) + '</a>.</p>' + tripNext(g);
+    if (stay.length) h += '<h4>Before you go: where to stay</h4>' + tripList(stay);
+    h += '<h4>Day 1: at the cricket</h4>' + tripList(there.concat(day));
+    // The first half of the trip at the cricket, then the days away.
+    var atCricket = Math.max(1, Math.ceil(days / 2));
+    for (var d = 2; d <= days; d++) {
+      var x = d > atCricket ? extra.shift() : null;
+      h += x ? '<h4>Day ' + d + ': a day away from the cricket</h4>' + tripList([x])
+        : '<h4>Day ' + d + ': back at the cricket</h4><p class="cts-sub-note">As on day 1.</p>';
+    }
+    return h + '<p class="cts-note"><a href="' + esc(g.path) + '">The full guide to ' + esc(g.name) + ' \u2192</a> Times, prices and routes change: check before you go.</p></div>';
+  }
+  function renderTripTeaser(g) {
+    return '<div class="cts-trip">' + tripNext(g) +
+      '<p>Our free guide to <a href="' + esc(g.path) + '">' + esc(g.name) + '</a> has getting there, where to stay and things to do nearby.</p>' +
+      '<p class="cts-sub">Subscribers get Banky\u2019s trip planner: the guide turned into a day-by-day plan. <a href="/subscribe.html?from=ask-banky-trip">Subscribe</a></p></div>';
+  }
+
+  var core = { tripMatch: tripMatch, tripDays: tripDays, renderTrip: renderTrip, renderTripTeaser: renderTripTeaser, hasContactDetails: hasContactDetails, funMatch: funMatch, travelMatch: travelMatch, cleanReading: cleanReading, meaningfulIgnored: meaningfulIgnored, decide: decide, funWords: funWords, isSerious: isSerious, renderFun: renderFun, renderSerious: renderSerious, renderTrue: renderTrue, missJoke: missJoke, storyNearYorker: storyNearYorker, heldLine: heldLine, capPerType: capPerType, yorkerMatch: yorkerMatch, renderWink: renderWink, WINKS: WINKS, isPastEdition: isPastEdition, isLiveEdition: isLiveEdition, looksLikeStats: looksLikeStats, keywordItems: keywordItems, keywordSearch: keywordSearch, renderKeywords: renderKeywords, soundKey: soundKey, norm: norm, parse: parse, buildIndex: buildIndex, answer: answer, render: render, describe: describe, scorecardPath: scorecardPath };
   if (typeof module !== 'undefined' && module.exports) { module.exports = core; return; }
 
   // ── The box (browser only) ──────────────────────────────────────────────
@@ -1128,6 +1193,10 @@
       '.cts-true .cts-src{font-size:12px;opacity:.75;white-space:nowrap}',
       '.cts-sub{font-size:13px;color:var(--text2,#555);margin:0 0 8px;padding:8px 10px;background:var(--surface2,#f5f0ea);border-radius:8px}',
       '.cts.cts-page{margin:0 auto;padding:0}.cts.cts-page .cts-banky{display:none}',
+      '.cts-trip h4{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text2,#555);margin:14px 0 4px}',
+      '.cts-trip ul{margin:0;padding-left:18px}.cts-trip li{font-size:14px;line-height:1.45;margin:0 0 5px}',
+      '.cts-trip-h{font-size:17px;font-weight:700;margin:0 0 2px}.cts-sub-note{font-size:13px;color:var(--text2,#555);margin:0 0 6px}',
+      '.cts-trip-next{font-size:14px;margin:6px 0}',
       // Progress while Banky works (IJ, 2026-12-19): fills towards the end over
       // about eight seconds and waits there; the answer replaces it.
       '.cts-wait .cts-bar{height:4px;border-radius:2px;background:var(--surface2,#f0e9e0);overflow:hidden;margin-top:8px;max-width:320px}',
@@ -1386,6 +1455,14 @@
     }).catch(function () { /* logging never gets in the way */ });
   }
 
+  // The approved ground guides, for the trip planner. [] when unavailable.
+  var guidesP = null;
+  function tripGuides() {
+    if (!guidesP) guidesP = within(fetch('/ground/guides.json').then(function (r) { return r.ok ? r.json() : { guides: [] }; })
+      .then(function (j) { return (j && j.guides) || []; }).catch(function () { return []; }), 4000, []);
+    return guidesP;
+  }
+
   // Claude Haiku (IJ, 2026-12-18): asked only when Banky's own reading isn't
   // clean, for signed-in readers only. Subscribers get Haiku's reading of a
   // stats question or one of Banky's ready answers; free accounts only the
@@ -1473,7 +1550,7 @@
       if (!q) { if (STORIES) { outEl.hidden = true; outEl.innerHTML = ''; } return; }
       input.value = q;
       outEl.hidden = false; wait([[0, 'Working it out\u2026']]);
-      Promise.all([timed('answers', bankyFun()), timed('yorker check', liveYorker())]).then(function (r) {
+      Promise.all([timed('answers', bankyFun()), timed('yorker check', liveYorker()), STORIES ? Promise.resolve([]) : tripGuides()]).then(function (r) {
         var fun = r[0] || {}, live = r[1];
         JOKES = fun.jokes || [];
         LIVE = live || [];
@@ -1485,6 +1562,16 @@
           outEl.innerHTML = close + renderWink();
           if (!fromUrl && !STORIES) logQuestion(q, { kind: 'yorker' });
           return;
+        }
+        // A trip to a ground with a guide: the trip planner (subscribers) or the
+        // free guide (everyone else), before Banky's country travel answers.
+        var trip = !STORIES && tripMatch(q, r[2]);
+        if (trip) {
+          return entitled().then(function (ok) {
+            outEl.innerHTML = close + (ok ? renderTrip(trip.guide, trip.days) : renderTripTeaser(trip.guide));
+            if (!fromUrl) logQuestion(q, { kind: 'fun' });
+            setAsk(q);
+          });
         }
         var hit = !STORIES && funMatch(q, fun.items);
         if (hit) {
@@ -1638,7 +1725,7 @@
     // for subscribers, the stats data. When the reader starts typing: the site
     // search's stories, Googlies and Dispatch (heavier, so only on intent).
     function warm() {
-      bankyFun(); liveYorker();
+      bankyFun(); liveYorker(); if (!STORIES) tripGuides();
       if (STORIES) return;
       entitled().then(function (ok) { if (ok) data().catch(function () { /* the question will retry */ }); });
     }
