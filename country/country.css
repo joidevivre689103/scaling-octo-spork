@@ -26,6 +26,7 @@
 .cp-history ul{margin:0 0 16px;padding-left:20px}
 .cp-history li{margin:0 0 8px}
 .cp-sources-h{font-family:'Inter',sans-serif;font-size:11px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;color:var(--text3);margin:24px 0 6px}
+.cp-ai{font-family:'Inter',sans-serif;font-size:12.5px;color:var(--text3);margin:20px 0 0}
 .cp-sources{font-family:'Inter',sans-serif;font-size:12.5px;padding-left:18px;color:var(--text3)}
 .rec-table td.left a{white-space:nowrap}
 .cp-flag{display:inline-block;width:40px;height:30px;object-fit:cover;vertical-align:-2px;margin-right:12px;border:1px solid var(--border);border-radius:3px}
