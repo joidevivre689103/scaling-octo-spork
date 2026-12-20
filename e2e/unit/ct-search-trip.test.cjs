@@ -12,6 +12,7 @@ const G = [{
     { h: 'Getting there', items: ['<b>Train:</b> Jolimont.'] },
     { h: 'On the day', items: ['Arrive early.'] },
     { h: 'Where to stay', items: ['Richmond.'] },
+    { h: 'Where to eat', items: ['<b>Coffee:</b> Flat white.', '<b>Breakfast:</b> Richmond cafés.', '<b>Dinner:</b> Swan Street.', '<b>Dinner:</b> Victoria Street.', '<b>Try:</b> Iced coffee.'] },
     { h: 'Make a day of it', items: ['<b>MCG Tour</b>', 'The Fitzroy Gardens.'] },
   ],
 }, { slug: 'newlands', name: 'Newlands', city: 'Cape Town', path: '/ground/newlands/', aliases: ['Newlands', 'Cape Town'], sections: [] }];
@@ -30,13 +31,13 @@ test('not a trip: statistics at a ground, or no trip words, or no guide', () => 
   assert.equal(S.tripMatch('England tour of Australia, Melbourne', G), null);
 });
 
-test('days: from the question, else three; a week is seven, capped at seven', () => {
+test('days: from the question, else five (a Test); a week is seven, capped at seven', () => {
   assert.equal(S.tripDays(' 4 days in melbourne '), 4);
   assert.equal(S.tripDays(' two days '), 2);
   assert.equal(S.tripDays(' a weekend in sydney '), 2);
   assert.equal(S.tripDays(' a week '), 7);
   assert.equal(S.tripDays(' 12 days '), 7);
-  assert.equal(S.tripDays(' melbourne trip '), 3);
+  assert.equal(S.tripDays(' melbourne trip '), 5);
 });
 
 test('the plan uses only the guide\'s own lines, under day headings', () => {
@@ -44,10 +45,20 @@ test('the plan uses only the guide\'s own lines, under day headings', () => {
   assert.match(h, /4 days in Melbourne/);
   assert.match(h, /Australia v New Zealand, 3rd Test, from 26 December/);
   assert.match(h, /where to stay<\/h4><ul><li>Richmond\.<\/li>/);
-  assert.match(h, /Day 1: at the cricket<\/h4><ul><li><b>Train:<\/b> Jolimont\.<\/li><li>Arrive early\.<\/li>/);
-  assert.match(h, /Day 2: back at the cricket/);
-  assert.match(h, /Day 3: a day away from the cricket<\/h4><ul><li><b>MCG Tour<\/b><\/li>/);
-  assert.match(h, /Day 4: a day away from the cricket<\/h4><ul><li>The Fitzroy Gardens\.<\/li>/);
-  assert.match(S.renderTrip(G[0], 7), /Day 7: back at the cricket/);   // more days than things to do
+  assert.match(h, /<li><b>Train:<\/b> Jolimont\.<\/li><li>Arrive early\.<\/li>/);
+  assert.match(h, /Day 2: back at the cricket<\/h4><ul><li><b>Breakfast:<\/b> Richmond cafés\.<\/li><li><b>At the cricket:<\/b> as on day 1\.<\/li><li><b>Dinner:<\/b> Victoria Street\.<\/li><\/ul>/);
+  assert.match(h, /Day 1: at the cricket<\/h4><ul><li><b>Coffee:<\/b> Flat white\.<\/li><li><b>Breakfast:<\/b> Richmond cafés\.<\/li><li><b>Train:/);
+  assert.match(h, /<li><b>Dinner:<\/b> Swan Street\.<\/li><li><b>Try:<\/b> Iced coffee\.<\/li><\/ul><h4>Day 2/);
+  assert.match(h, /Day 3: back at the cricket<\/h4><ul><li><b>Breakfast:<\/b> Richmond cafés\.<\/li><li><b>At the cricket:<\/b> as on day 1\.<\/li><li><b>Dinner:<\/b> Swan Street/);   // taken in turn
+  assert.equal((h.match(/Coffee:/g) || []).length, 1);
+  assert.match(h, /Day 4: back at the cricket/);                       // a Test is five days
+  assert.doesNotMatch(h, /after the Test/);
+  assert.match(h, /If the Test finishes early<\/h4><ul><li><b>MCG Tour<\/b><\/li><li>The Fitzroy Gardens\.<\/li>/);
+  const w = S.renderTrip(G[0], 7);
+  assert.match(w, /Day 5: back at the cricket/);
+  assert.match(w, /Day 6: after the Test<\/h4><ul><li><b>MCG Tour<\/b>/);
+  assert.match(w, /Day 7: after the Test<\/h4><ul><li>The Fitzroy Gardens\./);
+  assert.doesNotMatch(w, /finishes early/);
+  assert.match(S.renderTrip(G[1], 7), /Day 7: back at the cricket/);   // no things to do in the guide
   assert.match(S.renderTripTeaser(G[0]), /Subscribers get Banky’s trip planner/);
 });
