@@ -1095,8 +1095,8 @@
   }
   function tripDays(n) {
     var m = /\b(\d{1,2}|one|a|two|three|four|five|six|seven)\s+(days?|nights?)\b/.exec(n);
-    var d = m ? (TRIP_NUM[m[1]] || parseInt(m[1], 10)) : /\bweek\b/.test(n) ? 7 : /\bweekend\b/.test(n) ? 2 : 3;
-    return Math.max(1, Math.min(7, d || 3));
+    var d = m ? (TRIP_NUM[m[1]] || parseInt(m[1], 10)) : /\bweek\b/.test(n) ? 7 : /\bweekend\b/.test(n) ? 2 : 5;
+    return Math.max(1, Math.min(7, d || 5));
   }
   function tripSection(g, want) {
     var hit = (g.sections || []).filter(function (s) { return want.test(String(s.h).toLowerCase()); })[0];
@@ -1120,13 +1120,15 @@
       '<p class="cts-sub-note">Built line by line from our guide to <a href="' + esc(g.path) + '">' + esc(g.name) + '</a>.</p>' + tripNext(g);
     if (stay.length) h += '<h4>Before you go: where to stay</h4>' + tripList(stay);
     h += '<h4>Day 1: at the cricket</h4>' + tripList(there.concat(day));
-    // The first half of the trip at the cricket, then the days away.
-    var atCricket = Math.max(1, Math.ceil(days / 2));
+    // A Test is five days: every day up to five is at the cricket, and only
+    // days beyond the Test are days away (IJ, 2026-12-19: "Day 3 away from
+    // cricket while it is a 5 day test?"). What's left is for an early finish.
     for (var d = 2; d <= days; d++) {
-      var x = d > atCricket ? extra.shift() : null;
-      h += x ? '<h4>Day ' + d + ': a day away from the cricket</h4>' + tripList([x])
+      var x = d > 5 ? extra.shift() : null;
+      h += x ? '<h4>Day ' + d + ': after the Test</h4>' + tripList([x])
         : '<h4>Day ' + d + ': back at the cricket</h4><p class="cts-sub-note">As on day 1.</p>';
     }
+    if (extra.length) h += '<h4>If the Test finishes early</h4>' + tripList(extra);
     return h + '<p class="cts-note"><a href="' + esc(g.path) + '">The full guide to ' + esc(g.name) + ' \u2192</a> Times, prices and routes change: check before you go.</p></div>';
   }
   function renderTripTeaser(g) {
