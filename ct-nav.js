@@ -799,7 +799,49 @@
     masthead.parentNode.insertBefore(bar, masthead.nextSibling);
   }
 
+  // Back to Banky (IJ, 2026-12-19): a page opened from Ask Banky's results
+  // shows a small button, bottom centre, back to the answer. It sits apart
+  // from the page, so breadcrumbs and layout are untouched. Only in the same
+  // tab, only on the page the result pointed to, and for an hour. Back uses
+  // the browser's own back step when it leads there, so the answer comes back
+  // as it was, without asking Banky again.
+  function renderBankyBack() {
+    var b;
+    try { b = JSON.parse(sessionStorage.getItem('ct_banky_back') || 'null'); } catch (e) { return; }
+    if (!b || !b.from || !b.to || Date.now() - b.at > 3600000) return;
+    var from;
+    try { from = new URL(b.from); } catch (e) { return; }
+    if (from.origin !== location.origin || b.to.replace(/\/index\.html$/, '/') !== location.pathname.replace(/\/index\.html$/, '/')) return;
+    if (document.getElementById('ct-banky-back')) return;
+    var st = document.createElement('style');
+    st.textContent = '#ct-banky-back{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:900;display:flex;align-items:center;' +
+      'background:#fff;border:1px solid #e2d9c6;border-radius:22px;box-shadow:0 2px 10px rgba(0,0,0,.12);font-family:\'Inter\',sans-serif;font-size:14px}' +
+      '#ct-banky-back a{color:#8b0000;font-weight:600;text-decoration:none;padding:9px 6px 9px 16px;white-space:nowrap}' +
+      '#ct-banky-back button{border:0;background:none;color:#888;font-size:17px;line-height:1;padding:9px 13px 9px 6px;cursor:pointer}' +
+      '@media print{#ct-banky-back{display:none}}';
+    document.head.appendChild(st);
+    var bar = document.createElement('div');
+    bar.id = 'ct-banky-back';
+    var a = document.createElement('a');
+    a.href = from.href;
+    a.textContent = '\u2190 Back to Banky\u2019s answer';
+    a.addEventListener('click', function (e) {
+      var ref = null;
+      try { ref = document.referrer ? new URL(document.referrer) : null; } catch (e2) { ref = null; }
+      if (ref && ref.href === from.href && history.length > 1) { e.preventDefault(); history.back(); }
+    });
+    var x = document.createElement('button');
+    x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.textContent = '\u00d7';
+    x.addEventListener('click', function () {
+      bar.remove();
+      try { sessionStorage.removeItem('ct_banky_back'); } catch (e) { /* fine */ }
+    });
+    bar.appendChild(a); bar.appendChild(x);
+    document.body.appendChild(bar);
+  }
+
   function init() {
+    try { renderBankyBack(); } catch (e) { /* a way back must never break a page */ }
     ensureFonts();
     injectCss();
     try { watchWideTables(); } catch (e) { /* layout aid only */ }
