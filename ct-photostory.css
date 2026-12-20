@@ -48,6 +48,9 @@
   aspect-ratio: var(--ps-aspect);
   background: var(--ps-cream);
   touch-action: pan-y;            /* vertical scroll still works; we handle horizontal swipes */
+  touch-action: pan-y pinch-zoom; /* …and a reader can still pinch to zoom in or out over the picture
+                                     (IJ, 2026-12-20: stuck zoomed in on Android). Browsers that don't
+                                     know pinch-zoom keep the line above. */
   user-select: none; -webkit-user-select: none;
 }
 .ct-ps-track {
@@ -254,3 +257,9 @@ html.ct-ps-locked, html.ct-ps-locked body { overflow: hidden; }
 .ct-ps--navbar .ct-ps-nav .ct-ps-pause {
   position: static; background: transparent; color: var(--ps-ink); border-color: var(--ps-rule);
 }
+
+/* No double-tap zoom on the controls (IJ, 2026-12-20). Tapping › twice
+   quickly is normal in a slideshow, but Android Chrome read it as a
+   double tap and zoomed the whole page in; with the picture handling
+   swipes, the reader then couldn't pan or pinch back out. */
+.ct-ps button, .ct-ps-nav, .ct-ps-dialog button, .ps-cover { touch-action: manipulation; }
