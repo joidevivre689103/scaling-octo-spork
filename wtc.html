@@ -632,7 +632,7 @@ body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-
       GATED.seriesAll.forEach(function (s, i) {
         if (!s.left) return;
         var wrap = el('div');
-        var lab = el('label', '', s.host + ' v ' + s.visitor + ' · ' + s.when);
+        var lab = el('label', '', s.host + ' v ' + s.visitor + ' · in ' + s.host + ' · ' + s.when);
         var sel = el('select');
         sel.id = 'wf' + i;
         sel.appendChild(new Option('Not decided', ''));
