@@ -771,8 +771,15 @@
     return items;
   }
 
+  // Words that say how to search, not what for ("find all articles with cake"):
+  // left out of the keyword search so they can't match by themselves (IJ,
+  // 2026-12-19: "find" and "articles" brought up Dispatch issues with no cake).
+  var ASK_WORDS = new Set(('find search look looking show give tell want see read any anything something there ' +
+    'please pls can could you would like about mention mentions mentioning mentioned contain contains containing ' +
+    'include includes including related regarding featuring feature features article articles story stories piece ' +
+    'pieces post posts writing written wrote write site page pages everything every some that this those these').split(' '));
   function keywordSearch(items, q, perType) {
-    var toks = norm(q).split(' ').filter(function (w) { return w && (w.length >= 3 || /^\d+$/.test(w)) && !STOP.has(w); });
+    var toks = norm(q).split(' ').filter(function (w) { return w && (w.length >= 3 || /^\d+$/.test(w)) && !STOP.has(w) && !ASK_WORDS.has(w); });
     if (!toks.length) return [];
     var need = Math.max(1, Math.ceil(toks.length / 2));
     var hits = [];
@@ -1120,7 +1127,13 @@
       '.cts-true{font-size:14px;line-height:1.5;margin:6px 0 8px;opacity:.85}',
       '.cts-true .cts-src{font-size:12px;opacity:.75;white-space:nowrap}',
       '.cts-sub{font-size:13px;color:var(--text2,#555);margin:0 0 8px;padding:8px 10px;background:var(--surface2,#f5f0ea);border-radius:8px}',
-      '.cts.cts-page{margin:0 auto;padding:0}.cts.cts-page .cts-banky{display:none}'
+      '.cts.cts-page{margin:0 auto;padding:0}.cts.cts-page .cts-banky{display:none}',
+      // Progress while Banky works (IJ, 2026-12-19): fills towards the end over
+      // about eight seconds and waits there; the answer replaces it.
+      '.cts-wait .cts-bar{height:4px;border-radius:2px;background:var(--surface2,#f0e9e0);overflow:hidden;margin-top:8px;max-width:320px}',
+      '.cts-wait .cts-bar i{display:block;height:100%;width:6%;background:var(--accent,#a03020);border-radius:2px;animation:cts-fill 8s cubic-bezier(.2,.7,.3,1) forwards}',
+      '@keyframes cts-fill{to{width:92%}}',
+      '@media (prefers-reduced-motion:reduce){.cts-wait .cts-bar i{animation:none;width:50%}}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -1243,9 +1256,20 @@
   }
 
   // For the keyword fallback: published stories and the series/country pages.
-  var extras = null;
+  // The sources are fetched once per visit, but the time limit applies per
+  // question: a source that was too slow for one question is still used when
+  // it arrives, for the next (IJ, 2026-12-19: "cake" missed the Christmas cake
+  // story on a slow connection, then found it on a later try).
+  var sources = null;
   function loadExtras() {
-    if (extras) return extras;
+    if (!sources) sources = fetchSources();
+    var s = sources;
+    return Promise.all([within(s.urls, 5000, []), within(s.stories, 6000, []), within(s.yorker, 6000, []),
+      within(s.googlies, 5000, []), within(s.dispatch, 5000, [])]).then(function (r) {
+      return { urls: r[0], stories: r[1], yorker: r[2], googlies: r[3], dispatch: r[4] };
+    });
+  }
+  function fetchSources() {
     var urls = fetch('/sitemap.xml').then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
       var out = [], re = /<loc>https:\/\/thegrassbank\.com(\/(?:series|country)\/[a-z0-9-]+\/)<\/loc>/g, m;
       while ((m = re.exec(t))) out.push(m[1]);
@@ -1268,12 +1292,9 @@
           note: [a.category, a.author].filter(Boolean).join(' \u00b7 ') };
       }).filter(function (a) { return a && a.headline; });
     }).catch(function () { return []; });
-    // Each source has a time limit: a slow one is left out rather than holding up the answer.
-    extras = Promise.all([within(urls, 5000, []), within(stories, 6000, []), within(pastYorker(), 6000, []),
-      within(pastGooglies(), 5000, []), within(dispatchIssues(), 5000, [])]).then(function (r) {
-      return { urls: r[0], stories: r[1], yorker: r[2], googlies: r[3], dispatch: r[4] };
-    });
-    return extras;
+    // Each source has a time limit (in loadExtras): a slow one is left out of
+    // that answer rather than holding it up.
+    return { urls: urls, stories: stories, yorker: pastYorker(), googlies: pastGooglies(), dispatch: dispatchIssues() };
   }
   // The archive's stories: every article ever published (as archive.html lists
   // them), with headline, summary, text and the players it's tagged with.
@@ -1315,7 +1336,10 @@
   // heading: renderKeywords' heading choice when not under a stats answer.
   // free: a reader without a subscription — stories and past Yorker questions
   // become a count and a Subscribe link. Returns { html, sub }.
-  function keywordFallback(X, q, noStories, heading, free, alsoHeld) {
+  // picks: Haiku's choice of stories and Dispatch issues ([{ id, title, href,
+  // note }], titles and links from our own records), or null. When given, they
+  // replace the word search's stories and Dispatch issues; [] means none fit.
+  function keywordFallback(X, q, noStories, heading, free, alsoHeld, picks) {
     return Promise.all([loadExtras(), liveYorker()]).then(function (r) {
       if (root.__bankyMark) root.__bankyMark('site search');
       if (!kwItems || kwFor !== X) { kwItems = keywordItems(X, r[0]); kwFor = X; }
@@ -1324,6 +1348,9 @@
         return !((it.type === 'yorker' || it.type === 'googly') && live.length && yorkerMatch(it.question, live));
       });
       if (noStories) all = all.filter(function (it) { return it.type !== 'story' && it.type !== 'yorker' && it.type !== 'googly' && it.type !== 'dispatch'; });
+      else if (Array.isArray(picks)) {
+        all = pickedItems(picks).concat(all.filter(function (it) { return it.type !== 'story' && it.type !== 'dispatch'; }));
+      }
       var held = '';
       if (free) {
         held = heldLine(all.filter(function (it) { return it.type === 'story'; }).length,
@@ -1331,6 +1358,14 @@
         all = all.filter(function (it) { return it.type !== 'story' && it.type !== 'yorker'; });
       }
       return { html: renderKeywords(capPerType(all, 5), noStories || heading, free ? null : q), sub: held };
+    });
+  }
+
+  function pickedItems(picks) {
+    return picks.filter(function (p) {
+      return p && typeof p.title === 'string' && /^\/(a|dispatch)\/[A-Za-z0-9_%-]+\/$/.test(String(p.href || ''));
+    }).map(function (p) {
+      return { type: /^\/a\//.test(p.href) ? 'story' : 'dispatch', label: p.title, href: p.href, note: p.note || '' };
     });
   }
 
@@ -1357,7 +1392,10 @@
   // ready answers. The reply is { phrase, fun, reason }, or null when Haiku
   // isn't available (not signed in, a limit, a failure, too slow). Nothing
   // about the reader is sent.
-  function haikuAsk(q) {
+  // picks: also ask Haiku to pick the stories and Dispatch issues that fit
+  // (subscribers; the function ignores it for anyone else). A bigger request,
+  // so a longer wait before giving up on it.
+  function haikuAsk(q, picks) {
     var FF = root.CTFeatureFlags;
     if (!FF || !FF.firebaseReady || String(q || '').trim().split(/\s+/).length < 2 || String(q).length > 300 || hasContactDetails(q)) {
       return Promise.resolve(null);
@@ -1366,10 +1404,10 @@
       if (!user) return null;
       return FF.firebaseReady.then(function (app) {
         return import(SDK + 'firebase-functions.js').then(function (Fn) {
-          return Fn.httpsCallable(Fn.getFunctions(app, 'us-central1'), 'askBankyHaiku')({ q: String(q) });
+          return Fn.httpsCallable(Fn.getFunctions(app, 'us-central1'), 'askBankyHaiku')(picks ? { q: String(q), picks: true } : { q: String(q) });
         });
       }).then(function (res) { return (res && res.data) || null; });
-    }).catch(function () { return null; }), 6000, null);
+    }).catch(function () { return null; }), picks ? 9000 : 6000, null);
   }
 
   var MIC_HTML = '<button type="button" class="cts-mic" aria-label="Ask out loud" title="Ask out loud">' +
@@ -1395,6 +1433,19 @@
     input = box.querySelector('input'); outEl = box.querySelector('.cts-out');
 
     var close = '<button type="button" class="cts-close" aria-label="Close">\u00d7</button>';
+    // Progress while Banky works: a bar, and a line that moves on as time
+    // passes. steps: [[ms, text], ...], the first at 0. A new answer or another
+    // wait replaces it.
+    var waitTimers = [];
+    function wait(steps) {
+      waitTimers.forEach(clearTimeout); waitTimers = [];
+      outEl.innerHTML = '<div class="cts-note cts-wait" role="status"><span>' + esc(steps[0][1]) +
+        '</span><div class="cts-bar"><i></i></div></div>';
+      var span = outEl.querySelector('.cts-wait span');
+      steps.slice(1).forEach(function (st) {
+        waitTimers.push(setTimeout(function () { if (span.isConnected) span.textContent = st[1]; }, st[0]));
+      });
+    }
     var JOKES = [], LIVE = [];
     function setAsk(q) {
       try { var u = new URL(location.href); u.searchParams.set('ask', q); history.replaceState(history.state, '', u.toString()); } catch (e) { /* fine */ }
@@ -1421,7 +1472,7 @@
       q = String(q || '').trim();
       if (!q) { if (STORIES) { outEl.hidden = true; outEl.innerHTML = ''; } return; }
       input.value = q;
-      outEl.hidden = false; outEl.innerHTML = '<p class="cts-note">Working it out\u2026</p>';
+      outEl.hidden = false; wait([[0, 'Working it out\u2026']]);
       Promise.all([timed('answers', bankyFun()), timed('yorker check', liveYorker())]).then(function (r) {
         var fun = r[0] || {}, live = r[1];
         JOKES = fun.jokes || [];
@@ -1462,8 +1513,9 @@
         return more.then(function () { if (!fromUrl) logQuestion(q, ff); setAsk(q); });
       };
       if (cleanReading(f, r)) { outEl.innerHTML = close + render(X, f, r); return after(f); }
-      outEl.innerHTML = '<p class="cts-note">Banky\u2019s thinking\u2026</p>';
-      return Promise.all([timed('Haiku', haikuAsk(q)), bankyFun()]).then(function (got) {
+      wait([[0, 'Banky\u2019s reading your question\u2026'], [2500, 'Looking through the stories and the Dispatch\u2026'],
+        [6000, 'Nearly there\u2026']]);
+      return Promise.all([timed('Haiku', haikuAsk(q, true)), bankyFun()]).then(function (got) {
         var rep = got[0], reply = !rep || rep.reason ? null : rep;
         var d = decide(X, f, r, reply, (got[1] || {}).items);
         if (d.use === 'fun') {
@@ -1473,7 +1525,7 @@
         }
         if (d.use === 'haiku' || d.use === 'banky') { outEl.innerHTML = close + render(X, d.f, d.r); return after(d.f); }
         var cant = d.use === 'cant' ? '<p class="cts-miss">Banky can\u2019t answer that one yet.</p>' : '';
-        return keywordFallback(X, q, false, 'found').then(function (k) {
+        return keywordFallback(X, q, false, 'found', false, false, rep && Array.isArray(rep.picks) ? rep.picks : null).then(function (k) {
           outEl.innerHTML = close + cant + (k.html || (cant ? missJoke(q, JOKES) : missJoke(q, JOKES) + render(X, f, r)));
           if (!fromUrl) logQuestion(q, f); setAsk(q);
         });
@@ -1517,7 +1569,7 @@
     function answerQ(q, fromUrl) {
       if (STORIES) {   // archive: Banky finds stories, nothing else
         input.value = q;
-        outEl.innerHTML = '<p class="cts-note">Looking through the stories\u2026</p>';
+        wait([[0, 'Looking through the stories\u2026']]);
         archiveStories().then(function (items) {
           var hits = keywordSearch(items, q, 20);
           outEl.innerHTML = close + (hits.length ? renderStories(hits)
