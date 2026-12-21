@@ -319,6 +319,16 @@ body{font-family:var(--font-body);background:var(--bg);color:var(--text);line-he
             <option value="neutral">Neutral</option>
           </select>
         </div>
+        <div class="fp-group" data-dim="1">
+          <label>Innings of the Test</label>
+          <select class="fp-select" id="fInnNo" onchange="applyFilters()" title="Figures from one innings of the match only">
+            <option value="">All innings</option>
+            <option value="1">1st innings</option>
+            <option value="2">2nd innings</option>
+            <option value="3">3rd innings</option>
+            <option value="4">4th innings</option>
+          </select>
+        </div>
         <div class="fp-group">
           <label>City</label>
           <div class="ms-wrap" id="msCity">
@@ -1150,7 +1160,7 @@ function buildBatInnings() {
     if (seen.has(key)) continue;
     seen.add(key);
     const tt = m[16 + slot];   // the team's total in this innings (m[17..20])
-    BAT_INNS.push(Object.assign({ pid, mid, runs, no: notOut ? 1 : 0, dd: DAY100.has(key) ? 1 : 0,
+    BAT_INNS.push(Object.assign({ pid, mid, slot, runs, no: notOut ? 1 : 0, dd: DAY100.has(key) ? 1 : 0,
       balls: typeof s[5] === 'number' ? s[5] : 0,
       teamTotal: typeof tt === 'number' && tt >= runs && tt > 0 ? tt : 0 }, bucketsFor(pid, mid, m)));
   }
@@ -1356,7 +1366,10 @@ function venuePred(f) {
   const cityOk = (f.cities  && f.cities.length)  ? (r => f.cities.includes(r.city))    : (() => true);
   const grOk   = (f.grounds && f.grounds.length) ? (r => f.grounds.includes(r.ground)) : (() => true);
   const oppOk  = (f.opponents && f.opponents.length) ? (r => f.opponents.includes(r.opp)) : (() => true);
-  return r => haOk(r) && cityOk(r) && grOk(r) && oppOk(r);
+  // Innings of the Test (IJ, 2026-12-20). Appearances carry no innings, so
+  // Tests played stay as matches played.
+  const slotOk = f.slot ? (r => r.slot === undefined || r.slot === f.slot) : (() => true);
+  return r => haOk(r) && cityOk(r) && grOk(r) && oppOk(r) && slotOk(r);
 }
 
 function inningsPredicate(f) {
@@ -1369,7 +1382,7 @@ function inningsPredicate(f) {
 }
 
 function isSliced(f) {
-  return !!((f.eras && f.eras.length) || f.ha ||
+  return !!((f.eras && f.eras.length) || f.ha || f.slot ||
             (f.cities && f.cities.length) || (f.grounds && f.grounds.length) ||
             (f.opponents && f.opponents.length));
 }
@@ -1631,6 +1644,7 @@ function getFilters() {
     eras:     selectedEras(),   // eras, Bazball views and WTC cycles
     countries: getMSValues('msCountry'),
     ha:       document.getElementById('fHA').value,
+    slot:     +document.getElementById('fInnNo').value || 0,
     cities:   getMSValues('msCity'),
     grounds:  getMSValues('msGround'),
     pos:      getMSValues('msPos'),
@@ -2129,6 +2143,7 @@ function renderTags() {
   });
   f.countries.forEach(c => tags.push(`<span class="fp-tag" onclick="document.querySelector('#msCountry-drop input[value=\\'${c}\\']').checked=false;applyFilters()">${c} ${x}</span>`));
   if (f.ha) tags.push(`<span class="fp-tag" onclick="document.getElementById('fHA').value='';applyFilters()">${f.ha[0].toUpperCase()+f.ha.slice(1)} ${x}</span>`);
+  if (f.slot) tags.push(`<span class="fp-tag" onclick="document.getElementById('fInnNo').value='';applyFilters()">${['','1st','2nd','3rd','4th'][f.slot]} innings ${x}</span>`);
   [['msCity', 'City'], ['msGround', 'Ground']].forEach(([id, lab]) => {
     document.querySelectorAll(`#${id}-drop input[type="checkbox"]:checked`).forEach(b => {
       tags.push(`<span class="fp-tag" onclick="clearMSIndex('${id}',${b.dataset.i})">${lab}: ${escHtml(b.value)} ${x}</span>`);
@@ -2172,6 +2187,7 @@ function resetFilters() {
   document.getElementById('fMode').value = 'players';
   document.querySelectorAll('#msCountry-drop input').forEach(c => c.checked = false);
   document.getElementById('fHA').value = '';
+  document.getElementById('fInnNo').value = '';
   document.querySelectorAll('#msEra-drop input').forEach(c => c.checked = false);
   document.querySelectorAll('#msYear-drop input').forEach(c => c.checked = false);
   document.querySelectorAll('#msWtc-drop input').forEach(c => c.checked = false);
@@ -2271,6 +2287,7 @@ function describeFilters() {
   f.eras.forEach(e => out.push(ERA_LABEL[e] || e));
   f.countries.forEach(c => out.push(c));
   if (f.ha) out.push(f.ha[0].toUpperCase() + f.ha.slice(1));
+  if (f.slot) out.push(['','1st','2nd','3rd','4th'][f.slot] + ' innings');
   [['msCity','City'], ['msGround','Ground']].forEach(([id, lab]) => {
     document.querySelectorAll(`#${id}-drop input[type="checkbox"]:checked`)
       .forEach(b => out.push(`${lab}: ${b.value}`));
@@ -2323,6 +2340,7 @@ function buildExportModel() {
   if (f.countries.length) parts.push(f.countries.length === 1 ? f.countries[0] : f.countries.length + 'countries');
   if (f.eras.length) parts.push(f.eras.length === 1 ? (ERA_LABEL[f.eras[0]] || f.eras[0]).replace(/[^A-Za-z0-9]/g, '') : f.eras.length + 'eras');
   if (f.ha) parts.push(f.ha);
+  if (f.slot) parts.push('inns' + f.slot);
   if (f.runs) parts.push(f.runs + '+R');
   if (f.avg)  parts.push('Avg' + f.avg);
 

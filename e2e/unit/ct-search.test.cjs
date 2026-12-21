@@ -500,3 +500,17 @@ test('hundreds on consecutive days: Banky lists the innings from D.DH', () => {
   const none = S.answer(S.buildIndex(D), S.parse('hundreds on consecutive days', S.buildIndex(D)));
   assert.equal(none.rows.length, 0);
 });
+
+test('hundreds on consecutive days: split by innings of the Test', () => {
+  const D9 = JSON.parse(JSON.stringify(D));
+  const smith = D9.S.find(s => s[3] === 200);
+  D9.DH = [[smith[0], smith[1], smith[2], 'Day 1', 120, 'Day 2', 80]];
+  const X9 = S.buildIndex(D9);
+  const f1 = S.parse('hundreds on consecutive days in the ' + ['first', 'second', 'third', 'fourth'][smith[2] - 1] + ' innings', X9);
+  assert.equal(f1.inns, smith[2]);
+  assert.equal(S.answer(X9, f1).rows.length, 1);
+  const other = smith[2] === 4 ? 'first' : 'fourth';
+  assert.equal(S.answer(X9, S.parse('hundreds on consecutive days in the ' + other + ' innings', X9)).rows.length, 0);
+  const html = S.render(X9, f1, S.answer(X9, f1));
+  assert.match(html, /By innings of the Test/);
+});

@@ -288,7 +288,7 @@
   function parse(q, X) {
     var out = { q: q, kind: null, metric: null, players: [], team: null, opp: null, host: null, place: null,
       from: null, to: null, ha: null, n: 20, minInns: null, minWkts: null, asc: false, test: null,
-      notes: [], ignored: [], alts: [], heard: [] };
+      notes: [], ignored: [], alts: [], heard: [], inns: null };
     var s = ' ' + norm(q) + ' ';
     // Common nicknames, so "Sachin or Lara" finds Tendulkar without Haiku.
     // Left alone when the surname follows ("Jimmy Anderson").
@@ -302,6 +302,10 @@
       s = s.replace(re, function () { fn.apply(null, arguments); return ' '; });
     }
 
+    // Which innings of the Test (IJ, 2026-12-20): "in the fourth innings", "3rd innings".
+    cut(/\b(?:in )?(?:the )?(first|second|third|fourth|1st|2nd|3rd|4th) innings\b/, function (_, w) {
+      out.inns = { first: 1, '1st': 1, second: 2, '2nd': 2, third: 3, '3rd': 3, fourth: 4, '4th': 4 }[w];
+    });
     // A Test by number or TGB ID.
     cut(/\b([a-z]{4})-[hna]-\d{3}-\d{3}-(\d{4})\b/, function (_, p, n) { out.test = parseInt(n, 10); });
     cut(/\b(?:test|match)\s*(?:no|number|#)?\s*(\d{1,4})\b(?!\s*(?:runs|wickets|tests|innings))/, function (_, n) {
@@ -560,7 +564,7 @@
     X.inns.forEach(function (r) {
       if (!matchOk(X, f, r.pid, r.mid)) return;
       if (metric === 'hs' && r.bat) rows.push(r);
-      if (metric === 'dd' && r.bat && X.dd.has(r.pid + '_' + r.mid + '_' + r.slot)) rows.push(r);
+      if (metric === 'dd' && r.bat && X.dd.has(r.pid + '_' + r.mid + '_' + r.slot) && (!f.inns || r.slot === f.inns)) rows.push(r);
       if (metric === 'bb' && r.bowled && r.wk > 0) rows.push(r);
     });
     rows.sort(metric === 'hs' || metric === 'dd'
@@ -632,7 +636,7 @@
   function describe(f) {
     var bits = [];
     if (f.players.length) bits.push(f.players.map(function (p) { return p.name; }).join(' and '));
-    if (f.kind === 'leaders' || f.kind === 'innings') bits.push(f.metric === 'dd' ? 'batters with ' + METRIC_LABEL.dd : (f.asc && f.metric === 'bowlavg' ? 'best ' : 'most ') + (METRIC_LABEL[f.metric] || 'runs'));
+    if (f.kind === 'leaders' || f.kind === 'innings') bits.push(f.metric === 'dd' ? 'batters with ' + METRIC_LABEL.dd + (f.inns ? ', ' + ['', 'first', 'second', 'third', 'fourth'][f.inns] + ' innings of the Test' : '') : (f.asc && f.metric === 'bowlavg' ? 'best ' : 'most ') + (METRIC_LABEL[f.metric] || 'runs'));
     if (f.kind === 'team' && f.team) bits.push(f.team + (f.opp ? ' v ' + f.opp : '') + ' results');
     if (f.kind !== 'team') { if (f.team) bits.push('for ' + f.team); if (f.opp) bits.push('v ' + f.opp); }
     if (f.host) bits.push('in ' + f.host);
@@ -701,9 +705,13 @@
     }
     if (r.kind === 'innings' && r.metric === 'dd') {
       if (!r.rows.length) return h + '<p class="cts-miss">' + (X.dd.size ? 'Nothing matches.' : 'Banky is still putting this list together. Ask again soon.') + '</p>';
-      return h + table(['#', 'Player', 'Score', 'The two days', 'Against', 'Ground', 'Year'], r.rows.map(function (x, i) {
+      var byInns = [0, 0, 0, 0, 0];
+      r.rows.forEach(function (x) { byInns[x.slot]++; });
+      var split = '<p class="cts-note">By innings of the Test: ' + [1, 2, 3, 4].map(function (k) {
+        return ['', '1st', '2nd', '3rd', '4th'][k] + ' ' + byInns[k]; }).join(' \u00b7 ') + '</p>';
+      return h + split + table(['#', 'Player', 'Score', 'Inns', 'The two days', 'Against', 'Ground', 'Year'], r.rows.map(function (x, i) {
         var p = X.byId.get(x.pid) || { id: x.pid, name: '?' }, mm = X.D.M[x.mid], d = X.dd.get(x.pid + '_' + x.mid + '_' + x.slot);
-        return [i + 1, playerLink(p), x.runs + (x.out ? '' : '*'),
+        return [i + 1, playerLink(p), x.runs + (x.out ? '' : '*'), ['', '1st', '2nd', '3rd', '4th'][x.slot] || '',
           esc(d[3] + ': ' + d[4] + '* \u00b7 ' + d[5] + ': ' + d[6]), esc(oppFor(X, x.pid, x.mid)),
           esc((X.D.G && X.D.G[mm[1]]) || ''), '<a href="' + scorecardPath(X, x.mid) + '">' + mm[7] + '</a>'];
       }), true) + '<p class="cts-note">100 or more on one day, unbeaten at stumps, then 100 or more the next day. From close-of-play scores in match reports; more are added as they are checked.</p>';
