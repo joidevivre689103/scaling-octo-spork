@@ -4,5 +4,7 @@
 .gp-guide h2.tp-h{margin-top:18px}
 .cp-note a{color:var(--accent);text-decoration:none}
 .cp-note a:hover{text-decoration:underline}
+.gp-guide a[href^="https://www.google.com/maps/"]::after,.gp-guide a[href^="https://maps.apple.com/"]::after{content:"\00a0\1F4CD";font-size:.8em}
+.gp-dir{font-family:'Inter',sans-serif;font-size:14px;margin:0 0 8px}
 .gp-checked{font-family:'Inter',sans-serif;font-size:12.5px;color:var(--text3);margin:4px 0 0}
 .cp-list li small{font-family:'Inter',sans-serif;font-size:11px;color:var(--text3);margin-left:6px;align-self:center}
