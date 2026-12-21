@@ -705,16 +705,17 @@
     }
     if (r.kind === 'innings' && r.metric === 'dd') {
       if (!r.rows.length) return h + '<p class="cts-miss">' + (X.dd.size ? 'Nothing matches.' : 'Banky is still putting this list together. Ask again soon.') + '</p>';
-      var byInns = [0, 0, 0, 0, 0];
+      var byInns = [0, 0, 0, 0, 0], notes = [];
       r.rows.forEach(function (x) { byInns[x.slot]++; });
       var split = '<p class="cts-note">By innings of the Test: ' + [1, 2, 3, 4].map(function (k) {
         return ['', '1st', '2nd', '3rd', '4th'][k] + ' ' + byInns[k]; }).join(' \u00b7 ') + '</p>';
       return h + split + table(['#', 'Player', 'Score', 'Inns', 'The two days', 'Against', 'Ground', 'Year'], r.rows.map(function (x, i) {
         var p = X.byId.get(x.pid) || { id: x.pid, name: '?' }, mm = X.D.M[x.mid], d = X.dd.get(x.pid + '_' + x.mid + '_' + x.slot);
+        if (d[7]) notes.push(d[7]);
         return [i + 1, playerLink(p), x.runs + (x.out ? '' : '*'), ['', '1st', '2nd', '3rd', '4th'][x.slot] || '',
-          esc(d[3] + ': ' + d[4] + '* \u00b7 ' + d[5] + ': ' + d[6]), esc(oppFor(X, x.pid, x.mid)),
+          esc(d[3] + ': ' + d[4] + (d[7] ? '\u2020' : '*') + ' \u00b7 ' + d[5] + ': ' + d[6]), esc(oppFor(X, x.pid, x.mid)),
           esc((X.D.G && X.D.G[mm[1]]) || ''), '<a href="' + scorecardPath(X, x.mid) + '">' + mm[7] + '</a>'];
-      }), true) + '<p class="cts-note">100 or more on one day, unbeaten at stumps, then 100 or more the next day. From close-of-play scores in match reports; more are added as they are checked.</p>';
+      }), true) + (notes.length ? '<p class="cts-note">' + notes.map(function (n) { return '\u2020 ' + esc(n); }).join('<br>') + '</p>' : '') + '<p class="cts-note">100 or more on one day, unbeaten at stumps, then 100 or more the next day. From close-of-play scores in match reports; more are added as they are checked.</p>';
     }
     if (r.kind === 'innings') {
       if (!r.rows.length) return h + '<p class="cts-miss">Nothing matches.</p>';
