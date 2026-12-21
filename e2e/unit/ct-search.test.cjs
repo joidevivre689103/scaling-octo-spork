@@ -483,3 +483,20 @@ test('places: the Gabba under either name (Woolloongabba to 2001, Brisbane Crick
   assert.equal(r.rows[0].a.nTests, 2);   // both Tests, one under each name
   assert.equal(r.rows[0].a.runs, 260);
 });
+
+test('hundreds on consecutive days: Banky lists the innings from D.DH', () => {
+  const D8 = JSON.parse(JSON.stringify(D));
+  const smith = D8.S.find(s => s[3] === 200);   // Smith's 200 in Test 2
+  D8.DH = [[smith[0], smith[1], smith[2], 'Day 1', 120, 'Day 2', 80 + 25]];
+  const X8 = S.buildIndex(D8);
+  for (const q of ['hundreds on consecutive days', 'who scored 100 on consecutive days', 'Hundred on two days in Tests']) {
+    const f = S.parse(q, X8);
+    assert.equal(f.metric, 'dd', q);
+    const r = S.answer(X8, f);
+    assert.equal(r.kind, 'innings', q);
+    assert.equal(r.rows.length, 1, q);
+    assert.equal(r.rows[0].runs, 200, q);
+  }
+  const none = S.answer(S.buildIndex(D), S.parse('hundreds on consecutive days', S.buildIndex(D)));
+  assert.equal(none.rows.length, 0);
+});

@@ -106,6 +106,13 @@
 
   // Metric words → metric key. Longest phrases first when matching.
   var METRICS = [
+    // Hundreds on consecutive days (IJ, 2026-12-20): 100+ on one day, unbeaten
+    // at stumps, then 100+ the next day. Before "hundreds" so it wins.
+    ['hundreds on consecutive days', 'dd'], ['hundred on consecutive days', 'dd'], ['centuries on consecutive days', 'dd'],
+    ['100s on consecutive days', 'dd'], ['100 runs on consecutive days', 'dd'], ['100 on consecutive days', 'dd'],
+    ['hundreds on successive days', 'dd'], ['hundred on successive days', 'dd'], ['100 on successive days', 'dd'],
+    ['hundreds on back to back days', 'dd'], ['100 on back to back days', 'dd'], ['hundred on two days', 'dd'],
+    ['hundreds on two days', 'dd'], ['100 on two days', 'dd'], ['consecutive days', 'dd'], ['successive days', 'dd'],
     ['double hundreds', 'doubles'], ['double centuries', 'doubles'], ['double tons', 'doubles'], ['200s', 'doubles'],
     ['five wicket hauls', 'fives'], ['5 wicket hauls', 'fives'], ['five-wicket hauls', 'fives'], ['5-wicket hauls', 'fives'],
     ['five fors', 'fives'], ['five-fors', 'fives'], ['fivefors', 'fives'], ['5-fors', 'fives'], ['5fors', 'fives'], ['5wi', 'fives'], ['five-for', 'fives'],
@@ -125,7 +132,8 @@
   var METRIC_LABEL = {
     runs: 'runs', wkts: 'wickets', hundreds: 'hundreds', fifties: 'fifties', doubles: 'double hundreds',
     fives: 'five-wicket hauls', tens: 'ten-wicket matches', hs: 'highest scores', bb: 'best bowling',
-    avg: 'batting average', bowlavg: 'bowling average', ducks: 'ducks', tests: 'Tests'
+    avg: 'batting average', bowlavg: 'bowling average', ducks: 'ducks', tests: 'Tests',
+    dd: 'hundreds on consecutive days'
   };
   var BOWLING_METRICS = { wkts: 1, fives: 1, tens: 1, bb: 1, bowlavg: 1 };
   var LEADER_WORDS = /\b(most|highest|best|top|leading|biggest|record|records|lowest|who has|who scored|who took|which players?|list)\b/;
@@ -171,7 +179,8 @@
   // ── Index of the dataset (built once per page) ──────────────────────────
   function buildIndex(D) {
     var X = { D: D, players: [], byId: new Map(), country: new Map(), names: new Map(),
-      matchTeams: new Map(), inns: [], appear: [], places: [], countries: new Set(), thisYear: 0 };
+      matchTeams: new Map(), inns: [], appear: [], places: [], countries: new Set(), thisYear: 0,
+      dd: new Map((D.DH || []).map(function (r) { return [r[1] + '_' + r[0] + '_' + r[2], r]; })) };
     (D.P || []).forEach(function (p) {
       var o = { id: p[0], name: p[1] || p[2] || '', full: p[2] || p[1] || '', country: p[3] || '', tests: 0 };
       X.players.push(o); X.byId.set(o.id, o); X.country.set(o.id, o.country);
@@ -529,7 +538,7 @@
 
   function leaders(X, f) {
     var metric = f.metric || 'runs';
-    if (metric === 'hs' || metric === 'bb') return inningsList(X, f, metric);
+    if (metric === 'hs' || metric === 'bb' || metric === 'dd') return inningsList(X, f, metric);
     var agg = Array.from(sumPlayers(X, f).values());
     var filtered = f.team || f.opp || f.host || f.place || f.from != null || f.to != null || f.ha;
     var minInns = f.minInns != null ? f.minInns : (filtered ? 10 : 20);
@@ -551,12 +560,13 @@
     X.inns.forEach(function (r) {
       if (!matchOk(X, f, r.pid, r.mid)) return;
       if (metric === 'hs' && r.bat) rows.push(r);
+      if (metric === 'dd' && r.bat && X.dd.has(r.pid + '_' + r.mid + '_' + r.slot)) rows.push(r);
       if (metric === 'bb' && r.bowled && r.wk > 0) rows.push(r);
     });
-    rows.sort(metric === 'hs'
+    rows.sort(metric === 'hs' || metric === 'dd'
       ? function (a, b) { return b.runs - a.runs || (a.out - b.out) || a.mid - b.mid; }
       : function (a, b) { return b.wk - a.wk || a.conc - b.conc || a.mid - b.mid; });
-    return { kind: 'innings', metric: metric, rows: rows.slice(0, f.n) };
+    return { kind: 'innings', metric: metric, rows: rows.slice(0, metric === 'dd' ? Math.max(f.n, 100) : f.n), total: rows.length };
   }
 
   function playerAnswer(X, f) {
@@ -622,7 +632,7 @@
   function describe(f) {
     var bits = [];
     if (f.players.length) bits.push(f.players.map(function (p) { return p.name; }).join(' and '));
-    if (f.kind === 'leaders' || f.kind === 'innings') bits.push((f.asc && f.metric === 'bowlavg' ? 'best ' : 'most ') + (METRIC_LABEL[f.metric] || 'runs'));
+    if (f.kind === 'leaders' || f.kind === 'innings') bits.push(f.metric === 'dd' ? 'batters with ' + METRIC_LABEL.dd : (f.asc && f.metric === 'bowlavg' ? 'best ' : 'most ') + (METRIC_LABEL[f.metric] || 'runs'));
     if (f.kind === 'team' && f.team) bits.push(f.team + (f.opp ? ' v ' + f.opp : '') + ' results');
     if (f.kind !== 'team') { if (f.team) bits.push('for ' + f.team); if (f.opp) bits.push('v ' + f.opp); }
     if (f.host) bits.push('in ' + f.host);
@@ -688,6 +698,15 @@
       });
       var note = r.minInns ? 'At least ' + r.minInns + ' innings.' : r.minWkts ? 'At least ' + r.minWkts + ' wickets.' : '';
       return h + table(head, body, true) + (note ? '<p class="cts-note">' + note + ' Ask \u201cminimum 30 innings\u201d to change it.</p>' : '');
+    }
+    if (r.kind === 'innings' && r.metric === 'dd') {
+      if (!r.rows.length) return h + '<p class="cts-miss">' + (X.dd.size ? 'Nothing matches.' : 'Banky is still putting this list together. Ask again soon.') + '</p>';
+      return h + table(['#', 'Player', 'Score', 'The two days', 'Against', 'Ground', 'Year'], r.rows.map(function (x, i) {
+        var p = X.byId.get(x.pid) || { id: x.pid, name: '?' }, mm = X.D.M[x.mid], d = X.dd.get(x.pid + '_' + x.mid + '_' + x.slot);
+        return [i + 1, playerLink(p), x.runs + (x.out ? '' : '*'),
+          esc(d[3] + ': ' + d[4] + '* \u00b7 ' + d[5] + ': ' + d[6]), esc(oppFor(X, x.pid, x.mid)),
+          esc((X.D.G && X.D.G[mm[1]]) || ''), '<a href="' + scorecardPath(X, x.mid) + '">' + mm[7] + '</a>'];
+      }), true) + '<p class="cts-note">100 or more on one day, unbeaten at stumps, then 100 or more the next day. From close-of-play scores in match reports; more are added as they are checked.</p>';
     }
     if (r.kind === 'innings') {
       if (!r.rows.length) return h + '<p class="cts-miss">Nothing matches.</p>';
