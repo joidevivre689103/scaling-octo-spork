@@ -1117,6 +1117,17 @@
   function tripEat(g, want) {
     return tripSection(g, /eat/).filter(function (x) { return want.test(x); });
   }
+  // Named places in a guide link to a map search (2026-12-20): open in a new
+  // tab, and in Apple Maps on Apple devices (same as /ct-maps.js).
+  function mapLinks(root) {
+    var ua = navigator.userAgent || '', apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && !/Android/.test(ua));
+    var links = root.querySelectorAll('a[href^="https://www.google.com/maps/search/"]');
+    for (var i = 0; i < links.length; i++) {
+      var a = links[i];
+      a.target = '_blank'; a.rel = 'noopener nofollow';
+      if (apple) { try { var q = new URL(a.href).searchParams.get('query'); if (q) a.href = 'https://maps.apple.com/?q=' + encodeURIComponent(q); } catch (e) {} }
+    }
+  }
   function renderTrip(g, days) {
     var stay = tripSection(g, /stay/), there = tripSection(g, /getting there/), day = tripSection(g, /on the day/),
       extra = tripSection(g, /day of it|day out|nearby|around/),
@@ -1210,7 +1221,7 @@
       '.cts.cts-page{margin:0 auto;padding:0}.cts.cts-page .cts-banky{display:none}',
       '.cts-trip h4{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text2,#555);margin:14px 0 4px}',
       '.cts-trip ul{margin:0;padding-left:18px}.cts-trip li{font-size:14px;line-height:1.45;margin:0 0 5px}',
-      '.cts-trip-h{font-size:17px;font-weight:700;margin:0 0 2px}.cts-sub-note{font-size:13px;color:var(--text2,#555);margin:0 0 6px}',
+      '.cts-trip a[href*="maps"]::after{content:"\\00a0\\1F4CD";font-size:.8em}.cts-trip-h{font-size:17px;font-weight:700;margin:0 0 2px}.cts-sub-note{font-size:13px;color:var(--text2,#555);margin:0 0 6px}',
       '.cts-trip-next{font-size:14px;margin:6px 0}',
       // Progress while Banky works (IJ, 2026-12-19): fills towards the end over
       // about eight seconds and waits there; the answer replaces it.
@@ -1591,6 +1602,7 @@
         if (trip) {
           return entitled().then(function (ok) {
             outEl.innerHTML = close + (ok ? renderTrip(trip.guide, trip.days) : renderTripTeaser(trip.guide));
+            mapLinks(outEl);
             if (!fromUrl) logQuestion(q, { kind: 'fun' });
             setAsk(q);
           });
