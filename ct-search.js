@@ -113,6 +113,9 @@
     ['hundreds on successive days', 'dd'], ['hundred on successive days', 'dd'], ['100 on successive days', 'dd'],
     ['hundreds on back to back days', 'dd'], ['100 on back to back days', 'dd'], ['hundred on two days', 'dd'],
     ['hundreds on two days', 'dd'], ['100 on two days', 'dd'], ['consecutive days', 'dd'], ['successive days', 'dd'],
+    // Most runs in a day (IJ, 2026-12-20): days of 200+, Tests since 2000.
+    ['most runs in a day', 'd2'], ['most runs in one day', 'd2'], ['runs in a day', 'd2'], ['runs in one day', 'd2'],
+    ['200 in a day', 'd2'], ['200 runs in a day', 'd2'], ['double hundred in a day', 'd2'], ['double century in a day', 'd2'],
     ['double hundreds', 'doubles'], ['double centuries', 'doubles'], ['double tons', 'doubles'], ['200s', 'doubles'],
     ['five wicket hauls', 'fives'], ['5 wicket hauls', 'fives'], ['five-wicket hauls', 'fives'], ['5-wicket hauls', 'fives'],
     ['five fors', 'fives'], ['five-fors', 'fives'], ['fivefors', 'fives'], ['5-fors', 'fives'], ['5fors', 'fives'], ['5wi', 'fives'], ['five-for', 'fives'],
@@ -133,7 +136,7 @@
     runs: 'runs', wkts: 'wickets', hundreds: 'hundreds', fifties: 'fifties', doubles: 'double hundreds',
     fives: 'five-wicket hauls', tens: 'ten-wicket matches', hs: 'highest scores', bb: 'best bowling',
     avg: 'batting average', bowlavg: 'bowling average', ducks: 'ducks', tests: 'Tests',
-    dd: 'hundreds on consecutive days'
+    dd: 'hundreds on consecutive days', d2: 'most runs in a day'
   };
   var BOWLING_METRICS = { wkts: 1, fives: 1, tens: 1, bb: 1, bowlavg: 1 };
   var LEADER_WORDS = /\b(most|highest|best|top|leading|biggest|record|records|lowest|who has|who scored|who took|which players?|list)\b/;
@@ -542,6 +545,7 @@
 
   function leaders(X, f) {
     var metric = f.metric || 'runs';
+    if (metric === 'd2') return dayList(X, f);
     if (metric === 'hs' || metric === 'bb' || metric === 'dd') return inningsList(X, f, metric);
     var agg = Array.from(sumPlayers(X, f).values());
     var filtered = f.team || f.opp || f.host || f.place || f.from != null || f.to != null || f.ha;
@@ -571,6 +575,17 @@
       ? function (a, b) { return b.runs - a.runs || (a.out - b.out) || a.mid - b.mid; }
       : function (a, b) { return b.wk - a.wk || a.conc - b.conc || a.mid - b.mid; });
     return { kind: 'innings', metric: metric, rows: rows.slice(0, metric === 'dd' ? Math.max(f.n, 100) : f.n), total: rows.length };
+  }
+
+  // Days of 200+ (D.D2: [test, pid, slot, day, start, end, endNotOut, runs]), biggest first.
+  function dayList(X, f) {
+    var ids = f.players && f.players.length ? new Set(f.players.map(function (p) { return p.id; })) : null;
+    var rows = (X.D.D2 || []).filter(function (r) {
+      if (ids && !ids.has(r[1])) return false;
+      if (f.inns && r[2] !== f.inns) return false;
+      return matchOk(X, f, r[1], r[0]);
+    });
+    return { kind: 'days', metric: 'd2', rows: rows.slice(0, Math.max(f.n, 50)), total: rows.length };
   }
 
   function playerAnswer(X, f) {
@@ -636,7 +651,7 @@
   function describe(f) {
     var bits = [];
     if (f.players.length) bits.push(f.players.map(function (p) { return p.name; }).join(' and '));
-    if (f.kind === 'leaders' || f.kind === 'innings') bits.push(f.metric === 'dd' ? 'batters with ' + METRIC_LABEL.dd + (f.inns ? ', ' + ['', 'first', 'second', 'third', 'fourth'][f.inns] + ' innings of the Test' : '') : (f.asc && f.metric === 'bowlavg' ? 'best ' : 'most ') + (METRIC_LABEL[f.metric] || 'runs'));
+    if (f.kind === 'leaders' || f.kind === 'innings') bits.push(f.metric === 'd2' ? METRIC_LABEL.d2 + ' (200 or more, since 2000)' : f.metric === 'dd' ? 'batters with ' + METRIC_LABEL.dd + (f.inns ? ', ' + ['', 'first', 'second', 'third', 'fourth'][f.inns] + ' innings of the Test' : '') : (f.asc && f.metric === 'bowlavg' ? 'best ' : 'most ') + (METRIC_LABEL[f.metric] || 'runs'));
     if (f.kind === 'team' && f.team) bits.push(f.team + (f.opp ? ' v ' + f.opp : '') + ' results');
     if (f.kind !== 'team') { if (f.team) bits.push('for ' + f.team); if (f.opp) bits.push('v ' + f.opp); }
     if (f.host) bits.push('in ' + f.host);
@@ -702,6 +717,16 @@
       });
       var note = r.minInns ? 'At least ' + r.minInns + ' innings.' : r.minWkts ? 'At least ' + r.minWkts + ' wickets.' : '';
       return h + table(head, body, true) + (note ? '<p class="cts-note">' + note + ' Ask \u201cminimum 30 innings\u201d to change it.</p>' : '');
+    }
+    if (r.kind === 'days') {
+      if (!r.rows.length) return h + '<p class="cts-miss">' + ((X.D.D2 || []).length ? 'Nothing matches.' : 'Banky is still putting this list together. Ask again soon.') + '</p>';
+      return h + table(['#', 'Player', 'In the day', 'The day', 'Final', 'Against', 'Ground', 'Year'], r.rows.map(function (d, i) {
+        var p = X.byId.get(d[1]) || { id: d[1], name: '?' }, mm = X.D.M[d[0]];
+        var inn = X.inns.find(function (x) { return x.pid === d[1] && x.mid === d[0] && x.slot === d[2]; });
+        return [i + 1, playerLink(p), d[7], esc(d[3] + ': ' + d[4] + ' \u2192 ' + d[5] + (d[6] ? '*' : '')),
+          inn ? inn.runs + (inn.out ? '' : '*') : '', esc(oppFor(X, d[1], d[0])),
+          esc((mm && X.D.G && X.D.G[mm[1]]) || ''), mm ? '<a href="' + scorecardPath(X, d[0]) + '">' + mm[7] + '</a>' : ''];
+      }), true) + '<p class="cts-note">Days of 200 or more runs by one batter, Tests since 2000. From close-of-play scores in published match reports.</p>';
     }
     if (r.kind === 'innings' && r.metric === 'dd') {
       if (!r.rows.length) return h + '<p class="cts-miss">' + (X.dd.size ? 'Nothing matches.' : 'Banky is still putting this list together. Ask again soon.') + '</p>';

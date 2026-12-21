@@ -514,3 +514,19 @@ test('hundreds on consecutive days: split by innings of the Test', () => {
   const html = S.render(X9, f1, S.answer(X9, f1));
   assert.match(html, /By innings of the Test/);
 });
+
+test('most runs in a day: Banky lists days of 200+ from D.D2', () => {
+  const D10 = JSON.parse(JSON.stringify(D));
+  const smith = D10.S.find(s => s[3] === 200);
+  D10.D2 = [[smith[0], smith[1], smith[2], 'Day 2', 0, 200, 0, 200]];
+  const X10 = S.buildIndex(D10);
+  for (const q of ['most runs in a day', 'who scored 200 in a day', 'most runs in one day in Tests']) {
+    const f = S.parse(q, X10);
+    assert.equal(f.metric, 'd2', q);
+    const r = S.answer(X10, f);
+    assert.equal(r.kind, 'days', q);
+    assert.equal(r.rows.length, 1, q);
+  }
+  const f = S.parse('most runs in a day', X10);
+  assert.match(S.render(X10, f, S.answer(X10, f)), /Day 2: 0 \u2192 200/);
+});
