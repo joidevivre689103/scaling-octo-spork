@@ -467,3 +467,19 @@ test('the Ashes is England v Australia, never a name', () => {
   assert.equal(f.players.length, 0);
   assert.equal(S.funMatch('What to do in England when I go for the Ashes?', FUN.items).id, 39);
 });
+
+test('places: the Gabba under either name (Woolloongabba to 2001, Brisbane Cricket Ground since) finds every Test there', () => {
+  const D7 = JSON.parse(JSON.stringify(D));
+  D7.G = ["Lord's", 'Brisbane Cricket Ground', 'Eden Gardens', 'Woolloongabba, Brisbane'];
+  D7.C = ['London', 'Brisbane', 'Kolkata'];
+  D7.M[4][1] = 3;   // Test 4 at "Woolloongabba, Brisbane", Test 2 at "Brisbane Cricket Ground"
+  const X7 = S.buildIndex(D7);
+  for (const q of ['most runs at the Gabba', 'most runs at Gabba', 'most runs at Woolloongabba', 'most runs at Brisbane Cricket Ground']) {
+    const f = S.parse(q, X7);
+    assert.equal(f.place && f.place.name, 'Brisbane Cricket Ground', q);
+    assert.deepEqual(f.place.is.slice().sort(), [1, 3], q);
+  }
+  const f = S.parse('Smith at the Gabba', X7), r = S.answer(X7, f);
+  assert.equal(r.rows[0].a.nTests, 2);   // both Tests, one under each name
+  assert.equal(r.rows[0].a.runs, 260);
+});

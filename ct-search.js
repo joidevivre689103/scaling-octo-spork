@@ -225,6 +225,19 @@
         if (!had || (used[pair[1]][i] || 0) > (used[pair[1]][had.i] || 0)) placeSet.set(key, { kind: pair[1], i: i, name: name, n: n });
       });
     });
+    // One ground under two names in the data (IJ, 2026-12-20): the Gabba is
+    // "Woolloongabba, Brisbane" up to 2001 and "Brisbane Cricket Ground" since
+    // 2002. Either name, or "Gabba", finds every Test there.
+    SAME_GROUNDS.forEach(function (grp) {
+      var is = [];
+      (D.G || []).forEach(function (name, i) { if (grp.names.indexOf(name) >= 0) is.push(i); });
+      if (!is.length) return;
+      var main = (D.G || []).indexOf(grp.names[0]); if (main < 0) main = is[0];
+      grp.names.concat(grp.also).forEach(function (a) {
+        var n = norm(a); if (!n || n.length < 3) return;
+        placeSet.set('g' + n, { kind: 'g', i: main, is: is, name: grp.names[0], n: n });
+      });
+    });
     X.places = Array.from(placeSet.values()).sort(function (a, b) { return b.n.length - a.n.length; });
     // Surnames by sound, for misheard or mistyped names (players with 5+ Tests,
     // so a stray word doesn't turn into an obscure player).
@@ -240,6 +253,11 @@
     });
     return X;
   }
+
+  var SAME_GROUNDS = [
+    { names: ['Brisbane Cricket Ground', 'Woolloongabba, Brisbane'], also: ['Gabba', 'The Gabba', 'Woolloongabba'] }
+  ];
+  function placeHas(pl, v) { return pl.is ? pl.is.indexOf(v) >= 0 : v === pl.i; }
 
   function oppFor(X, pid, mid) {
     var t = X.matchTeams.get(mid), c = X.country.get(pid);
@@ -365,7 +383,7 @@
         pre.lastIndex = pm.index + pm[1].length + 1;
       }
       if (hit) {
-        out.place = { kind: hit.p.kind, i: hit.p.i, name: hit.p.name };
+        out.place = { kind: hit.p.kind, i: hit.p.i, is: hit.p.is, name: hit.p.name };
         s = s.slice(0, hit.start) + ' ' + s.slice(hit.end) + ' ' + hit.rest;
       }
     }
@@ -460,7 +478,7 @@
     if (f.team && X.country.get(pid) !== f.team) return false;
     if (f.opp && oppFor(X, pid, mid) !== f.opp) return false;
     if (f.host && hostOf(X, m) !== f.host) return false;
-    if (f.place && (f.place.kind === 'g' ? m[1] : m[0]) !== f.place.i) return false;
+    if (f.place && !placeHas(f.place, f.place.kind === 'g' ? m[1] : m[0])) return false;
     if (f.ha && haFor(X, pid, m) !== f.ha) return false;
     return true;
   }
@@ -565,7 +583,7 @@
       if (f.from != null && m[7] < f.from) return;
       if (f.to != null && m[7] > f.to) return;
       if (f.host && hostOf(X, m) !== f.host) return;
-      if (f.place && (f.place.kind === 'g' ? m[1] : m[0]) !== f.place.i) return;
+      if (f.place && !placeHas(f.place, f.place.kind === 'g' ? m[1] : m[0])) return;
       var loc = hostOf(X, m);
       if (f.ha === 'home' && loc !== team) return;
       if (f.ha === 'away' && (loc === team || !loc)) return;
