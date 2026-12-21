@@ -483,3 +483,50 @@ test('places: the Gabba under either name (Woolloongabba to 2001, Brisbane Crick
   assert.equal(r.rows[0].a.nTests, 2);   // both Tests, one under each name
   assert.equal(r.rows[0].a.runs, 260);
 });
+
+test('hundreds on consecutive days: Banky lists the innings from D.DH', () => {
+  const D8 = JSON.parse(JSON.stringify(D));
+  const smith = D8.S.find(s => s[3] === 200);   // Smith's 200 in Test 2
+  D8.DH = [[smith[0], smith[1], smith[2], 'Day 1', 120, 'Day 2', 80 + 25]];
+  const X8 = S.buildIndex(D8);
+  for (const q of ['hundreds on consecutive days', 'who scored 100 on consecutive days', 'Hundred on two days in Tests']) {
+    const f = S.parse(q, X8);
+    assert.equal(f.metric, 'dd', q);
+    const r = S.answer(X8, f);
+    assert.equal(r.kind, 'innings', q);
+    assert.equal(r.rows.length, 1, q);
+    assert.equal(r.rows[0].runs, 200, q);
+  }
+  const none = S.answer(S.buildIndex(D), S.parse('hundreds on consecutive days', S.buildIndex(D)));
+  assert.equal(none.rows.length, 0);
+});
+
+test('hundreds on consecutive days: split by innings of the Test', () => {
+  const D9 = JSON.parse(JSON.stringify(D));
+  const smith = D9.S.find(s => s[3] === 200);
+  D9.DH = [[smith[0], smith[1], smith[2], 'Day 1', 120, 'Day 2', 80]];
+  const X9 = S.buildIndex(D9);
+  const f1 = S.parse('hundreds on consecutive days in the ' + ['first', 'second', 'third', 'fourth'][smith[2] - 1] + ' innings', X9);
+  assert.equal(f1.inns, smith[2]);
+  assert.equal(S.answer(X9, f1).rows.length, 1);
+  const other = smith[2] === 4 ? 'first' : 'fourth';
+  assert.equal(S.answer(X9, S.parse('hundreds on consecutive days in the ' + other + ' innings', X9)).rows.length, 0);
+  const html = S.render(X9, f1, S.answer(X9, f1));
+  assert.match(html, /By innings of the Test/);
+});
+
+test('most runs in a day: Banky lists days of 200+ from D.D2', () => {
+  const D10 = JSON.parse(JSON.stringify(D));
+  const smith = D10.S.find(s => s[3] === 200);
+  D10.D2 = [[smith[0], smith[1], smith[2], 'Day 2', 0, 200, 0, 200]];
+  const X10 = S.buildIndex(D10);
+  for (const q of ['most runs in a day', 'who scored 200 in a day', 'most runs in one day in Tests']) {
+    const f = S.parse(q, X10);
+    assert.equal(f.metric, 'd2', q);
+    const r = S.answer(X10, f);
+    assert.equal(r.kind, 'days', q);
+    assert.equal(r.rows.length, 1, q);
+  }
+  const f = S.parse('most runs in a day', X10);
+  assert.match(S.render(X10, f, S.answer(X10, f)), /Day 2: 0 \u2192 200/);
+});

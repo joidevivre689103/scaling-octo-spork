@@ -374,7 +374,7 @@
             'Test scorecards from Ananth Narayanan, used with permission, ' +
             'and from <a href="https://cricsheet.org/" target="_blank" rel="noopener">Cricsheet (cricsheet.org)</a>, ' +
             'licensed under <a href="https://opendatacommons.org/licenses/by/1-0/" target="_blank" rel="noopener">ODC-BY 1.0</a>.<br>' +
-            'Player details from Wikipedia and Wikidata.' +
+            'Player details from Wikipedia and Wikidata. Figures our scorecards lack, such as runs scored day by day, come from published match reports.' +
           '</span>' +
         '</div>' +
       '</div>';
