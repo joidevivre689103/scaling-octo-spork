@@ -1577,6 +1577,33 @@
     var JOKES = [], LIVE = [];
     function setAsk(q) {
       try { var u = new URL(location.href); u.searchParams.set('ask', q); history.replaceState(history.state, '', u.toString()); } catch (e) { /* fine */ }
+      if (!STORIES) setTimeout(function () { shareRow(q); }, 0);
+    }
+    // Share an answer (IJ, 2026-12-20): WhatsApp, X and Copy under the answer,
+    // the same row as the stats pages (ct-urlstate.js, loaded here if the page
+    // hasn't). The link opens the Ask Banky page with the question asked, so
+    // the answer is worked out afresh for whoever opens it (stats answers stay
+    // for subscribers). Not under a Yorker wink or a serious-question reply.
+    function shareRow(q) {
+      if (!outEl || outEl.hidden || outEl.querySelector('.cts-share')) return;
+      var go = function () {
+        if (!window.CTUrlState || !CTUrlState.mountShareRow || outEl.querySelector('.cts-share')) return;
+        var host = document.createElement('div');
+        host.className = 'cts-share';
+        host.style.cssText = 'margin:14px 0 4px';
+        outEl.appendChild(host);
+        CTUrlState.mountShareRow(host, {
+          inline: true, label: 'Share this answer',
+          url: function () { return location.origin + '/ask-banky.html?ask=' + encodeURIComponent(q); },
+          text: function () { return 'Ask Banky: \u201c' + q + '\u201d \u00b7 The Grass Bank\u2122'; }
+        });
+        var box = host.querySelector('.ct-share');
+        if (box) { box.style.margin = '0'; box.style.textAlign = 'left'; var row = box.querySelector('.ct-share-row'); if (row) row.style.justifyContent = 'flex-start'; }
+      };
+      if (window.CTUrlState) return go();
+      var sc = document.createElement('script');
+      sc.src = '/ct-urlstate.js'; sc.onload = go;
+      document.head.appendChild(sc);
     }
     // ?timing=1 on any page with Banky: a line under each answer saying where
     // the time went (IJ, 2026-12-18). Nothing is sent anywhere.
