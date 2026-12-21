@@ -84,6 +84,7 @@ h2{font-family:'Playfair Display',Georgia,serif;font-weight:800;font-size:34px;t
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Grass Bank">
 <meta name="theme-color" content="#fbf8f1">
+<style>.share-wrap{display:flex;justify-content:center;margin:16px 0 0}.share-wrap .ct-share.ct-share-inline{margin:0;text-align:center;width:auto}.share-wrap .ct-share-row{justify-content:center}</style>
 </head>
 <body>
 <header data-ct-nav="masthead"></header>
@@ -92,6 +93,7 @@ h2{font-family:'Playfair Display',Georgia,serif;font-weight:800;font-size:34px;t
   <p class="kicker">The Grass Bank™</p>
   <h1>The Honours Board</h1>
   <p class="intro">The first hundred readers to back The Grass Bank. Their names stay on this board for good.</p>
+  <div class="share-wrap" id="shareRow"></div>
 
   <section class="board" aria-label="The first hundred">
     <div class="board-head"><p class="l1">The Grass Bank™</p><p class="l2">The First Hundred</p><div class="rule"></div></div>
@@ -195,5 +197,19 @@ h2{font-family:'Playfair Display',Georgia,serif;font-weight:800;font-size:34px;t
 })();
 </script>
 <script src="/ct-nav.js"></script>
+<script src="/ct-urlstate.js"></script>
+<script>
+// Share row (IJ, 2026-12-20): WhatsApp, X and Copy, sharing the page's plain address.
+(function () {
+  var host = document.getElementById('shareRow');
+  if (!host || !window.CTUrlState) return;
+  CTUrlState.mountShareRow(host, {
+    inline: true, label: 'Share the board',
+    url: function () { return location.origin + location.pathname; },
+    text: function () { return 'The first hundred readers to back The Grass Bank, on the Honours Board. Is your name up there? · The Grass Bank™'; }
+  });
+})();
+</script>
+
 </body>
 </html>

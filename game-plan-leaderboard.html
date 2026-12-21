@@ -168,6 +168,7 @@
 <meta name="apple-mobile-web-app-title" content="Grass Bank">
 <meta name="theme-color" content="#fbf8f1">
 <script src="/ct-crown.js"></script>
+<style>.share-wrap{display:flex;justify-content:center;margin:16px 0 0}.share-wrap .ct-share.ct-share-inline{margin:0;text-align:center;width:auto}.share-wrap .ct-share-row{justify-content:center}</style>
 </head>
 <body>
 
@@ -177,6 +178,7 @@
 <div class="page-header">
   <h1>Game Plan Leaderboard</h1>
   <p class="deck">Who read the game best, Test by Test</p>
+  <div class="share-wrap" id="shareRow"></div>
   <div class="rule-ornament"><span>✦</span></div>
 </div>
 
@@ -400,5 +402,19 @@
 </script>
 
 <script src="/ct-nav.js"></script>
+<script src="/ct-urlstate.js"></script>
+<script>
+// Share row (IJ, 2026-12-20): WhatsApp, X and Copy, sharing the page's plain address.
+(function () {
+  var host = document.getElementById('shareRow');
+  if (!host || !window.CTUrlState) return;
+  CTUrlState.mountShareRow(host, {
+    inline: true, label: 'Share the leaderboard',
+    url: function () { return location.origin + location.pathname; },
+    text: function () { return 'Game Plan leaderboard: who read the game best, Test by Test? · The Grass Bank™'; }
+  });
+})();
+</script>
+
 </body>
 </html>
