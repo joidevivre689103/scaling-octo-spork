@@ -152,6 +152,17 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
+    /* Phones (IJ, 2026-12-22): keep the pinned name narrow so the series
+       columns between it and Total can be seen; the full name is on tap/hover. */
+    @media (max-width: 600px) {
+      td.name .nm { display: inline-block; max-width: 24vw; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+      tbody tr.me td.name::after { content: ''; }
+      tbody tr.me td.name .nm { color: var(--crimson); }
+      .pin-left { box-shadow: 4px 0 6px -4px rgba(0,0,0,0.18); }
+      .pin-right { box-shadow: -4px 0 6px -4px rgba(0,0,0,0.18); }
+      th, td { padding: 8px 7px; }
+      th { white-space: normal; }
+    }
     @media (max-width: 520px) {
       th, td { padding: 8px 9px; }
       table { font-size: 14px; }
@@ -329,7 +340,7 @@
         ? `<td>${r.scores[e.id]}</td>` : '<td class="dash" aria-label="did not play">–</td>').join('');
       return `<tr class="${r.uid === me ? 'me' : ''}">` +
         `<td class="rank">${r.tied ? '=' : ''}${r.rank}</td>` +
-        `<td class="name pin-left">${esc(r.name)}${crown(r.crowns)}</td>` +
+        `<td class="name pin-left"><span class="nm" title="${esc(r.name)}">${esc(r.name)}</span>${crown(r.crowns)}</td>` +
         cells + `<td class="pin-right">${r.total}</td></tr>`;
     }).join('');
 
