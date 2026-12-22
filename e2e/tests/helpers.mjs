@@ -24,5 +24,12 @@ export async function signIn(page, returnTo) {
   await page.fill('#signin-email', ACCOUNT.email);
   await page.fill('#signin-password', ACCOUNT.password);
   await page.click('#signin-btn');
-  await page.waitForURL((u) => u.pathname === returnTo, { timeout: 30_000 });
+  try {
+    await page.waitForURL((u) => u.pathname === returnTo, { timeout: 30_000 });
+  } catch (e) {
+    // Say why (2026-12-22): the login page's own message, and where we ended up.
+    const msg = (await page.locator('#signin-msg').textContent().catch(() => '') || '').trim();
+    throw new Error('Sign-in did not return to ' + returnTo + '. Still at ' + new URL(page.url()).pathname +
+      '. Login page says: ' + (msg || '(nothing)'));
+  }
 }
