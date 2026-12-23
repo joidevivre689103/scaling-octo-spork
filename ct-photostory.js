@@ -29,6 +29,12 @@
  * story.link / story.linkText (optional): a link shown on the last slide,
  * e.g. to the story's own page.
  *
+ * story.more (optional, IJ 2026-12-23): other photostories offered after the
+ * last slide, the next one first — [{ title, image, href }]. A tap goes to
+ * href, or, if opts.onMore is given (the full-screen viewer), calls
+ * opts.onMore(item) so the next story loads in its place, and so on.
+ * Rotation stops on the last slide when there are more stories to offer.
+ *
  *   CTPhotostory.mount(element, story, { rotate: 10 })  // move on every 10 s
  *   CTPhotostory.mount(element, story, { compact: true, onOpen: fn }) // homepage card
  *   CTPhotostory.stack(element, story)   // slides one under another (article mode)
@@ -97,6 +103,41 @@
     return (story && Array.isArray(story.slides) ? story.slides : []).filter(function (s) { return s && safeImg(s.image); });
   }
 
+  // "More photostories" (IJ, 2026-12-23): the next story first, then a
+  // couple more. Each is a picture and a headline.
+  function moreBlock(story, onMore) {
+    var items = (story && Array.isArray(story.more) ? story.more : [])
+      .filter(function (m) { return m && m.title && safeUrl(m.href); }).slice(0, 3);
+    if (!items.length) return null;
+    var box = el('nav', 'ct-ps-more');
+    box.setAttribute('aria-label', 'More photostories');
+    box.appendChild(el('p', 'ct-ps-more-title', 'More photostories'));
+    var list = el('div', 'ct-ps-more-list');
+    items.forEach(function (m, i) {
+      var a = el('a', 'ct-ps-more-item' + (i === 0 ? ' is-next' : ''));
+      a.href = safeUrl(m.href);
+      var im = safeImg(m.image);
+      if (im) {
+        var img = document.createElement('img');
+        img.src = im; img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+        a.appendChild(img);
+      }
+      var t = el('span', 'ct-ps-more-text');
+      if (i === 0) t.appendChild(el('span', 'ct-ps-more-next', 'Next'));
+      t.appendChild(el('span', 'ct-ps-more-head', m.title));
+      a.appendChild(t);
+      if (typeof onMore === 'function') {
+        a.addEventListener('click', function (e) {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+          e.preventDefault(); e.stopPropagation(); onMore(m);
+        });
+      }
+      list.appendChild(a);
+    });
+    box.appendChild(list);
+    return box;
+  }
+
   // Article mode: every slide one under another, with its words under it.
   function stack(root, story) {
     if (!root) return null;
@@ -116,6 +157,8 @@
       if (t.childNodes.length) { var cap = el('figcaption', 'ct-ps-text'); cap.appendChild(t); fig.appendChild(cap); }
       root.appendChild(fig);
     });
+    var mb = moreBlock(story, null);
+    if (mb) root.appendChild(mb);
     return { length: slides.length };
   }
 
@@ -240,6 +283,8 @@
           row.appendChild(a2);
         }
         if (row.firstChild) text.appendChild(row);
+        var mb = moreBlock(story, opts.onMore);
+        if (mb) text.appendChild(mb);
       }
     }
 
@@ -309,6 +354,7 @@
     var secs = Number(opts.rotate) || 0;
     var reduce = false;
     try { reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) {}
+    var hasMore = !compact && Array.isArray(story.more) && story.more.length > 0;
     var auto = secs > 0 && slides.length > 1 && !reduce;
     var timer = null, hover = false, focusIn = false, onScreen = true, paused = false;
     function canRun() { return auto && !paused && !hover && !focusIn && onScreen && !document.hidden; }
@@ -345,7 +391,12 @@
         f.style.transform = 'none';
       });
     }
-    function tick() { timer = null; if (!canRun()) return; go(idx + 1 >= slides.length ? 0 : idx + 1); schedule(); }
+    function tick() {
+      timer = null; if (!canRun()) return;
+      // With more stories to offer, stop on the last slide so they stay up.
+      if (idx + 1 >= slides.length && hasMore) { stopAuto(); return; }
+      go(idx + 1 >= slides.length ? 0 : idx + 1); schedule();
+    }
     function schedule() {
       if (timer) { clearTimeout(timer); timer = null; }
       var run = canRun();
@@ -451,7 +502,15 @@
     document.body.appendChild(overlay);
     document.documentElement.classList.add('ct-ps-locked');
     document.addEventListener('keydown', onKey, true);
-    var api = mount(fig, story, { rotate: story && story.rotate, start: start || 0 });
+    var api = mount(fig, story, {
+      rotate: story && story.rotate, start: start || 0,
+      // The next story loads in the same viewer (IJ, 2026-12-23). An item
+      // with no .story (or one set to show one under another) goes to its page.
+      onMore: function (m) {
+        if (m && m.story && m.story.layout !== 'scroll') open(m.story, 0);
+        else if (m && safeUrl(m.href)) location.href = safeUrl(m.href);
+      }
+    });
     if (!api) { close(); return null; }
     fig.focus();
     return api;

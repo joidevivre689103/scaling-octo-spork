@@ -1554,6 +1554,43 @@ window._articleLoadComplete = (async function() {
       console.warn('Other Stories unavailable:', e);
     }
 
+    // ── More photostories (IJ, 2026-12-23) ──────────────────────────────
+    // A photostory ends with the next one (the one published before it,
+    // round to the newest after the oldest) and a couple more. Same reading
+    // rule as Other Stories: without the archive, only what is on the home
+    // page now. Two equality filters and no orderBy, so no new index.
+    let psMore = [];
+    if (window.CTPhotostory && window.CTPhotostory.isPhotostory(article)) {
+      try {
+        const snap = await getDocs(query(
+          collection(db, 'articles'),
+          where('status', '==', 'published'),
+          where('format', '==', 'photostory'),
+          limit(50)
+        ));
+        let all = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+          .filter(a => a.withdrawn !== true && a.headline && window.CTPhotostory.isPhotostory(a));
+        if (!(await readerHasArchive())) {
+          const W = window.CTArticleWindow;
+          all = W ? W.filterToLiveWindow(all, await W.getWindowDays(db)) : [];
+        }
+        all.sort((x, y) => String(y.date || '').localeCompare(String(x.date || '')));
+        const others = all.filter(a => String(a.id) !== String(articleId));
+        const me = all.findIndex(a => String(a.id) === String(articleId));
+        // Older ones first (the next one down the list), then round to the newest.
+        const after = me >= 0 ? all.slice(me + 1) : others;
+        const before = me >= 0 ? all.slice(0, me) : [];
+        psMore = after.concat(before).slice(0, 3).map(a => ({
+          title: a.headline,
+          image: a.imageUrl || (a.slides.find(s => s && s.image) || {}).image,
+          href: `/a/${a.id}/`
+        }));
+      } catch (e) {
+        console.warn('More photostories unavailable:', e);
+      }
+    }
+    article._psMore = psMore;
+
     // ── Render ─────────────────────────────────────────────────────────────
     renderArticle(container, article, related, archiveNote);
 
@@ -1736,6 +1773,7 @@ function renderArticle(container, article, related, archiveNote) {
   if (isPs) {
     // Slideshow, or one under another like an article (IJ, 2026-12-18).
     const psStory = window.CTPhotostory.fromArticle(article, { noTitle: true });
+    psStory.more = article._psMore || [];
     const psEl = container.querySelector('#photostory');
     if (psStory.layout === 'scroll' && window.CTPhotostory.stack) window.CTPhotostory.stack(psEl, psStory);
     else window.CTPhotostory.mount(psEl, psStory, { rotate: psStory.rotate });

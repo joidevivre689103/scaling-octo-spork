@@ -1957,8 +1957,25 @@ document.addEventListener('click', e => {
 });
 // A story set to show one under another goes to its page; otherwise the
 // full-screen slideshow opens at the slide the reader tapped.
-function openPsFromCard(a, start) {
+// The story for the full-screen viewer, ending with More photostories
+// (IJ, 2026-12-23): the next older one on the page first, round to the
+// newest. Each one's own story is built only when it is opened, so the
+// reader can go on from one to the next for as long as they like.
+function psStoryFor(a) {
   const story = window.CTPhotostory.fromArticle(a, { link: `/a/${a.id}/`, linkText: 'Go to the story page' });
+  const all = Array.from(window._ctPsById.values())
+    .sort((x, y) => String(y.date || '').localeCompare(String(x.date || '')));
+  const me = all.findIndex(x => String(x.id) === String(a.id));
+  const order = me >= 0 ? all.slice(me + 1).concat(all.slice(0, me)) : all.filter(x => x !== a);
+  story.more = order.slice(0, 3).map(x => {
+    const item = { title: x.headline, image: x.imageUrl || psSlides(x)[0].image, href: `/a/${x.id}/` };
+    Object.defineProperty(item, 'story', { get: () => psStoryFor(x) });
+    return item;
+  });
+  return story;
+}
+function openPsFromCard(a, start) {
+  const story = psStoryFor(a);
   if (story.layout === 'scroll') { location.href = `/a/${a.id}/`; return; }
   window.CTPhotostory.open(story, start || 0);
 }
