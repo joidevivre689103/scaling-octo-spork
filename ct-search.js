@@ -741,7 +741,7 @@
           // A retired-hurt note replaces the star; a rest-day or washout note marks the second day (IJ, 2026-12-22)
           esc(d[3] + ': ' + d[4] + (d[7] && /^Retired/.test(d[7]) ? '\u2020' : '*') + ' \u00b7 ' + d[5] + (d[7] && !/^Retired/.test(d[7]) ? '\u2020' : '') + ': ' + d[6]), esc(oppFor(X, x.pid, x.mid)),
           esc((X.D.G && X.D.G[mm[1]]) || ''), '<a href="' + scorecardPath(X, x.mid) + '">' + mm[7] + '</a>'];
-      }), true) + (notes.length ? '<p class="cts-note">' + notes.map(function (n) { return '\u2020 ' + esc(n); }).join('<br>') + '</p>' : '') + '<p class="cts-note">100 or more on one day, unbeaten at stumps, then 100 or more the next day. A few innings from 1946\u201389 are still being checked. From close-of-play scores in match reports.</p>';
+      }), true) + (notes.length ? '<p class="cts-note">' + notes.map(function (n) { return '\u2020 ' + esc(n); }).join('<br>') + '</p>' : '') + '<p class="cts-note">100 or more on one day, unbeaten at stumps, then 100 or more the next day. * Two more very probably qualify but aren\u2019t yet confirmed by a match report: Conrad Hunte\u2019s 260 and Garry Sobers\u2019s 365* at Kingston in 1958. We\u2019ll add them if that changes. From close-of-play scores in match reports.</p>';
     }
     if (r.kind === 'innings') {
       if (!r.rows.length) return h + '<p class="cts-miss">Nothing matches.</p>';
