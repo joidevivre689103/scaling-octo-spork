@@ -1578,6 +1578,44 @@ window._articleLoadComplete = (async function() {
       console.warn('Other Stories unavailable:', e);
     }
 
+    // ── More photostories (IJ, 2026-12-23) ──────────────────────────────
+    // A photostory ends with the next one (the one published before it,
+    // round to the newest after the oldest) and a couple more. Same reading
+    // rule as Other Stories: without the archive, only what is on the home
+    // page now. Two small queries (index: format, status, date desc), so it
+    // reads a dozen stories at most however many photostories there are.
+    let psMore = [];
+    if (window.CTPhotostory && window.CTPhotostory.isPhotostory(article)) {
+      try {
+        const base = [collection(db, 'articles'), where('format', '==', 'photostory'), where('status', '==', 'published')];
+        const [olderSnap, newestSnap] = await Promise.all([
+          article.date
+            ? getDocs(query(...base, where('date', '<=', article.date), orderBy('date', 'desc'), limit(12)))
+            : Promise.resolve({ docs: [] }),
+          getDocs(query(...base, orderBy('date', 'desc'), limit(12)))
+        ]);
+        const ok = a => a.withdrawn !== true && a.headline && String(a.id) !== String(articleId)
+          && window.CTPhotostory.isPhotostory(a);
+        const rows = snap => snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(ok);
+        // Older ones first (the next one down the list), then round to the newest.
+        let list = rows(olderSnap);
+        const seen = new Set(list.map(a => String(a.id)));
+        rows(newestSnap).forEach(a => { if (!seen.has(String(a.id))) { seen.add(String(a.id)); list.push(a); } });
+        if (!(await readerHasArchive())) {
+          const W = window.CTArticleWindow;
+          list = W ? W.filterToLiveWindow(list, await W.getWindowDays(db)) : [];
+        }
+        psMore = list.slice(0, 3).map(a => ({
+          title: a.headline,
+          image: a.imageUrl || ((a.slides || []).find(s => s && s.image) || {}).image,
+          href: `/a/${a.id}/`
+        }));
+      } catch (e) {
+        console.warn('More photostories unavailable:', e);
+      }
+    }
+    article._psMore = psMore;
+
     // ── Render ─────────────────────────────────────────────────────────────
     renderArticle(container, article, related, archiveNote);
 
@@ -1760,6 +1798,7 @@ function renderArticle(container, article, related, archiveNote) {
   if (isPs) {
     // Slideshow, or one under another like an article (IJ, 2026-12-18).
     const psStory = window.CTPhotostory.fromArticle(article, { noTitle: true });
+    psStory.more = article._psMore || [];
     const psEl = container.querySelector('#photostory');
     if (psStory.layout === 'scroll' && window.CTPhotostory.stack) window.CTPhotostory.stack(psEl, psStory);
     else window.CTPhotostory.mount(psEl, psStory, { rotate: psStory.rotate });
