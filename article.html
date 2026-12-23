@@ -1558,31 +1558,32 @@ window._articleLoadComplete = (async function() {
     // A photostory ends with the next one (the one published before it,
     // round to the newest after the oldest) and a couple more. Same reading
     // rule as Other Stories: without the archive, only what is on the home
-    // page now. Two equality filters and no orderBy, so no new index.
+    // page now. Two small queries (index: format, status, date desc), so it
+    // reads a dozen stories at most however many photostories there are.
     let psMore = [];
     if (window.CTPhotostory && window.CTPhotostory.isPhotostory(article)) {
       try {
-        const snap = await getDocs(query(
-          collection(db, 'articles'),
-          where('status', '==', 'published'),
-          where('format', '==', 'photostory'),
-          limit(50)
-        ));
-        let all = snap.docs.map(d => ({ id: d.id, ...d.data() }))
-          .filter(a => a.withdrawn !== true && a.headline && window.CTPhotostory.isPhotostory(a));
+        const base = [collection(db, 'articles'), where('format', '==', 'photostory'), where('status', '==', 'published')];
+        const [olderSnap, newestSnap] = await Promise.all([
+          article.date
+            ? getDocs(query(...base, where('date', '<=', article.date), orderBy('date', 'desc'), limit(12)))
+            : Promise.resolve({ docs: [] }),
+          getDocs(query(...base, orderBy('date', 'desc'), limit(12)))
+        ]);
+        const ok = a => a.withdrawn !== true && a.headline && String(a.id) !== String(articleId)
+          && window.CTPhotostory.isPhotostory(a);
+        const rows = snap => snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(ok);
+        // Older ones first (the next one down the list), then round to the newest.
+        let list = rows(olderSnap);
+        const seen = new Set(list.map(a => String(a.id)));
+        rows(newestSnap).forEach(a => { if (!seen.has(String(a.id))) { seen.add(String(a.id)); list.push(a); } });
         if (!(await readerHasArchive())) {
           const W = window.CTArticleWindow;
-          all = W ? W.filterToLiveWindow(all, await W.getWindowDays(db)) : [];
+          list = W ? W.filterToLiveWindow(list, await W.getWindowDays(db)) : [];
         }
-        all.sort((x, y) => String(y.date || '').localeCompare(String(x.date || '')));
-        const others = all.filter(a => String(a.id) !== String(articleId));
-        const me = all.findIndex(a => String(a.id) === String(articleId));
-        // Older ones first (the next one down the list), then round to the newest.
-        const after = me >= 0 ? all.slice(me + 1) : others;
-        const before = me >= 0 ? all.slice(0, me) : [];
-        psMore = after.concat(before).slice(0, 3).map(a => ({
+        psMore = list.slice(0, 3).map(a => ({
           title: a.headline,
-          image: a.imageUrl || (a.slides.find(s => s && s.image) || {}).image,
+          image: a.imageUrl || ((a.slides || []).find(s => s && s.image) || {}).image,
           href: `/a/${a.id}/`
         }));
       } catch (e) {
