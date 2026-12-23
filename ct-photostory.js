@@ -254,9 +254,20 @@
 
     var idx = 0, moved = false;
 
+    // A picture shows only once it is fully loaded and decoded (IJ,
+    // 2026-12-23): on a phone, a big card used to appear half drawn, its
+    // bottom missing, while it was still arriving. Until then the frame
+    // shows its plain background and a small "Loading" note.
+    function shown(im) { im.classList.add('is-loaded'); }
     function load(i) {
       var im = imgs[i];
-      if (im && !im.src && im.dataset.src) im.src = im.dataset.src;
+      if (!im || im.src || !im.dataset.src) return;
+      im.addEventListener('load', function () {
+        if (im.decode) im.decode().then(function () { shown(im); }, function () { shown(im); });
+        else shown(im);
+      });
+      im.addEventListener('error', function () { shown(im); });
+      im.src = im.dataset.src;
     }
 
     function renderText() {
@@ -293,7 +304,7 @@
       idx = Math.max(0, Math.min(slides.length - 1, i));
       if (idx !== was) moved = true;
       track.style.transform = 'translateX(' + (-idx * 100) + '%)';
-      load(idx); load(idx + 1); load(idx - 1);
+      load(idx); load(idx + 1); load(idx - 1); load(idx + 2);
       count.textContent = compact ? 'Photostory · ' + (idx + 1) + ' of ' + slides.length : (idx + 1) + ' / ' + slides.length;
       bar.style.width = ((idx + 1) / slides.length * 100) + '%';
       prev.disabled = idx === 0;

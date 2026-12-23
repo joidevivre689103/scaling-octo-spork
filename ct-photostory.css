@@ -75,6 +75,15 @@
   display: block; pointer-events: none;
 }
 .ct-ps-slide.is-cover img { object-fit: cover; }
+/* Hidden until fully loaded (IJ, 2026-12-23), so a card never shows half drawn. */
+.ct-ps-slide { position: relative; }
+.ct-ps-slide img { position: relative; z-index: 1; opacity: 0; transition: opacity .2s ease; }
+.ct-ps-slide img.is-loaded { opacity: 1; }
+.ct-ps-slide::before {
+  content: "Loading\2026"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  font: italic 14px/1 "Source Serif 4", Georgia, serif; color: rgba(0, 0, 0, .45);
+}
+.ct-ps-slide:has(img.is-loaded)::before { content: none; }
 
 /* Countdown to the next slide while a slideshow turns by itself
    (IJ, 2026-12-19). Two thin bars, one down the picture's right side and one
