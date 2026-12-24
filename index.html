@@ -612,7 +612,7 @@ body{
 }
 .is-christmas .festival-main{ display:block; font-family:'Playfair Display',Georgia,serif; font-weight:700; font-size:30px; line-height:1.2; text-wrap:balance; }
 .is-christmas .festival-sub{ display:block; margin-top:6px; font-size:17px; font-style:italic; text-wrap:balance; }
-.is-christmas .festival-sub a{ color:#FFF8E7; font-size:14px; white-space:nowrap; }
+.is-christmas .festival-sub a{ display:table; margin:8px auto 0; color:#FFF8E7; font-size:14px; }
 .is-christmas .festival-sub a:hover{ color:#CFE8B8; }
 .festival-holly{ position:absolute; top:50%; left:0; width:240px; height:100px; transform:translateY(-50%); pointer-events:none; }
 .festival-holly.is-right{ left:auto; right:0; transform:translateY(-50%) scaleX(-1); }
@@ -625,7 +625,6 @@ body{
   .festival-strip.is-christmas{ padding:18px 62px 16px; }
   .is-christmas .festival-main{ font-size:23px; }
   .is-christmas .festival-sub{ font-size:16px; }
-  .is-christmas .festival-sub a{ display:block; margin:6px 0 0; }
   .festival-holly{ left:-172px; } .festival-holly.is-right{ right:-172px; }
 }
 @media (prefers-reduced-motion: reduce){ .festival-strip.is-christmas{ animation:none; } }
