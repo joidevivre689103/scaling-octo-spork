@@ -2587,9 +2587,13 @@ function festivalHolly(cls) {
       const m = href.match(/^\/a\/(\d+)\/?/);
       if (m) {
         try {
-          const a = await getDoc(doc(window._fsDb, 'articles', m[1]));
-          ok = a.exists() && a.data().status === 'published';
-        } catch (e) { ok = false; }   // a draft can't be read: no link yet
+          // Stories are stored under random names; the number is their id field.
+          const a = await window._fsGetDocs(window._fsQuery(
+            window._fsCollection(window._fsDb, 'articles'),
+            window._fsWhere('id', '==', parseInt(m[1], 10)),
+            window._fsWhere('status', '==', 'published')));
+          ok = !a.empty;
+        } catch (e) { ok = false; }   // can't tell: no link
       }
       if (ok) {
         const a = document.createElement('a');
