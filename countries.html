@@ -3650,8 +3650,10 @@ function otdScorecardHTML(D, k, h2h) {
     const bowl = rows.filter(s => s[2] === OTD_PAIR[inn] && (s[6] || 0) > 0);
     // Bowling order: s[17], from Cricsheet (Tests from about 2001), on the same
     // paired-innings row. Used only when every bowler in the innings has one;
-    // otherwise the fielding side's batting order stands, as before.
+    // otherwise (before about 2001, where no source records it) the fielding
+    // side from No. 11 up: the tail is usually the attack (IJ, 2026-12-24).
     if (bowl.length && bowl.every(s => s.length > 17 && s[17] > 0)) bowl.sort((a, b) => a[17] - b[17]);
+    else bowl.reverse();
     let bw = `<div class="tbl-wrap"><table class="rec-table"><thead><tr>
       <th class="left">Bowler</th><th>O</th><th>M</th><th>R</th><th>W</th></tr></thead><tbody>`;
     bowl.forEach(s => {
