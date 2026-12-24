@@ -13,7 +13,7 @@
    "image": "/ads/house-yorker-banner-970x90.webp",
    "imageMid": "/ads/house-yorker-banner-728x90.webp",
    "imageMobile": "/ads/house-yorker-banner-320x100.webp",
-   "alt": "The Yorker, our monthly quiz: fifteen questions on the month in Test cricket. Play free.",
+   "alt": "The Yorker, our monthly quiz: how well did you follow the month in Test cricket? Play free.",
    "link": "/yorker.html",
    "pages": [
     "home",
@@ -34,7 +34,7 @@
    "slot": "square",
    "house": true,
    "image": "/ads/house-yorker-square-300x250.webp",
-   "alt": "The Yorker, our monthly quiz: fifteen questions on the month in Test cricket. Play free.",
+   "alt": "The Yorker, our monthly quiz: how well did you follow the month in Test cricket? Play free.",
    "link": "/yorker.html",
    "pages": [
     "home",

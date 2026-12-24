@@ -532,14 +532,14 @@
           "gate": "yorker",
           "tier": "account",
           "fixed": true,
-          "blurb": "Fifteen questions from 149 years of Test cricket, aimed at the base of the stumps. One attempt, no second innings.",
+          "blurb": "Questions from 149 years of Test cricket, aimed at the base of the stumps. One attempt, no second innings.",
           "questions": [
             "How well do you really know Test cricket?"
           ],
           "inside": [
             [
               "Each edition",
-              "fifteen questions, about five minutes, one attempt"
+              "fifteen to twenty questions, five to seven minutes, one attempt"
             ],
             [
               "After",
