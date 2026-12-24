@@ -449,15 +449,33 @@
       out.ignored = words.filter(function (w, k) { return !used[k]; });
     }
 
+    // A ground or city named without "at"/"in" ("Adelaide 1995", "Lord's
+    // 2005"; IJ, 2026-12-24): whole words only, from what nothing else used.
+    if (X && !out.place && out.ignored.length) {
+      var rest = ' ' + out.ignored.join(' ') + ' ';
+      for (var q = 0; q < X.places.length; q++) {
+        var pl = X.places[q];
+        if (pl.n.length < 4 || rest.indexOf(' ' + pl.n + ' ') < 0) continue;
+        out.place = { kind: pl.kind, i: pl.i, is: pl.is, name: pl.name };
+        var gone = pl.n.split(' ');
+        out.ignored = out.ignored.filter(function (w) { return gone.indexOf(w) < 0; });
+        break;
+      }
+    }
+
     // What kind of answer.
     if (out.metric === 'tests' && !leader && !out.players.length && (out.team || out.opp)) out.metric = null;
+    if (out.metric === 'tests' && !leader && !out.players.length && (out.place || out.host) && out.from != null) out.metric = null;
     if (out.players.length) out.kind = 'player';
     else if (out.metric) out.kind = 'leaders';
     else if (out.team || out.opp) {
       if (!out.team && out.opp) { out.team = out.opp; out.opp = null; }
       out.kind = 'team';
     } else if (out.host || out.place) {
-      out.kind = 'leaders'; out.metric = 'runs';
+      // A place and a year with nothing else asked ("Adelaide 1995"): the
+      // Tests played there then (IJ, 2026-12-24). Otherwise its top scorers.
+      if (out.from != null && !leader) out.kind = 'tests';
+      else { out.kind = 'leaders'; out.metric = 'runs'; }
     }
     if (out.kind === 'leaders' && leader === false && !out.metric) out.metric = 'runs';
     if (out.kind === 'player' && out.team && !out.opp && out.team !== out.players[0].country) { out.opp = out.team; out.team = null; }
@@ -632,11 +650,29 @@
     return out;
   }
 
+  // Tests at a ground or in a country in the years asked; one Test goes
+  // straight to it.
+  function testsAnswer(X, f) {
+    var rows = [];
+    Object.keys(X.D.M).forEach(function (k) {
+      var m = X.D.M[k];
+      if (f.from != null && m[7] < f.from) return;
+      if (f.to != null && m[7] > f.to) return;
+      if (f.host && hostOf(X, m) !== f.host) return;
+      if (f.place && !placeHas(f.place, f.place.kind === 'g' ? m[1] : m[0])) return;
+      rows.push({ k: +k, m: m, res: resultOf(X, k).res });
+    });
+    rows.sort(function (a, b) { return a.k - b.k; });
+    if (rows.length === 1) return { kind: 'test', k: rows[0].k, res: rows[0].res };
+    return { kind: 'tests', rows: rows };
+  }
+
   function answer(X, f) {
     if (f.kind === 'test') return { kind: 'test', k: f.test };
     if (f.kind === 'player') return playerAnswer(X, f);
     if (f.kind === 'leaders') return leaders(X, f);
     if (f.kind === 'team') return teamAnswer(X, f);
+    if (f.kind === 'tests') return testsAnswer(X, f);
     return { kind: 'none' };
   }
 
@@ -653,6 +689,7 @@
     if (f.players.length) bits.push(f.players.map(function (p) { return p.name; }).join(' and '));
     if (f.kind === 'leaders' || f.kind === 'innings') bits.push(f.metric === 'd2' ? METRIC_LABEL.d2 + ' (200 or more, since 2000)' : f.metric === 'dd' ? 'batters with ' + METRIC_LABEL.dd + (f.inns ? ', ' + ['', 'first', 'second', 'third', 'fourth'][f.inns] + ' innings of the Test' : '') : (f.asc && f.metric === 'bowlavg' ? 'best ' : 'most ') + (METRIC_LABEL[f.metric] || 'runs'));
     if (f.kind === 'team' && f.team) bits.push(f.team + (f.opp ? ' v ' + f.opp : '') + ' results');
+    if (f.kind === 'tests') bits.push('Tests');
     if (f.kind !== 'team') { if (f.team) bits.push('for ' + f.team); if (f.opp) bits.push('v ' + f.opp); }
     if (f.host) bits.push('in ' + f.host);
     if (f.place) bits.push('at ' + f.place.name);
@@ -675,7 +712,15 @@
     if (r.kind === 'test') {
       var m = X.D.M[r.k];
       if (!m) return h + '<p class="cts-miss">No Test with that number.</p>';
-      return h + '<p><a href="' + scorecardPath(X, r.k) + '">Test #' + r.k + ': ' + esc(m[7] + ' ' + X.D.T[m[2]] + ' v ' + X.D.T[m[3]] + ', ' + ((X.D.G && X.D.G[m[1]]) || (X.D.C && X.D.C[m[0]]) || '')) + '</a></p>';
+      return h + '<p><a href="' + scorecardPath(X, r.k) + '">Test #' + r.k + ': ' + esc(m[7] + ' ' + X.D.T[m[2]] + ' v ' + X.D.T[m[3]] + ', ' + ((X.D.G && X.D.G[m[1]]) || (X.D.C && X.D.C[m[0]]) || '')) + '</a></p>' +
+        (r.res ? '<p class="cts-note">' + esc(r.res) + '</p>' : '');
+    }
+    if (r.kind === 'tests') {
+      if (!r.rows.length) return h + '<p class="cts-miss">No Tests there in those years.</p>';
+      return h + table(['Test', 'Year', 'Match', 'Ground', 'Result'], r.rows.map(function (x) {
+        return ['<a href="' + scorecardPath(X, x.k) + '">#' + x.k + '</a>', x.m[7],
+          esc(X.D.T[x.m[2]] + ' v ' + X.D.T[x.m[3]]), esc((X.D.G && X.D.G[x.m[1]]) || (X.D.C && X.D.C[x.m[0]]) || ''), esc(x.res || '')];
+      }), true);
     }
     if (r.kind === 'player') {
       r.rows.forEach(function (x) {

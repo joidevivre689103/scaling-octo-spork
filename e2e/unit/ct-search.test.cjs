@@ -530,3 +530,25 @@ test('most runs in a day: Banky lists days of 200+ from D.D2', () => {
   const f = S.parse('most runs in a day', X10);
   assert.match(S.render(X10, f, S.answer(X10, f)), /Day 2: 0 \u2192 200/);
 });
+
+test('a place and a year: "Adelaide 1995" lists the Tests there (or goes to the one Test)', () => {
+  const D11 = JSON.parse(JSON.stringify(D));
+  D11.C = ['Adelaide', 'Brisbane', 'Kolkata'];
+  D11.G = ['Adelaide Oval', 'Brisbane Cricket Ground', 'Eden Gardens'];
+  const keys = Object.keys(D11.M);
+  keys.forEach((k, i) => { D11.M[k][0] = i === 0 ? 0 : 2; D11.M[k][1] = i === 0 ? 0 : 2; D11.M[k][7] = 1995; });
+  const X11 = S.buildIndex(D11);
+  for (const q of ['Adelaide 1995', 'Adelaide Oval 1995', 'Tests in Adelaide in 1995']) {
+    const f = S.parse(q, X11);
+    assert.ok(f.place, q);
+    const r = S.answer(X11, f);
+    assert.equal(r.kind, 'test', q);
+    assert.equal(String(r.k), keys[0], q);
+  }
+  const f2 = S.parse('Kolkata 1995', X11);
+  const r2 = S.answer(X11, f2);
+  assert.equal(r2.kind, 'tests');
+  assert.equal(r2.rows.length, keys.length - 1);
+  // Still the top scorers when that is what's asked.
+  assert.equal(S.parse('most runs at Adelaide in 1995', X11).kind, 'leaders');
+});
