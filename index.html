@@ -1926,6 +1926,15 @@ function cardLine(a) { return teaserOf(a) || (a && a.summary) || ''; }
 const PS_CAMERA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
 window._ctPsById = new Map();
 function isPhotostory(a) { return !!(window.CTPhotostory && window.CTPhotostory.isPhotostory(a)); }
+// Most Read (IJ, 2026-12-24): a photostory and an article can share a title,
+// so say which is which — "Photostory · 9 slides" or "10 min read".
+function formatMeta(a) {
+  if (isPhotostory(a)) {
+    const n = (a.slides || []).filter(s => s && s.image).length;
+    return 'Photostory' + (n ? ' · ' + n + ' slides' : '');
+  }
+  return (a.readTime || 1) + ' min read';
+}
 function psSlides(a) { return (a.slides || []).filter(s => s && typeof s.image === 'string' && s.image); }
 // The picture for a card: the article's own picture, or for a photostory its
 // cover (the first slide). cls is the card's picture class.
@@ -2112,7 +2121,7 @@ new MutationObserver(() => {
           <div class="sidebar-item">
             <span class="sidebar-item-num">${i + 1}</span>
             <h4 class="sidebar-item-headline"><a href="/a/${a.id}/">${escapeHTML(a.headline)}</a></h4>
-            <div class="sidebar-item-meta">${escapeHTML(a.category.charAt(0).toUpperCase() + a.category.slice(1))} • ${a.readTime} min</div>
+            <div class="sidebar-item-meta">${escapeHTML(a.category.charAt(0).toUpperCase() + a.category.slice(1))} • ${formatMeta(a)}</div>
           </div>`).join('');
     }
 
