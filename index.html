@@ -2093,8 +2093,15 @@ new MutationObserver(() => {
     // Main story (IJ, 2026-11-02): the article set to Hero placement; if there
     // is none, the latest article from any category, so the slot is never
     // left empty. Either way it is not shown again in its column below.
-    const heroArticle      = articles.find(a => a.placement === 'hero')
-                          || articles.slice().sort((x, y) => articleTime(y) - articleTime(x))[0];
+    // When several live articles are set to Hero, the newest wins (IJ,
+    // 2026-12-26): newest by publish date, then by first-publish time, so two
+    // stories published the same day are told apart and the later one leads.
+    const firstPub = (a) => { const f = a && a.firstPublishedAt; if (!f) return 0;
+      if (typeof f.toDate === 'function') return f.toDate().getTime();
+      if (typeof f.seconds === 'number') return f.seconds * 1000; const t = Date.parse(f); return isNaN(t) ? 0 : t; };
+    const newestFirst = (x, y) => (articleTime(y) - articleTime(x)) || (firstPub(y) - firstPub(x));
+    const heroArticle      = articles.filter(a => a.placement === 'hero').sort(newestFirst)[0]
+                          || articles.slice().sort(newestFirst)[0];
     const newsCat          = articles.filter(a => a.category === 'news');
     const featuresCat      = articles.filter(a => a.category === 'features');
     const opinionCat       = articles.filter(a => a.category === 'opinion');
