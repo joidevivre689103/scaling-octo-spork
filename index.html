@@ -3057,7 +3057,14 @@ window.ctToolRow = function (links, cap) {
   }
 })();
 
-(async function loadStateOfPlay() {
+// Kept fresh while open (IJ, 2026-12-27): the scores job refreshes every 5
+// minutes, but this page used to read them only once. While a match is live
+// and the page is on screen, it re-reads every 3 minutes and redraws only when
+// the data has changed, and never while a reader has a card turned to the
+// weather or a control in State of play focused.
+let sopLastUpdated = 0, sopHasLive = false, sopLastCheck = 0;
+const SOP_REFRESH_MS = 3 * 60e3;
+async function loadStateOfPlay(refresh) {
   try {
     await window._fsWait();
     if (!window._fsDb) return;
@@ -3092,6 +3099,11 @@ window.ctToolRow = function (links, cap) {
     }
     if (!snap.exists()) return;
     const data = snap.data() || {};
+    sopLastCheck = Date.now();
+    const upMs = data.updatedAt && data.updatedAt.toMillis ? data.updatedAt.toMillis() : 0;
+    if (refresh && upMs && upMs === sopLastUpdated) return;   // nothing new
+    sopLastUpdated = upMs;
+    sopHasLive = (Array.isArray(data.matches) ? data.matches : []).some(m => m && m.state === 'live');
     // Never show readers stale scores (IJ, 2026-10-31): if the last good fetch
     // is more than 3 hours old, the group stays hidden. Admins on the preview
     // still see it, with the age flagged, so they know something is wrong.
@@ -3588,6 +3600,7 @@ window.ctToolRow = function (links, cap) {
       return hit ? hit.before : null;
     };
     const box = document.getElementById('sopCards');
+    if (refresh) box.replaceChildren();
     matches.forEach(m => {
       const f = fmtOf(m);
       const card = el('article', 'lc' + (f ? ' fmt-' + f : '') + (m.state === 'live' ? ' is-live' : ''));
@@ -3753,7 +3766,16 @@ window.ctToolRow = function (links, cap) {
   } finally {
     window.lsCard.done('sopGroup');
   }
-})();
+}
+loadStateOfPlay();
+function sopMayRefresh() {
+  if (document.hidden || !sopHasLive || Date.now() - sopLastCheck < SOP_REFRESH_MS - 5000) return;
+  const box = document.getElementById('sopCards');
+  if (!box || box.querySelector('.is-wx, .is-flipping') || box.contains(document.activeElement)) return;
+  loadStateOfPlay(true);
+}
+setInterval(sopMayRefresh, 30e3);
+document.addEventListener('visibilitychange', sopMayRefresh);
 
 (async function loadSnippets() {
   try {
