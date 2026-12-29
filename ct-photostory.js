@@ -35,6 +35,10 @@
  * opts.onMore(item) so the next story loads in its place, and so on.
  * Rotation stops on the last slide when there are more stories to offer.
  *
+ * story.shareUrl (optional, IJ 2026-12-29): shows a Share button in the
+ * slideshow (never on the small homepage card). fromArticle sets it for
+ * published stories only, so a draft preview never offers its link.
+ *
  *   CTPhotostory.mount(element, story, { rotate: 10 })  // move on every 10 s
  *   CTPhotostory.mount(element, story, { compact: true, onOpen: fn }) // homepage card
  *   CTPhotostory.stack(element, story)   // slides one under another (article mode)
@@ -138,6 +142,52 @@
     return box;
   }
 
+  // Share (IJ, 2026-12-29): the phone's own share sheet where there is one,
+  // otherwise the link is copied and the button says so for a moment.
+  function shareButton(story) {
+    var url = safeUrl(story.shareUrl);
+    if (!url) return null;
+    var name = story.shareTitle || story.title || 'Photostory';
+    var b = el('button', 'ct-ps-share');
+    b.type = 'button';
+    b.setAttribute('aria-label', 'Share this photostory');
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/>' +
+      '<circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
+    var label = el('span', null, 'Share');
+    label.setAttribute('aria-live', 'polite');
+    b.appendChild(label);
+    var timer = null;
+    function say(t) {
+      label.textContent = t;
+      clearTimeout(timer);
+      timer = setTimeout(function () { label.textContent = 'Share'; }, 2500);
+    }
+    function oldCopy() {
+      var inp = document.createElement('input');
+      inp.value = url; inp.readOnly = true;
+      b.parentNode.appendChild(inp);            // inside the viewer, so focus stays in it
+      inp.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      inp.remove(); b.focus();
+      if (ok) say('Link copied');
+      else window.prompt('Copy this link:', url);
+    }
+    function copy() {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(function () { say('Link copied'); }, oldCopy);
+      } else oldCopy();
+    }
+    b.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (!navigator.share) { copy(); return; }
+      navigator.share({ title: name, text: name, url: url }).catch(function (err) {
+        if (!err || err.name !== 'AbortError') copy();   // closing the sheet is not a failure
+      });
+    });
+    return b;
+  }
+
   // Article mode: every slide one under another, with its words under it.
   function stack(root, story) {
     if (!root) return null;
@@ -181,8 +231,9 @@
     }
 
     // Header
+    var head = null;
     if (!compact && (story.kicker || story.title || story.dek)) {
-      var head = el('div', 'ct-ps-head');
+      head = el('div', 'ct-ps-head');
       if (story.kicker) head.appendChild(el('p', 'ct-ps-kicker', story.kicker));
       if (story.title) head.appendChild(el('h2', 'ct-ps-title', story.title));
       if (story.dek) head.appendChild(el('p', 'ct-ps-dek', story.dek));
@@ -231,6 +282,7 @@
     foot.appendChild(count); foot.appendChild(text);
     if (!compact) root.appendChild(foot);
     else { count.className = 'ct-ps-badgecount'; stage.appendChild(count); }
+    var shareBtn = compact ? null : shareButton(story);
 
     // Phones (IJ, 2026-12-19): nothing sits on the picture. The arrows (and,
     // on a homepage card, the "Photostory · 3 of 15" label and Pause) move to
@@ -244,12 +296,15 @@
       var on = !!(phone && phone.matches);
       if (on) {
         if (compact) { nav.appendChild(count); if (pauseBtn.isConnected) nav.appendChild(pauseBtn); }
+        if (shareBtn) nav.appendChild(shareBtn);
         nav.appendChild(prev); nav.appendChild(next);
       } else {
         stage.appendChild(prev); stage.appendChild(next);
+        if (shareBtn) (head || foot).appendChild(shareBtn);   // the header, if any, is always in view
         if (compact) { stage.appendChild(count); if (pauseBtn.isConnected) stage.appendChild(pauseBtn); }
       }
       root.classList.toggle('ct-ps--navbar', on);
+      root.classList.toggle('ct-ps--headshare', !on && !!shareBtn && !!head);
     }
 
     var idx = 0, moved = false;
@@ -461,7 +516,13 @@
     opts = opts || {};
     var teaser = (typeof a.teaser === 'string' && a.teaser.trim()) ? a.teaser.trim()
       : (a.autoTeaser && a.autoTeaser.text) || '';
+    // The story's own page, for the Share button. Published stories only, and
+    // never on a draft preview, whose link isn't for passing on.
+    var canShare = a.status === 'published' && a.withdrawn !== true && !window._articlePreview && /^\d+$/.test(String(a.id));
+    var origin = /(^|\.)thegrassbank\.com$/.test(location.hostname) ? 'https://thegrassbank.com' : location.origin;
     return {
+      shareUrl: canShare ? origin + '/a/' + a.id + '/' : null,
+      shareTitle: a.headline || '',
       kicker: 'Photostory',
       title: opts.noTitle ? '' : a.headline,
       dek: opts.noTitle ? '' : (teaser || a.summary || ''),

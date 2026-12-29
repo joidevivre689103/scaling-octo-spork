@@ -300,3 +300,22 @@ html.ct-ps-locked, html.ct-ps-locked body { overflow: hidden; }
    double tap and zoomed the whole page in; with the picture handling
    swipes, the reader then couldn't pan or pinch back out. */
 .ct-ps button, .ct-ps-nav, .ct-ps-dialog button, .ps-cover { touch-action: manipulation; }
+
+/* Share (IJ, 2026-12-29): on phones, the left end of the strip above the
+   picture. On wide screens, the top right of the header (beside the close
+   button in the full-screen viewer), or right of the caption on a story's
+   own page, where the slideshow has no header. */
+.ct-ps-share {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  border: 1px solid var(--ps-crimson); background: transparent; color: var(--ps-crimson);
+  font: 600 13px/1.5 "Source Serif 4", Georgia, serif;
+}
+.ct-ps-share svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; flex: none; }
+.ct-ps-share:hover { background: var(--ps-crimson); color: var(--ps-paper); }
+.ct-ps-share:focus-visible { outline: 2px solid var(--ps-crimson); outline-offset: 2px; }
+.ct-ps--navbar .ct-ps-nav .ct-ps-share { min-height: 38px; }
+.ct-ps--headshare .ct-ps-head { position: relative; padding-right: 130px; }
+.ct-ps--headshare .ct-ps-head .ct-ps-share { position: absolute; top: 13px; right: 16px; }
+.ct-ps-dialog .ct-ps--headshare .ct-ps-head { padding-right: 180px; }
+.ct-ps-dialog .ct-ps--headshare .ct-ps-head .ct-ps-share { right: 60px; }
