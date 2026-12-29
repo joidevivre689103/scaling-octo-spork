@@ -549,6 +549,24 @@ body.sc-open #ct-auth-status{display:none}
 .filters-row .sel-group.period{min-width:auto}
 .period-inputs{display:flex;align-items:center;gap:6px}
 .period-inputs .team-select{width:86px;padding:10px 12px;background-image:none;text-align:center}
+.period-x,.period-add{
+  background:transparent;border:1px dashed var(--border2);border-radius:8px;cursor:pointer;
+  font-family:'Outfit',sans-serif;font-weight:600;color:var(--text2);
+}
+.period-x{border-style:solid;width:34px;height:38px;font-size:16px;line-height:1}
+.period-add{padding:10px 14px;font-size:12px;min-height:38px;white-space:nowrap}
+.period-x:hover,.period-add:hover{border-color:var(--accent);color:var(--accent)}
+.pc-table{width:100%;border-collapse:collapse;font-size:12px;font-weight:600}
+.pc-table th{font-size:10px;font-weight:700;color:var(--text3);text-align:right;padding:4px 0 6px 10px;vertical-align:bottom}
+.pc-table td{text-align:right;padding:6px 0 6px 10px;border-top:1px solid var(--border);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pc-table th:first-child,.pc-table td:first-child{text-align:left;padding-left:0;white-space:normal}
+.pc-card.delta.wide{grid-column:1/-1}
+/* Three to five periods: even cards, and scoreboards side by side on wide screens */
+.period-compare.many{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+@media(min-width:1000px){
+  #scoreboardPeriods.many{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px}
+  #scoreboardPeriods.many .scoreboard{margin-bottom:0}
+}
 .period-dash{color:var(--text3);font-weight:700;font-size:13px}
 .period-hint{
   font-weight:600;letter-spacing:0.4px;text-transform:none;
@@ -831,6 +849,34 @@ body.sc-open #ct-auth-status{display:none}
               <input type="number" id="filterTo2" placeholder="To" oninput="renderTable()" class="team-select">
             </div>
           </div>
+          <div class="sel-group period" id="periodC" style="display:none">
+            <label>Period C</label>
+            <div class="period-inputs">
+              <input type="number" id="filterFrom3" placeholder="From" aria-label="Period C from year" oninput="renderTable()" class="team-select">
+              <span class="period-dash">&ndash;</span>
+              <input type="number" id="filterTo3" placeholder="To" aria-label="Period C to year" oninput="renderTable()" class="team-select">
+              <button type="button" class="period-x" onclick="removePeriod(3)" title="Remove Period C" aria-label="Remove Period C">&times;</button>
+            </div>
+          </div>
+          <div class="sel-group period" id="periodD" style="display:none">
+            <label>Period D</label>
+            <div class="period-inputs">
+              <input type="number" id="filterFrom4" placeholder="From" aria-label="Period D from year" oninput="renderTable()" class="team-select">
+              <span class="period-dash">&ndash;</span>
+              <input type="number" id="filterTo4" placeholder="To" aria-label="Period D to year" oninput="renderTable()" class="team-select">
+              <button type="button" class="period-x" onclick="removePeriod(4)" title="Remove Period D" aria-label="Remove Period D">&times;</button>
+            </div>
+          </div>
+          <div class="sel-group period" id="periodE" style="display:none">
+            <label>Period E</label>
+            <div class="period-inputs">
+              <input type="number" id="filterFrom5" placeholder="From" aria-label="Period E from year" oninput="renderTable()" class="team-select">
+              <span class="period-dash">&ndash;</span>
+              <input type="number" id="filterTo5" placeholder="To" aria-label="Period E to year" oninput="renderTable()" class="team-select">
+              <button type="button" class="period-x" onclick="removePeriod(5)" title="Remove Period E" aria-label="Remove Period E">&times;</button>
+            </div>
+          </div>
+          <button type="button" class="period-add" id="periodAdd" onclick="addPeriod()">+ Add period</button>
           <button class="swap-btn" onclick="swapTeams()" title="Swap Group 1 and Group 2">
             <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M7 16V4m0 0L3 8m4-4l4 4"/><path d="M17 8v12m0 0l4-4m-4 4l-4-4"/>
@@ -892,7 +938,7 @@ body.sc-open #ct-auth-status{display:none}
       </div>
     </div>
 
-    <!-- Per-period scoreboards (replace the single scoreboard when Period B is set) -->
+    <!-- Per-period scoreboards (replace the single scoreboard when two or more periods are set) -->
     <div id="scoreboardPeriods" style="display:none"></div>
 
     <!-- Record by venue: one row per venue ticked in the Venue picker -->
@@ -941,7 +987,7 @@ body.sc-open #ct-auth-status{display:none}
       </div>
     </div>
 
-    <!-- Period comparison (shown when Period B is filled in) -->
+    <!-- Period comparison (shown when two or more periods are filled in) -->
     <div class="section-title" id="periodCompareTitle" style="display:none">Period Comparison</div>
     <div class="period-compare" id="periodCompare" style="display:none"></div>
 
@@ -1582,11 +1628,61 @@ function pct(n, total) {
 function isAllVsAll() { return ms1.isAll() && ms2.isAll(); }
 
 // ─────────────────────────────────────────────────────────────
-// Year periods. Period A is the original From/To pair; Period B is
-// optional and only exists to be compared against A. A period counts as
-// "active" once either of its boxes has a year in it; the working set is
-// the union of the active periods, so with B empty nothing changes.
+// Year periods, up to five (IJ, 2026-12-29; two before). Period A is the
+// original From/To pair; the others exist to be compared. A period counts as
+// "active" once either of its boxes has a year in it; the working set is the
+// union of the active periods, so with the others empty nothing changes.
+// A and B always show; C, D and E appear with "+ Add period", or by
+// themselves when a shared link fills them in.
 // ─────────────────────────────────────────────────────────────
+const PERIODS = [
+  ['A', 'filterFrom',  'filterTo'],
+  ['B', 'filterFrom2', 'filterTo2'],
+  ['C', 'filterFrom3', 'filterTo3'],
+  ['D', 'filterFrom4', 'filterTo4'],
+  ['E', 'filterFrom5', 'filterTo5'],
+];
+let periodsShown = 2;
+
+function syncPeriodBoxes() {
+  PERIODS.forEach(([, f, t], i) => {
+    if (yearVal(f) !== null || yearVal(t) !== null) periodsShown = Math.max(periodsShown, i + 1);
+  });
+  PERIODS.forEach(([key], i) => {
+    const box = document.getElementById('period' + key);
+    if (box) box.style.display = i < periodsShown ? '' : 'none';
+  });
+  document.getElementById('periodAdd').style.display = periodsShown < PERIODS.length ? '' : 'none';
+}
+
+function addPeriod() {
+  periodsShown = Math.min(periodsShown + 1, PERIODS.length);
+  syncPeriodBoxes();
+  document.getElementById(PERIODS[periodsShown - 1][1]).focus();
+}
+
+// Later periods move up a letter, so there is never a gap.
+function removePeriod(n) {
+  const val = id => document.getElementById(id);
+  for (let i = n - 1; i < PERIODS.length; i++) {
+    const next = PERIODS[i + 1];
+    val(PERIODS[i][1]).value = next ? val(next[1]).value : '';
+    val(PERIODS[i][2]).value = next ? val(next[2]).value : '';
+  }
+  periodsShown--;
+  syncPeriodBoxes();
+  renderTable();
+}
+
+function clearPeriods() {
+  PERIODS.forEach(([, f, t]) => {
+    document.getElementById(f).value = '';
+    document.getElementById(t).value = '';
+  });
+  periodsShown = 2;
+  syncPeriodBoxes();
+}
+
 function yearVal(id) {
   const el = document.getElementById(id);
   const n = el ? parseInt(el.value, 10) : NaN;
@@ -1595,7 +1691,7 @@ function yearVal(id) {
 
 function activePeriods() {
   const out = [];
-  [['A','filterFrom','filterTo'], ['B','filterFrom2','filterTo2']].forEach(([key, fromId, toId]) => {
+  PERIODS.forEach(([key, fromId, toId]) => {
     let from = yearVal(fromId), to = yearVal(toId);
     if (from === null && to === null) return;
     if (from !== null && to !== null && from > to) { const t = from; from = to; to = t; }
@@ -1774,19 +1870,13 @@ function updateResults() {
   currentMatches = unioned.sort((a, b) => b.test - a.test);
   currentPage = 1;
   document.getElementById('filterResult').value = '';
-  document.getElementById('filterFrom').value = '';
-  document.getElementById('filterTo').value = '';
-  document.getElementById('filterFrom2').value = '';
-  document.getElementById('filterTo2').value = '';
+  clearPeriods();
   clearVenueAndEra();
   renderTable();
 }
 
 function clearYearFilters() {
-  document.getElementById('filterFrom').value = '';
-  document.getElementById('filterTo').value = '';
-  document.getElementById('filterFrom2').value = '';
-  document.getElementById('filterTo2').value = '';
+  clearPeriods();
   clearVenueAndEra();
   renderTable();
 }
@@ -1904,17 +1994,18 @@ function renderPeriodScoreboards(periods, matches, lab1, lab2) {
       </div>`;
   }).join('');
 
+  wrap.classList.toggle('many', periods.length > 2);
   wrap.style.display = '';
   if (single) single.style.display = 'none';
   if (bars) bars.style.display = 'none';
 }
 
 // ─────────────────────────────────────────────────────────────
-// Period comparison cards. Shown only when both periods are active.
+// Period comparison cards. Shown when two or more periods are active.
 // Stats are taken from the year+venue-filtered set but NOT the result
 // filter — filtering to "draws only" and then comparing W/L/D would be
 // meaningless. Overlapping periods are allowed; a Test that falls in
-// both simply counts in both columns (and is tagged A·B in the table).
+// more than one simply counts in each (and is tagged A·B in the table).
 // ─────────────────────────────────────────────────────────────
 function renderPeriodCompare(periods, matches, label1, label2) {
   const wrap = document.getElementById('periodCompare');
@@ -1956,9 +2047,9 @@ function renderPeriodCompare(periods, matches, label1, label2) {
       <div class="pc-row"><span class="pc-k">Draws</span><span class="pc-v pc-flat">${s.d} &middot; ${fmtPct(share(s.d, s.tot))}</span></div>
     </div>`;
 
-  // Shift card: B minus A, in percentage points
+  // Shift: a later period minus the first one, in percentage points
   const A = stats[0], B = stats[1];
-  const shift = (key) => {
+  const shift = (key, B) => {
     const a = share(A[key], A.tot), b = share(B[key], B.tot);
     if (a === null || b === null) return { txt: '—', cls: 'pc-flat' };
     const diff = b - a;
@@ -1966,12 +2057,12 @@ function renderPeriodCompare(periods, matches, label1, label2) {
     const sign = diff > 0 ? '+' : diff < 0 ? '\u2212' : '';
     return { txt: sign + Math.abs(diff).toFixed(1) + ' pts', cls };
   };
-  const sw = shift('w'), sl = shift('l'), sd = shift('d');
+  const sw = shift('w', B), sl = shift('l', B), sd = shift('d', B);
   const deltaCard = `
     <div class="pc-card delta">
       <div class="pc-head">
         <span class="pc-range">Shift</span>
-        <span class="pc-tag">B vs A</span>
+        <span class="pc-tag">${B.p.key} vs ${A.p.key}</span>
       </div>
       <div class="pc-row"><span class="pc-k">Tests</span><span class="pc-v">${A.tot} &rarr; ${B.tot}</span></div>
       <div class="pc-row"><span class="pc-k">${label1}</span><span class="pc-v ${sw.cls}">${sw.txt}</span></div>
@@ -1980,8 +2071,24 @@ function renderPeriodCompare(periods, matches, label1, label2) {
       <div class="pc-note">Change in share of results, ${A.label} &rarr; ${B.label}.</div>
     </div>`;
 
-  wrap.innerHTML = stats.map(card).join('') + deltaCard;
-  wrap.style.display = 'flex';
+  // Three or more: one row per later period, each against the first.
+  const cell = (key, s) => { const x = shift(key, s); return `<td class="${x.cls}">${x.txt}</td>`; };
+  const deltaTable = `
+    <div class="pc-card delta wide">
+      <div class="pc-head">
+        <span class="pc-range">Shift</span>
+        <span class="pc-tag">vs Period ${A.p.key}</span>
+      </div>
+      <table class="pc-table">
+        <thead><tr><th>Period</th><th>${label1}</th><th>${label2}</th><th>Draws</th></tr></thead>
+        <tbody>${stats.slice(1).map(s => `<tr><td>${s.p.key} &middot; ${s.label}</td>${cell('w', s)}${cell('l', s)}${cell('d', s)}</tr>`).join('')}</tbody>
+      </table>
+      <div class="pc-note">Change in share of results from Period ${A.p.key} (${A.label}).</div>
+    </div>`;
+
+  wrap.innerHTML = stats.map(card).join('') + (stats.length > 2 ? deltaTable : deltaCard);
+  wrap.classList.toggle('many', stats.length > 2);
+  wrap.style.display = '';
   title.style.display = '';
 }
 
@@ -1999,6 +2106,7 @@ function syncVenueEnabled() {
 }
 
 function renderTable() {
+  syncPeriodBoxes();
   const t1Set = ms1.get(), t2Set = ms2.get();
   if (!syncVenueEnabled() || !currentMatches) return;
 
@@ -2037,10 +2145,10 @@ function renderTable() {
   const thMatch = document.getElementById('thMatch');
   if (thMatch) thMatch.style.display = multiSide ? '' : 'none';
 
-  // Period column only when there are two periods to tell apart
-  const twoPeriods = activePeriods().length === 2;
+  // Period column only when there are periods to tell apart
+  const comparing = activePeriods().length >= 2;
   const thPeriod = document.getElementById('thPeriod');
-  if (thPeriod) thPeriod.style.display = twoPeriods ? '' : 'none';
+  if (thPeriod) thPeriod.style.display = comparing ? '' : 'none';
 
   // Apply year filter to base set first (for scoreboard/bars/decades)
   const periods = activePeriods();
@@ -2081,10 +2189,10 @@ function renderTable() {
   document.getElementById('sbD').textContent = d;
   document.getElementById('sbTotal').textContent = tot;
 
-  // With two periods active the combined totals aren't the story — swap the
+  // With two or more periods active the combined totals aren't the story — swap the
   // single scoreboard (and the combined win bars, which the comparison cards
-  // already show per period) for one scoreboard per period, A then B.
-  renderPeriodScoreboards(twoPeriods ? periods : [], yearFiltered, lab1, lab2);
+  // already show per period) for one scoreboard per period, in order.
+  renderPeriodScoreboards(comparing ? periods : [], yearFiltered, lab1, lab2);
 
   // Bars
   setTimeout(() => {
@@ -2130,7 +2238,7 @@ function renderTable() {
   // Record by venue — one row per venue ticked, plus a combined line
   renderVenueRows(venues, yearFiltered, venueLabels, lab1, lab2);
 
-  // Period comparison — only meaningful once Period B has something in it
+  // Period comparison — only meaningful once two periods have something in them
   renderPeriodCompare(periods, yearFiltered, allVsAll ? 'Home team wins' : t1Name + ' wins',
                       allVsAll ? 'Away team wins' : t2Name + ' wins');
 
@@ -2153,7 +2261,7 @@ function renderTable() {
     const haLabel = m.ha === 'home' ? 'H' : m.ha === 'away' ? 'A' : 'N';
     const haColor = m.ha === 'home' ? 'var(--green)' : m.ha === 'away' ? 'var(--red)' : 'var(--text3)';
     const matchup = m.c1 && m.c2 ? `${m.c1} v ${m.c2}` : '—';
-    const periodTag = twoPeriods
+    const periodTag = comparing
       ? periods.filter(p => inPeriod(m, p)).map(p => p.key).join('\u00b7')
       : '';
     const winnerName = m.winner ? (TEAM_NAMES[m.winner] || m.winner) : '';
@@ -2164,7 +2272,7 @@ function renderTable() {
       <td><a class="sc-link" href="?test=${m.test}" data-test="${m.test}" title="Open the scorecard">${window.ctTgbidLabel ? window.ctTgbidLabel(m.test, window.ctTestCode && window.ctTestCode(__impactData, m.test)) : m.test}</a></td>
       <td>${m.year}</td>
       <td style="white-space:nowrap;color:var(--text2)">${m.date || '\u2014'}</td>
-      <td${twoPeriods ? ' style="font-weight:700;color:var(--text3)"' : ' style="display:none"'}>${periodTag}</td>
+      <td${comparing ? ' style="font-weight:700;color:var(--text3)"' : ' style="display:none"'}>${periodTag}</td>
       <td class="left"${multiSide ? '' : ' style="display:none"'}>${matchup}</td>
       <td class="left">${m.venue || '—'}</td>
       <td style="font-weight:700;color:${haColor}">${haLabel}</td>
@@ -2266,8 +2374,8 @@ function buildH2HExportModel(){
     [allVsAll ? 'Away win %' : 'Side 2 Win %', matches.length > 0 ? ((w2/matches.length)*100).toFixed(1) + '%' : '\u2014']
   ];
 
-  // Period breakdown, when two periods are being compared
-  if (periods.length === 2) {
+  // Period breakdown, when periods are being compared
+  if (periods.length >= 2) {
     const head1 = allVsAll ? 'Home team wins' : 'Side 1 wins';
     const head2 = allVsAll ? 'Away team wins' : 'Side 2 wins';
     summaryRows.push(['', ''], ['Period Comparison', '']);
@@ -2284,9 +2392,9 @@ function buildH2HExportModel(){
     });
   }
 
-  const twoPeriods = periods.length === 2;
+  const comparing = periods.length >= 2;
   const headers = ['Test #','TGB ID','Year','Date','Match','Venue','Home/Away','Result','Margin'];
-  if (twoPeriods) headers.push('Period');
+  if (comparing) headers.push('Period');
 
   const rows = matches.map(m => {
     const row = [
@@ -2300,7 +2408,7 @@ function buildH2HExportModel(){
       m.winner ? (TEAM_NAMES[m.winner] || m.winner) + ' won' : 'Draw',
       normalizeMargin(m.margin) || '\u2014'
     ];
-    if (twoPeriods) row.push(periods.filter(p => inPeriod(m, p)).map(p => p.key).join('\u00b7'));
+    if (comparing) row.push(periods.filter(p => inPeriod(m, p)).map(p => p.key).join('\u00b7'));
     return row;
   });
 
