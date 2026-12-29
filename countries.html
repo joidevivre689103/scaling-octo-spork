@@ -567,6 +567,7 @@ body.sc-open #ct-auth-status{display:none}
   #scoreboardPeriods.many{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px}
   #scoreboardPeriods.many .scoreboard{margin-bottom:0}
 }
+.period-overlap{font-size:13px;color:var(--text2);line-height:1.5;margin:0 0 14px}
 .period-dash{color:var(--text3);font-weight:700;font-size:13px}
 .period-hint{
   font-weight:600;letter-spacing:0.4px;text-transform:none;
@@ -939,6 +940,7 @@ body.sc-open #ct-auth-status{display:none}
     </div>
 
     <!-- Per-period scoreboards (replace the single scoreboard when two or more periods are set) -->
+    <div id="periodOverlap" class="period-overlap" role="status" style="display:none"></div>
     <div id="scoreboardPeriods" style="display:none"></div>
 
     <!-- Record by venue: one row per venue ticked in the Venue picker -->
@@ -1711,6 +1713,24 @@ function inPeriod(m, p) {
   return (p.from === null || m.year >= p.from) && (p.to === null || m.year <= p.to);
 }
 
+// Periods include both their end years, so 1980–2000 and 2000–2010 both hold
+// 2000 and their totals add up to more than the whole. Says which years, or ''
+// when no Test shown is in two periods (IJ, 2026-12-29).
+function overlapNote(periods, matches) {
+  const twice = y => periods.filter(p => inPeriod({ year: y }, p)).length > 1;
+  const years = matches.map(m => m.year).filter(twice);
+  if (!years.length) return '';
+  const last = Math.max(...years), runs = [];
+  for (let y = Math.min(...years); y <= last; y++) {
+    if (!twice(y)) continue;
+    const run = runs[runs.length - 1];
+    if (run && run[1] === y - 1) run[1] = y; else runs.push([y, y]);
+  }
+  const names = runs.map(([a, b]) => a === b ? String(a) : a + '–' + b);
+  const list = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
+  return `Tests from ${list} count in more than one period.`;
+}
+
 // Human label for one side of the comparison.
 function sideName(ms, set, short) {
   const n = set.length;
@@ -2193,6 +2213,10 @@ function renderTable() {
   // single scoreboard (and the combined win bars, which the comparison cards
   // already show per period) for one scoreboard per period, in order.
   renderPeriodScoreboards(comparing ? periods : [], yearFiltered, lab1, lab2);
+  const overlap = comparing ? overlapNote(periods, yearFiltered) : '';
+  const overlapEl = document.getElementById('periodOverlap');
+  overlapEl.textContent = overlap;
+  overlapEl.style.display = overlap ? '' : 'none';
 
   // Bars
   setTimeout(() => {
