@@ -114,7 +114,8 @@
     { href: 'https://x.com/thegrassbank',                label: 'X' },
     { href: 'https://bsky.app/profile/thegrassbank.com', label: 'Bluesky' },
     { href: 'https://www.facebook.com/thegrassbank',     label: 'Facebook' },
-    { href: 'https://www.instagram.com/thegrassbank',    label: 'Instagram' }
+    { href: 'https://www.instagram.com/thegrassbank',    label: 'Instagram' },
+    { href: 'https://whatsapp.com/channel/0029VbECMTR23n3gJRXpjp2N', label: 'WhatsApp' }   // 2026-12-29, IJ: the channel
   ];
 
   // Brand — renamed from Cricket Times on 2026-10-16. The masthead stacks three
