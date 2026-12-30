@@ -717,7 +717,8 @@ body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-
       return;
     }
     if (picked && !PUB.table.some(function (r) { return r.team === picked; })) picked = null;
-    document.getElementById('asof').textContent = (PUB.resultsTo ? 'Includes Tests finished by ' + fmtDate(PUB.resultsTo) + ' · ' : '') +
+    // resultsTo is the first day of the latest finished Test, not its last.
+    document.getElementById('asof').textContent = (PUB.resultsTo ? 'Latest Test counted began on ' + fmtDate(PUB.resultsTo) + ' · ' : '') +
       'Updated as soon as we get the data';
     renderTable();
     renderProvNote();
