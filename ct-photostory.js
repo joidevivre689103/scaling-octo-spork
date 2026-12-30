@@ -103,6 +103,14 @@
     return frag;
   }
 
+  // The story a slide's picture opens (IJ, 2026-12-30, A year in pictures:
+  // "tap any picture"): only when its source is one of our own stories, the
+  // same link as "Read the story" under it. Never for an outside source.
+  function ownStory(s) {
+    var href = s && s.credit ? safeUrl(s.creditUrl) : null;
+    return href && /^https:\/\/(www\.)?thegrassbank\.com\//i.test(href) ? href : null;
+  }
+
   function validSlides(story) {
     return (story && Array.isArray(story.slides) ? story.slides : []).filter(function (s) { return s && safeImg(s.image); });
   }
@@ -202,7 +210,13 @@
       img.alt = s.alt ? String(s.alt) : (s.title ? String(s.title) : '');
       img.decoding = 'async';
       if (i > 0) img.loading = 'lazy';
-      fig.appendChild(img);
+      var to = ownStory(s);
+      if (to) {
+        var pic = el('a', 'ct-ps-piclink');
+        pic.href = to; pic.tabIndex = -1;       // the link under it is the one for the keyboard
+        pic.appendChild(img);
+        fig.appendChild(pic);
+      } else fig.appendChild(img);
       var t = slideText(s);
       if (t.childNodes.length) { var cap = el('figcaption', 'ct-ps-text'); cap.appendChild(t); fig.appendChild(cap); }
       root.appendChild(fig);
@@ -259,6 +273,7 @@
       img.decoding = 'async';
       img.draggable = false;
       img.dataset.src = safeImg(s.image);
+      if (!compact && ownStory(s)) sl.classList.add('is-link');
       sl.appendChild(img);
       track.appendChild(sl);
       imgs.push(img);
@@ -414,6 +429,16 @@
     stage.addEventListener('pointerup', end);
     stage.addEventListener('pointercancel', end);
     stage.addEventListener('lostpointercapture', end);
+    // A tap or click (not a swipe) on a picture opens its story. The homepage
+    // card has its own tap, above.
+    stage.addEventListener('click', function (e) {
+      if (compact || decided || (e.target.closest && e.target.closest('button, a'))) return;
+      var to = ownStory(slides[idx]);
+      if (!to) return;
+      stopAuto();
+      if (e.metaKey || e.ctrlKey || e.shiftKey) window.open(to, '_blank', 'noopener');
+      else location.href = to;
+    });
 
     // Rotation (IJ, 2026-12-18): every opts.rotate seconds, back to the first
     // slide after the last.
