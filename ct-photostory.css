@@ -79,6 +79,8 @@
 .ct-ps-slide { position: relative; }
 .ct-ps-slide img { position: relative; z-index: 1; opacity: 0; transition: opacity .2s ease; }
 .ct-ps-slide img.is-loaded { opacity: 1; }
+.ct-ps-slide.is-link { cursor: pointer; }      /* a tap opens the story it comes from */
+.ct-ps-piclink { display: block; }
 .ct-ps-slide::before {
   content: "Loading\2026"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
   font: italic 14px/1 "Source Serif 4", Georgia, serif; color: rgba(0, 0, 0, .45);
