@@ -2733,7 +2733,7 @@ function festivalHolly(cls) {
       const dt = new Date(to + 'T12:00:00Z');
       const when = dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
       document.getElementById('wtcFresh').textContent =
-        'Figures are points %, not chances of winning. Includes every result to ' + when + '. The table is free to see, no account needed.' +
+        'Figures are points %, not chances of winning. The latest Test counted began on ' + when + '. The table is free to see, no account needed.' +
         (Object.keys(prov).length ? ' * Points could change if a penalty, such as for a slow over rate, is announced later.' : '');
     }
     document.getElementById('wtcStrip').hidden = false;
