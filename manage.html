@@ -1171,6 +1171,18 @@
     }
   }
 
+  // Days added free to a first season: how far its end is past a year from the
+  // first payment. 0 when there are none, after a refund (the dates no longer
+  // line up), or in any later season.
+  function extraDays(sub, m) {
+    if (!sub || !sub.currentPeriodEnd || !m || m.seasonsPaid !== 1 || (m.refundedSeasons || []).length || !m.debutAt) return 0;
+    const usual = typeof m.debutAt.toDate === "function" ? m.debutAt.toDate() : new Date(m.debutAt);
+    if (isNaN(usual)) return 0;
+    usual.setUTCFullYear(usual.getUTCFullYear() + 1);
+    const days = Math.round((sub.currentPeriodEnd * 1000 - usual.getTime()) / 86400000);
+    return days >= 1 && days <= 120 ? days : 0;
+  }
+
   // ── Render the loaded state ──────────────────────────────────────────
   function renderLoaded(user, sub) {
     if (isMonthly(sub)) { renderLoadedMonthly(user, sub); return; }
@@ -1261,6 +1273,17 @@
     } else {
       nextLabel.textContent = "Next renewal";
       nextEl.textContent = endDate;
+    }
+
+    // Extra time we gave (2026-12-30, IJ): say so beside the later date, so
+    // nobody wonders why it moved.
+    const extra = extraDays(sub, m);
+    if (extra) {
+      const gift = document.createElement("div");
+      gift.id = "extra-days";
+      gift.className = "loyalty-note";
+      gift.innerHTML = `<strong>Includes ${extra} extra day${extra === 1 ? "" : "s"}, free.</strong> Our thank you for your support.`;
+      nextEl.insertBefore(gift, nextEl.children[0] || null);
     }
 
     // 30-day refund note (Terms 5.4): first season only, within 30 days of
