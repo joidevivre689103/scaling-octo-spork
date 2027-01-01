@@ -512,10 +512,14 @@
       });
       if (compact) stage.appendChild(pauseBtn); else foot.insertBefore(pauseBtn, text);
       placeControls();
-      root.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { hover = true; schedule(); } });
+      // In the full-screen viewer the mouse is always over the slideshow, and
+      // the viewer puts focus on the picture itself when it opens, so neither
+      // may pause it there (IJ, 2026-12-31: the viewer never turned a slide).
+      // A reader still stops it by tapping an arrow, swiping or Pause.
+      if (!opts.inViewer) root.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { hover = true; schedule(); } });
       root.addEventListener('pointerleave', function () { hover = false; schedule(); });
-      root.addEventListener('focusin', function () { focusIn = true; schedule(); });
-      root.addEventListener('focusout', function () { focusIn = root.contains(document.activeElement); schedule(); });
+      root.addEventListener('focusin', function (e) { if (e.target === root) return; focusIn = true; schedule(); });
+      root.addEventListener('focusout', function () { var ae = document.activeElement; focusIn = !!ae && ae !== root && root.contains(ae); schedule(); });
       document.addEventListener('visibilitychange', schedule);
       if ('IntersectionObserver' in window) {
         new IntersectionObserver(function (es) { onScreen = es[0].isIntersecting; schedule(); }, { threshold: 0.5 }).observe(root);
@@ -600,7 +604,7 @@
     document.documentElement.classList.add('ct-ps-locked');
     document.addEventListener('keydown', onKey, true);
     var api = mount(fig, story, {
-      rotate: story && story.rotate, start: start || 0,
+      rotate: story && story.rotate, start: start || 0, inViewer: true,
       // The next story loads in the same viewer (IJ, 2026-12-23). An item
       // with no .story (or one set to show one under another) goes to its page.
       onMore: function (m) {

@@ -46,7 +46,9 @@
 .ct-ps-stage {
   position: relative; overflow: hidden;
   aspect-ratio: var(--ps-aspect);
-  background: var(--ps-cream);
+  /* A tan behind the picture, not cream (IJ, 2026-12-31): cream slides
+     (the New Year cards) blended into a cream stage and lost their edges. */
+  background: #d8ccb2;
   touch-action: pan-y;            /* vertical scroll still works; we handle horizontal swipes */
   touch-action: pan-y pinch-zoom; /* …and a reader can still pinch to zoom in or out over the picture
                                      (IJ, 2026-12-20: stuck zoomed in on Android). Browsers that don't
