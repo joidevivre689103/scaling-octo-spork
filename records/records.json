@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-29",
+ "updated": "2027-01-01",
  "lists": {
   "mostRuns": {
    "title": "Most runs",
@@ -455,7 +455,7 @@
      "dp": 0,
      "label": null,
      "star": false,
-     "extra": "231 inns",
+     "extra": "233 inns",
      "k": null,
      "year": null,
      "opp": null,
@@ -885,21 +885,21 @@
      "since": ""
     },
     {
-     "key": "2806",
-     "pid": 2806,
-     "name": "Matt Henry",
-     "country": "New Zealand",
+     "key": "2752",
+     "pid": 2752,
+     "name": "Mohammed Shami",
+     "country": "India",
      "team": null,
-     "value": 74.84,
+     "value": 74.63,
      "dp": 2,
      "label": null,
      "star": false,
-     "extra": "930 balls",
+     "extra": "1,005 balls",
      "k": null,
      "year": null,
      "opp": null,
      "ground": "",
-     "since": ""
+     "since": "2027-01-01"
     }
    ]
   },
@@ -2684,7 +2684,7 @@
      "name": "Steve Smith",
      "country": "Australia",
      "team": null,
-     "value": 226,
+     "value": 227,
      "dp": 0,
      "label": null,
      "star": false,
@@ -3814,7 +3814,7 @@
      "name": "Steve Smith",
      "country": "Australia",
      "team": null,
-     "value": 1217,
+     "value": 1227,
      "dp": 0,
      "label": null,
      "star": false,
