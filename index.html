@@ -2049,6 +2049,15 @@ new MutationObserver(() => {
     );
     if (snap.empty) { showArticlesEmptyState(); return; }
     let articles = snap.docs.map(d => ({ firestoreId: d.id, ...d.data() }));
+    // On the homepage from a local date (IJ, 2027-01-02): a story with
+    // homepageFrom 'YYYY-MM-DD' stays off the homepage until that date has
+    // begun where the reader is, so it appears at each reader's own midnight.
+    // The story itself is published and open to anyone with its link.
+    {
+      const d0 = new Date();
+      const todayLocal = d0.getFullYear() + '-' + String(d0.getMonth() + 1).padStart(2, '0') + '-' + String(d0.getDate()).padStart(2, '0');
+      articles = articles.filter(a => !(typeof a.homepageFrom === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(a.homepageFrom) && a.homepageFrom > todayLocal));
+    }
     // Voice notes (2026-10-27): the newest audio-only post leads the Listen
     // strip while it is inside the homepage window, and a fresh voice note or
     // article (last 7 days) settles the feed row's placement. Done before the
